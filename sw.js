@@ -1,5 +1,5 @@
-/* Evaluación Prácticas — service worker mínimo (solo se registra en http/https). */
-const CACHE_NAME = 'evaluacion-practicas-v1';
+﻿/* Evaluación Prácticas — service worker mínimo (solo se registra en http/https). */
+const CACHE_NAME = 'evaluacion-practicas-v8';
 const APP_SHELL = ['./index.html'];
 
 self.addEventListener('install', (event) => {

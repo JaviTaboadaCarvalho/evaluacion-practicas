@@ -33,8 +33,19 @@
   --green-soft: #e2f4ea;
   --amber: #a35a06;
   --amber-soft: #fdf0d5;
+  --orange: #b45309;
+  --orange-soft: #fdeee0;
   --red: #b42318;
   --red-soft: #fde7e4;
+  --sev-leve: #f2c94c;
+  --sev-leve-soft: #fdf6d8;
+  --sev-leve-ink: #7a5a00;
+  --sev-deficiente: #c62828;
+  --sev-deficiente-soft: #fde4e2;
+  --sev-deficiente-ink: #a31616;
+  --sev-eliminatoria: #6b7280;
+  --sev-eliminatoria-soft: #eef1f5;
+  --sev-eliminatoria-ink: #374151;
   --violet: #6d4aff;
   --violet-soft: #eeebff;
   --shadow-sm: 0 1px 2px rgba(15, 31, 46, 0.05);
@@ -65,8 +76,19 @@
   --green-soft: #122d20;
   --amber: #f0b357;
   --amber-soft: #33260d;
+  --orange: #f0a06a;
+  --orange-soft: #35200f;
   --red: #f28b82;
   --red-soft: #351714;
+  --sev-leve: #ffd75e;
+  --sev-leve-soft: #33280d;
+  --sev-leve-ink: #ffd75e;
+  --sev-deficiente: #ff5a52;
+  --sev-deficiente-soft: #351714;
+  --sev-deficiente-ink: #ff8a84;
+  --sev-eliminatoria: #9aa7b8;
+  --sev-eliminatoria-soft: #1e2b3a;
+  --sev-eliminatoria-ink: #cdd8e3;
   --violet: #b3a1ff;
   --violet-soft: #241e3d;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -75,6 +97,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html { -webkit-text-size-adjust: 100%; }
 
@@ -1114,7 +1137,8 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .history-top .score-pill { margin-left: auto; }
 .history-counts { margin-top: 6px; font-size: 10.5px; color: var(--muted); }
 .history-notes { margin-top: 5px; font-size: 11.5px; color: var(--text-2); line-height: 1.45; white-space: pre-line; }
-.history-places { margin-top: 5px; font-size: 11.5px; color: var(--text-2); line-height: 1.45; }
+.history-places { display: flex; align-items: flex-start; gap: 5px; margin-top: 5px; font-size: 10.5px; font-weight: 600; color: var(--brand-2); line-height: 1.4; }
+.history-places .icon { width: 12px; height: 12px; flex: none; margin-top: 1px; }
 .history-actions { display: flex; gap: 4px; flex: none; }
 
 /* ----------------------------- Selector ------------------------- */
@@ -1256,6 +1280,117 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .dock-sep { margin: 0 3px; }
 .eval-dock-actions { display: flex; gap: 7px; flex: none; }
 
+/* ------------------- Simulación de examen ----------------------- */
+
+.exam-hub-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px;
+  margin-top: 2px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
+  color: var(--on-brand);
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.exam-hub-card:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+.exam-hub-icon { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.16); flex: none; }
+.exam-hub-icon .icon { width: 22px; height: 22px; }
+.exam-hub-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.exam-hub-main strong { font-size: 14px; }
+.exam-hub-main span { font-size: 11.5px; opacity: 0.78; }
+.exam-hub-card > .icon { width: 17px; height: 17px; flex: none; opacity: 0.8; }
+
+.exam-rule { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+.exam-rule span { padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 10.5px; font-weight: 620; color: var(--text-2); }
+.exam-rule span.ok { background: var(--green-soft); border-color: transparent; color: var(--green); }
+.exam-rule span.no { background: var(--red-soft); border-color: transparent; color: var(--red); }
+.exam-rule.compact { margin-top: 0; }
+
+.exam-start { display: flex; align-items: flex-end; gap: 9px; flex-wrap: wrap; }
+.exam-start .field { flex: 1; min-width: 220px; }
+.exam-start .btn { flex: none; }
+
+.exam-list { display: flex; flex-direction: column; }
+.exam-list-item { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); color: inherit; text-decoration: none; }
+.exam-list-item:first-child { border-top: 0; padding-top: 0; }
+.exam-list-item:last-child { padding-bottom: 0; }
+.exam-list-item:hover .exam-list-main strong { color: var(--brand-2); }
+.exam-list-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.exam-list-main strong { font-size: 13px; transition: color 0.15s; }
+.exam-list-main span { font-size: 10.5px; color: var(--muted); }
+.exam-list-pill { flex: none; }
+
+.exam-total { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--surface-3); color: var(--muted); font-size: 10px; font-weight: 650; white-space: nowrap; }
+.exam-total.leve { background: var(--sev-leve-soft); color: var(--sev-leve-ink); }
+.exam-total.deficiente { background: var(--sev-deficiente-soft); color: var(--sev-deficiente-ink); }
+.exam-total.eliminatoria { background: var(--sev-eliminatoria-soft); color: var(--sev-eliminatoria-ink); }
+.exam-total.dim { background: var(--surface-3); color: var(--muted); }
+
+.exam-sections { display: flex; flex-direction: column; gap: 8px; }
+.exam-section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-sm); }
+.exam-section summary { display: flex; align-items: center; gap: 9px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.exam-section summary::-webkit-details-marker { display: none; }
+.exam-sec-num { min-width: 19px; color: var(--brand-2); font-size: 10.5px; font-weight: 750; }
+.exam-sec-name { flex: 1; font-size: 12.5px; font-weight: 670; }
+.exam-section[open] .group-chev { transform: rotate(180deg); }
+.exam-rows { padding: 0 14px 10px; }
+
+.exam-subhead { display: flex; align-items: baseline; gap: 7px; padding: 10px 0 2px; border-top: 1px solid var(--border); font-size: 11.5px; font-weight: 650; color: var(--text-2); }
+.exam-subhead .exam-num { min-width: 40px; }
+.exam-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.exam-subhead:first-child { border-top: 0; }
+.exam-skill { flex: 1; min-width: 170px; display: flex; align-items: baseline; gap: 6px; }
+.exam-num { min-width: 40px; flex: none; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.exam-name { font-size: 11.5px; line-height: 1.35; }
+.exam-hint { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.exam-marks { display: flex; gap: 4px; flex-wrap: wrap; }
+
+.exam-mark { display: flex; align-items: center; justify-content: space-between; gap: 1px; min-width: 84px; padding: 2px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); }
+.exam-mark button { width: 21px; height: 23px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; display: grid; place-items: center; cursor: pointer; }
+.exam-mark button:hover { background: var(--surface-3); color: var(--text); }
+.exam-mark-label { flex: 1; text-align: center; font-size: 9px; font-weight: 650; color: var(--muted); }
+.exam-mark b { min-width: 13px; text-align: center; font-size: 10.5px; color: var(--text-2); }
+.exam-mark.sev-leve.has { background: var(--sev-leve-soft); border-color: var(--sev-leve); }
+.exam-mark.sev-deficiente.has { background: var(--sev-deficiente-soft); border-color: var(--sev-deficiente); }
+.exam-mark.sev-eliminatoria.has { background: var(--sev-eliminatoria-soft); border-color: var(--sev-eliminatoria); }
+.exam-mark.has .exam-mark-label { color: var(--text); }
+.exam-mark.sev-leve.has b { color: var(--sev-leve-ink); }
+.exam-mark.sev-deficiente.has b { color: var(--sev-deficiente-ink); }
+.exam-mark.sev-eliminatoria.has b { color: var(--sev-eliminatoria-ink); }
+
+.exam-dock { flex-wrap: wrap; }
+.exam-dock-main { flex: 1; min-width: 190px; display: flex; flex-direction: column; gap: 5px; }
+.exam-summary { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.exam-preview { font-size: 11.5px; color: var(--muted); }
+.exam-preview strong { font-size: 12.5px; }
+.exam-preview strong.apto { color: var(--green); }
+.exam-preview strong.no { color: var(--red); }
+
+.exam-review-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.exam-result { flex: none; padding: 10px 17px; border-radius: 14px; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+.exam-result.apto { background: var(--green-soft); color: var(--green); }
+.exam-result.no { background: var(--red-soft); color: var(--red); }
+.exam-review-meta { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px; }
+.exam-review-meta strong { font-size: 14.5px; }
+.exam-review-meta > span { font-size: 11px; color: var(--muted); }
+.exam-review-totals { display: flex; gap: 5px; flex-wrap: wrap; }
+.exam-review-counts { display: flex; gap: 4px; flex-wrap: wrap; }
+.exam-row.review .exam-name { color: var(--text-2); }
+.exam-row.review.marked .exam-name { color: var(--text); font-weight: 620; }
+
+@media (max-width: 720px) {
+  .exam-row { align-items: flex-start; }
+  .exam-skill { flex: 1 1 100%; }
+  .exam-marks { width: 100%; }
+  .exam-mark { flex: 1; }
+  .exam-dock-actions { width: 100%; }
+  .exam-dock-actions .btn { flex: 1; }
+}
+
 /* ----------------------------- Ajustes -------------------------- */
 
 .theme-options { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -1271,21 +1406,279 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .data-main { display: flex; flex-direction: column; font-size: 11px; color: var(--muted); }
 .data-main strong { font-size: 12.5px; color: var(--text); }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.place-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-.place-row input[type="text"] { flex: 1; min-width: 0; }
-.place-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; }
-.place-list > .hint { grid-column: 1 / -1; margin-top: 0; }
-.place-check { display: flex; align-items: center; gap: 8px; margin-bottom: 0; min-width: 0; line-height: 1.35; }
-.place-check input[type="checkbox"] { accent-color: var(--brand, #0f3f66); flex: none; }
-.place-check-text { display: flex; flex-direction: column; min-width: 0; }
-.place-check-name, .place-check-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.place-check-link { font-size: 10px; color: var(--muted); }
 .hint { margin-top: 9px; font-size: 10.5px; color: var(--muted); }
 .panel-text { font-size: 12px; color: var(--muted); margin-bottom: 11px; }
 .about { display: flex; align-items: flex-start; gap: 14px; }
 .about-logo .logo-mark { width: 48px; height: 48px; }
 .about strong { font-size: 13px; }
 .about p { margin-top: 4px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+
+/* ----------------------------- Lugares -------------------------- */
+
+.places-form { display: flex; gap: 9px; align-items: flex-end; flex-wrap: wrap; }
+.places-form .field { flex: 1; min-width: 210px; }
+.places-form .btn { flex: none; min-height: 42px; }
+.place-list { display: flex; flex-direction: column; }
+.place-row { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-top: 1px solid var(--border); }
+.place-row:first-child { border-top: 0; padding-top: 0; }
+.place-row:last-child { padding-bottom: 0; }
+.place-index { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-2); flex: none; }
+.place-index .icon { width: 17px; height: 17px; }
+.place-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 620; color: var(--text); overflow-wrap: anywhere; }
+
+.places-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.place-check { position: relative; display: flex; min-width: 0; }
+.place-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.place-check span {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 620;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.place-check span::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-2);
+  flex: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+.place-check input:checked + span { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.place-check input:checked + span::before { border-color: rgba(255, 255, 255, 0.85); background: transparent; }
+.place-check input:checked + span::after {
+  content: "";
+  position: absolute;
+  left: 13.5px;
+  top: 50%;
+  width: 7px;
+  height: 4px;
+  border-left: 1.8px solid var(--on-brand);
+  border-bottom: 1.8px solid var(--on-brand);
+  transform: translateY(-65%) rotate(-45deg);
+}
+.place-check input:focus-visible + span { outline: 2px solid var(--brand-2); outline-offset: 2px; }
+
+.place-count-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 9px; }
+.place-count-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface-2);
+}
+.place-count-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--brand-soft); color: var(--brand-2); }
+.place-count-icon .icon { width: 17px; height: 17px; }
+.place-count-main { min-width: 0; display: flex; flex-direction: column; }
+.place-count-main strong { font-size: 12.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.place-count-times { margin-top: 1px; font-size: 11px; font-weight: 650; color: var(--brand-2); }
+.place-count-card.zero .place-count-icon { background: var(--surface-3); color: var(--muted); }
+.place-count-card.zero .place-count-times { color: var(--muted); font-weight: 600; }
+
+/* -------------------------- Examinadores ------------------------- */
+
+.exam-real-row { display: flex; align-items: flex-end; gap: 8px 12px; flex-wrap: wrap; margin-top: 11px; }
+.exam-real-row > .hint { flex: 1 1 100%; margin-top: 0; }
+.check-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 620;
+  cursor: pointer;
+  user-select: none;
+}
+.check-line input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); flex: none; cursor: pointer; }
+.check-line.disabled { opacity: 0.62; cursor: not-allowed; }
+.check-line.disabled input[type="checkbox"] { cursor: not-allowed; }
+.exam-real-select, .exam-real-fields { flex: 1 1 220px; max-width: 340px; min-width: 0; }
+
+.examiner-toolbar { margin-top: 12px; max-width: 340px; }
+
+.examiner-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 9px; margin-top: 4px; }
+.examiner-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.examiner-card:hover { border-color: var(--border-strong); background: var(--surface); }
+.examiner-card.active { border-color: var(--brand-2); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand-2); }
+.examiner-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.examiner-card-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+.examiner-card.active .examiner-card-avatar { background: var(--brand-2); }
+.examiner-card-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.examiner-card-metrics { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10.5px; color: var(--muted); }
+.examiner-card-metrics b { color: var(--text); font-size: 11.5px; font-weight: 720; }
+.examiner-card-foot { font-size: 10px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+
+.examiner-detail-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.examiner-detail-head > div { flex: 1; min-width: 150px; }
+.examiner-detail-head h2 { font-size: 1.08rem; overflow-wrap: anywhere; }
+.examiner-detail-head > div span { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+.examiner-detail-head > .badge { flex: none; }
+.examiner-tendency { margin-top: 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+
+.examiner-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.examiner-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+.examiner-metric b { font-size: 1.08rem; font-weight: 750; line-height: 1.15; letter-spacing: -0.01em; color: var(--text); overflow-wrap: anywhere; }
+.examiner-metric span { font-size: 10px; line-height: 1.3; color: var(--muted); }
+
+.examiner-split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; margin-top: 14px; }
+.examiner-split > div { min-width: 0; }
+.mini-title { margin: 14px 0 7px; font-size: 11px; font-weight: 720; line-height: 1.35; color: var(--text-2); }
+.examiner-split > div > .mini-title:first-child { margin-top: 0; }
+
+.fault-rank { display: flex; flex-direction: column; }
+.fault-rank-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.fault-rank-row:first-child { border-top: 0; padding-top: 2px; }
+.fault-rank-num {
+  grid-row: 1 / 3;
+  align-self: start;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.fault-rank-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.fault-rank-main strong { font-size: 11.5px; font-weight: 640; line-height: 1.35; overflow-wrap: anywhere; }
+.fault-rank-main span { font-size: 10px; color: var(--muted); line-height: 1.35; }
+.fault-rank-chips { grid-column: 3; grid-row: 1; justify-self: end; display: flex; gap: 3px; flex-wrap: wrap; justify-content: flex-end; }
+.fault-rank-bar { grid-column: 2 / 4; grid-row: 2; height: 5px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.fault-rank-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--brand-2), var(--brand)); }
+
+.sev-mix { display: flex; width: 100%; height: 10px; border-radius: 999px; overflow: hidden; background: var(--surface-3); }
+.sev-mix span { display: block; height: 100%; min-width: 0; }
+.sev-mix span + span { box-shadow: inset 1px 0 0 var(--surface); }
+.sev-mix .sev-leve, .sev-dot.leve { background: var(--sev-leve); }
+.sev-mix .sev-deficiente, .sev-dot.deficiente { background: var(--sev-deficiente); }
+.sev-mix .sev-eliminatoria, .sev-dot.eliminatoria { background: var(--sev-eliminatoria); }
+.sev-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 7px; }
+.sev-legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.sev-legend-item b { color: var(--text); font-weight: 700; }
+.sev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(15, 31, 46, 0.14); }
+
+.cat-tendency { display: flex; flex-direction: column; gap: 7px; }
+.cat-tendency-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(46px, 1fr) 34px; align-items: center; gap: 8px; }
+.cat-tendency-name { font-size: 10.5px; font-weight: 600; line-height: 1.3; color: var(--text-2); overflow-wrap: anywhere; }
+.cat-tendency-bar { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.cat-tendency-bar span { display: block; height: 100%; border-radius: inherit; background: var(--brand-2); }
+.cat-tendency-val { text-align: right; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; -webkit-overflow-scrolling: touch; }
+.examiner-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 11px; }
+.examiner-table th {
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.examiner-table td { padding: 9px 10px; border-top: 1px solid var(--border); color: var(--text-2); vertical-align: middle; }
+.examiner-table tbody tr:first-child td { border-top: 0; }
+.examiner-table td strong { color: var(--text); font-weight: 650; }
+.examiner-table th:nth-child(2), .examiner-table th:nth-child(3), .examiner-table th:nth-child(4),
+.examiner-table td:nth-child(2), .examiner-table td:nth-child(3), .examiner-table td:nth-child(4) { text-align: center; white-space: nowrap; }
+.examiner-table td:last-child { min-width: 180px; }
+
+@media (max-width: 960px) {
+  .examiner-split { grid-template-columns: 1fr; }
+  .examiner-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .examiner-toolbar { max-width: none; }
+}
+
+@media (max-width: 620px) {
+  .examiner-cards { grid-template-columns: 1fr; }
+  .exam-real-select, .exam-real-fields { flex-basis: 100%; max-width: none; }
+  .check-line { flex: 1 1 100%; }
+  .examiner-detail-head > .badge { margin-left: 0; }
+}
+
+@media (max-width: 360px) {
+  .tab { font-size: 8.5px; padding-left: 1px; padding-right: 1px; }
+}
+
+.report-preview-wrap {
+  max-height: 55vh;
+  overflow: auto;
+  margin: 4px 0 2px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.report-preview-wrap img { display: block; width: 100%; height: auto; }
 
 /* ----------------------------- Modales -------------------------- */
 
@@ -1317,17 +1710,6 @@ body.modal-open { overflow: hidden; }
 }
 
 .modal.small { width: min(430px, 100%); }
-.modal.wide { width: min(660px, 100%); }
-.report-preview {
-  max-height: 52vh;
-  overflow: auto;
-  margin: 4px 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface-2);
-  -webkit-overflow-scrolling: touch;
-}
-.report-preview img { display: block; width: 100%; height: auto; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
 .modal-head h2 { font-size: 1.08rem; }
 .modal form { display: flex; flex-direction: column; gap: 11px; }
@@ -1429,8 +1811,8 @@ body.modal-open { overflow: hidden; }
   .profile { padding: 16px; }
   .profile-actions { flex-direction: row; flex-wrap: wrap; width: 100%; }
   .profile-actions .btn { flex: 1; min-width: 120px; }
+  .places-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .eval-dock { bottom: calc(72px + env(safe-area-inset-bottom)); }
-  .place-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .modal-backdrop { align-items: flex-end; padding: 0; }
   .modal, .modal.small { width: 100%; max-height: 92vh; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
   .student-grid, .picker-grid { grid-template-columns: 1fr; }
@@ -1480,7 +1862,8 @@ body.modal-open { overflow: hidden; }
   .page-actions { width: 100%; }
   .page-actions .btn { flex: 1; }
   .data-row { align-items: flex-start; }
-  .place-list { grid-template-columns: 1fr; }
+  .places-form .btn { width: 100%; }
+  .places-grid { gap: 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1633,13 +2016,14 @@ const CATEGORIES = [
       { id: 'glo_anticipacion', name: 'Anticipación', tip: 'Elige carril y salida antes de llegar; no improvises dentro de la glorieta.' },
       { id: 'glo_posicion', name: 'Posición', tip: 'Circula por el carril adecuado y respeta el sentido de la rotonda.' },
       { id: 'glo_velocidad', name: 'Velocidad', tip: 'Entra y sal con velocidad moderada y constante.' },
-      { id: 'glo_senalizacion', name: 'Señalización', tip: 'Señaliza la salida y los cambios de carril dentro de la glorieta.' }
+      { id: 'glo_senalizacion', name: 'Señalización', tip: 'Señaliza la salida y los cambios de carril dentro de la glorieta.' },
+      { id: 'glo_reanudacion', name: 'Reanudación', tip: 'Si tienes que detenerte o ceder el paso dentro de la glorieta, comprueba de nuevo el entorno y reanuda la marcha con seguridad.' }
     ]
   },
   {
     id: 'acondicionamientos',
-    name: 'Acondicionamientos',
-    short: 'Acondicionamientos',
+    name: 'Glorietas Partidas',
+    short: 'Partidas',
     skills: [
       { id: 'aco_observacion', name: 'Observación', tip: 'Adapta la observación a lluvia, niebla, obras o firme deslizante.' },
       { id: 'aco_anticipacion', name: 'Anticipación', tip: 'Anticipa frenadas y cambios de adherencia antes de que sea tarde.' },
@@ -1783,6 +2167,335 @@ const TYPES = {
 };
 
 const PERMITS = ['B', 'A1', 'A2', 'A', 'AM', 'C', 'C1', 'D', 'D1', 'B+E', 'C+E', 'D+E', 'CAP', 'ADR', 'Otro'];
+
+/* --------------------- Simulación de examen -------------------- */
+
+const EXAM_SEVERITIES = [
+  { id: 'leve', label: 'Leve', plural: 'leves' },
+  { id: 'deficiente', label: 'Deficiente', plural: 'deficientes' },
+  { id: 'eliminatoria', label: 'Eliminatoria', plural: 'eliminatorias' }
+];
+
+function examFault(id, name, sev, hint) {
+  return { id, name, sev, hint: hint || '' };
+}
+
+const EXAM_CATEGORIES = [
+  {
+    id: '1',
+    name: 'Comprobaciones Generales',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('1.1', 'Generales', ['leve']),
+          examFault('1.2', 'Específicas', ['leve'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '2',
+    name: 'Instalación en el Vehículo',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('2.1', 'Asientos', ['leve']),
+          examFault('2.2', 'Espejos', ['leve']),
+          examFault('2.3', 'Cinturón', ['leve']),
+          examFault('2.4', 'Casco', ['leve']),
+          examFault('2.5', 'Tacógrafo', ['leve']),
+          examFault('2.6', 'Otros sistemas de seguridad', ['leve'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '3',
+    name: 'Incorporación a la circulación',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('3.1', 'Observación', ['leve']),
+          examFault('3.2', 'Señalización', ['leve']),
+          examFault('3.3', 'Ejecución', ['leve', 'deficiente'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '4',
+    name: 'Progresión Normal',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('4.1', 'Carril adecuado', ['leve', 'deficiente']),
+          examFault('4.2', 'Separación frontal', ['leve']),
+          examFault('4.3', 'Separación lateral', ['deficiente', 'eliminatoria']),
+          examFault('4.4', 'Velocidad adaptada al tráfico, vía y otras circunstancias', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('4.5', 'Velocidad máxima', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('4.6', 'Observación y valoración del entorno', ['deficiente'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '5',
+    name: 'Desplazamientos Laterales',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('5.1', 'Observación', ['leve']),
+          examFault('5.2', 'Señalización', ['leve']),
+          examFault('5.3', 'Ejecución', ['leve', 'deficiente'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '6',
+    name: 'Adelantamientos',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('6.1', 'Posición con vehículo precedente', ['leve', 'deficiente']),
+          examFault('6.2', 'Velocidad', ['leve', 'deficiente']),
+          examFault('6.3', 'Observación y valoración del lugar', ['leve', 'deficiente', 'eliminatoria'])
+        ]
+      },
+      {
+        label: '6.4 Desplazamientos laterales',
+        faults: [
+          examFault('6.4.1', 'Observación', ['leve']),
+          examFault('6.4.2', 'Señalización', ['leve']),
+          examFault('6.4.3', 'Ejecución', ['leve', 'deficiente'])
+        ]
+      },
+      {
+        label: '',
+        faults: [
+          examFault('6.5', 'Permitir el adelantamiento', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('6.6', 'Adelantar por la derecha', ['leve'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '7',
+    name: 'Intersecciones',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('7.1', 'Observación', ['leve']),
+          examFault('7.2', 'Señalización', ['leve']),
+          examFault('7.3', 'Posición', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('7.4', 'Velocidad', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('7.5', 'Detención', ['leve', 'deficiente']),
+          examFault('7.6', 'Reanudación', ['leve', 'deficiente'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '8',
+    name: 'Cambio de sentido',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('8.1', 'Observación', ['leve']),
+          examFault('8.2', 'Señalización', ['leve']),
+          examFault('8.3', 'Selección del lugar', ['leve', 'deficiente']),
+          examFault('8.4', 'Ejecución', ['leve', 'deficiente', 'eliminatoria'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '9',
+    name: 'Paradas y estacionamientos',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('9.1', 'Observación', ['leve']),
+          examFault('9.2', 'Señalización', ['leve']),
+          examFault('9.3', 'Selección del lugar', ['leve', 'deficiente']),
+          examFault('9.4', 'Ejecución', ['leve', 'deficiente', 'eliminatoria'], '2 min')
+        ]
+      }
+    ]
+  },
+  {
+    id: '11',
+    name: 'Obediencia de Señales',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('11.1', 'Agentes', ['leve', 'deficiente', 'eliminatoria'])
+        ]
+      },
+      {
+        label: '11.2 Señalización circunstancial',
+        faults: [
+          examFault('11.2.1', 'Señalización variable', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('11.2.2', 'Señalización de balizamiento', ['leve', 'deficiente', 'eliminatoria'])
+        ]
+      },
+      {
+        label: '',
+        faults: [
+          examFault('11.3', 'Semáforos', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('11.4', 'Señales verticales', ['leve', 'deficiente', 'eliminatoria'])
+        ]
+      },
+      {
+        label: '11.5 Marcas viales',
+        faults: [
+          examFault('11.5.1', 'Marcas blancas longitudinales', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('11.5.2', 'Marcas blancas transversales', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('11.5.3', 'Señales horizontales', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('11.5.4', 'Otras marcas e inscripciones blancas', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('11.5.5', 'Marcas de otros colores', ['leve', 'deficiente', 'eliminatoria'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '12',
+    name: 'Luces',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('12.1', 'Utilización de los mandos', ['eliminatoria']),
+          examFault('12.2', 'Alumbrado de posición', ['leve']),
+          examFault('12.3', 'Alumbrado de cruce', ['leve']),
+          examFault('12.4', 'Alumbrado de carretera', ['leve', 'eliminatoria']),
+          examFault('12.5', 'Luz antiniebla', ['leve', 'eliminatoria']),
+          examFault('12.6', 'Emergencia', ['leve'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '13',
+    name: 'Manejo de los mandos',
+    groups: [
+      {
+        label: '13.1 Operaciones simples',
+        faults: [
+          examFault('13.1.1', 'Encendido y apagado del motor', ['leve']),
+          examFault('13.1.2', 'Embrague', ['leve', 'deficiente']),
+          examFault('13.1.3', 'Freno de servicio', ['leve', 'deficiente']),
+          examFault('13.1.4', 'Acelerador', ['leve', 'deficiente']),
+          examFault('13.1.5', 'Relación de marcha', ['leve', 'deficiente']),
+          examFault('13.1.6', 'Freno de estacionamiento', ['leve', 'deficiente']),
+          examFault('13.1.7', 'Volante y manillar', ['leve', 'deficiente']),
+          examFault('13.1.8', 'Conducción eficiente', ['leve'])
+        ]
+      },
+      {
+        label: '13.2 Operaciones combinadas',
+        faults: [
+          examFault('13.2.1', 'Embrague y freno', ['leve']),
+          examFault('13.2.2', 'Embrague y acelerador', ['leve', 'deficiente']),
+          examFault('13.2.3', 'Embrague y caja de marchas', ['leve', 'deficiente']),
+          examFault('13.2.4', 'Embrague y dirección', ['leve', 'deficiente']),
+          examFault('13.2.5', 'Freno y dirección', ['leve', 'deficiente']),
+          examFault('13.2.6', 'Acelerador y caja de marchas', ['leve'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '14',
+    name: 'Otros mandos y accesorios',
+    groups: [
+      {
+        label: '',
+        faults: [
+          examFault('14.1', 'Limpiaparabrisas', ['leve', 'eliminatoria']),
+          examFault('14.2', 'Señales acústicas', ['leve']),
+          examFault('14.3', 'Relacionados con la seguridad', ['leve', 'deficiente', 'eliminatoria']),
+          examFault('14.4', 'Relacionados con la visibilidad', ['leve', 'eliminatoria'])
+        ]
+      }
+    ]
+  },
+  {
+    id: '15',
+    name: 'Durante el desarrollo de la prueba',
+    groups: [
+      {
+        label: '15.1 Eliminatorias durante la prueba',
+        faults: [
+          examFault('15.1.1', 'Accidente', ['eliminatoria']),
+          examFault('15.1.2', 'Maniobra o actuación evasiva', ['eliminatoria']),
+          examFault('15.1.3', 'Falta de visibilidad', ['eliminatoria']),
+          examFault('15.1.4', 'Pérdida de dominio del vehículo', ['eliminatoria']),
+          examFault('15.1.5', 'Caída de la motocicleta', ['eliminatoria']),
+          examFault('15.1.6', 'Intervención del profesor', ['eliminatoria'])
+        ]
+      },
+      {
+        label: '',
+        faults: [
+          examFault('15.2', 'Bordillo', ['leve', 'eliminatoria']),
+          examFault('15.3', 'No seguir las indicaciones del examinador', ['eliminatoria'])
+        ]
+      }
+    ]
+  }
+];
+
+const EXAM_FAULTS = [];
+EXAM_CATEGORIES.forEach((cat) => {
+  cat.groups.forEach((group) => {
+    group.faults.forEach((fault) => {
+      fault.cat = cat.id;
+      fault.catName = cat.name;
+      EXAM_FAULTS.push(fault);
+    });
+  });
+});
+const EXAM_MAP = new Map(EXAM_FAULTS.map((fault) => [fault.id, fault]));
+
+function examTotals(faults) {
+  const totals = { leve: 0, deficiente: 0, eliminatoria: 0 };
+  if (!faults || typeof faults !== 'object') return totals;
+  Object.keys(faults).forEach((id) => {
+    if (!EXAM_MAP.has(id)) return;
+    const row = faults[id] || {};
+    EXAM_SEVERITIES.forEach((sev) => {
+      const n = Number(row[sev.id]);
+      if (Number.isFinite(n) && n > 0) totals[sev.id] += Math.floor(n);
+    });
+  });
+  return totals;
+}
+
+function examResultFromTotals(totals) {
+  if (totals.eliminatoria > 0) return 'no-apto';
+  if (totals.deficiente === 0 && totals.leve <= 9) return 'apto';
+  if (totals.deficiente <= 1 && totals.leve <= 4) return 'apto';
+  return 'no-apto';
+}
+
+function examTotalsLabel(totals) {
+  const parts = [];
+  EXAM_SEVERITIES.forEach((sev) => {
+    if (totals[sev.id] > 0) parts.push(totals[sev.id] + ' ' + (totals[sev.id] === 1 ? sev.label.toLowerCase() : sev.plural));
+  });
+  return parts.length ? parts.join(' · ') : 'Sin faltas';
+}
 
 const SCORE_LABELS = { 0: 'Falla', 1: 'Mejorable', 2: 'Bien' };
 
@@ -1998,7 +2711,9 @@ function freshState() {
     settings: { schoolName: '', instructorName: '', theme: 'auto', lastBackupAt: null },
     students: [],
     evaluations: [],
-    places: []
+    places: [],
+    examiners: [],
+    simulations: []
   };
 }
 
@@ -2014,6 +2729,23 @@ function sanitizeScores(scores) {
     }
     const mapped = LEGACY_SKILLS[key];
     if (mapped && SKILL_MAP.has(mapped) && out[mapped] === undefined) out[mapped] = val;
+  });
+  return out;
+}
+
+function sanitizeExamFaults(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  Object.keys(raw).forEach((id) => {
+    const fault = EXAM_MAP.get(id);
+    if (!fault) return;
+    const source = raw[id] && typeof raw[id] === 'object' ? raw[id] : {};
+    const counts = {};
+    fault.sev.forEach((sev) => {
+      const n = Number(source[sev]);
+      if (Number.isFinite(n) && n > 0) counts[sev] = Math.min(99, Math.floor(n));
+    });
+    if (Object.keys(counts).length) out[id] = counts;
   });
   return out;
 }
@@ -2053,6 +2785,59 @@ function normalizeState(data) {
           };
         })
     : [];
+  const usedPlaceIds = new Set();
+  const placeIdMap = new Map();
+  const places = [];
+  if (Array.isArray(data.places)) {
+    data.places.forEach((p) => {
+      if (!p || typeof p !== 'object') return;
+      const name = String(p.name == null ? '' : p.name).trim().slice(0, 120);
+      if (!name) return;
+      const rawId = p.id == null ? '' : String(p.id);
+      const id = uniqueId(safeId(rawId), usedPlaceIds);
+      if (rawId && !placeIdMap.has(rawId)) placeIdMap.set(rawId, id);
+      places.push({
+        id,
+        name,
+        createdAt: p.createdAt || new Date().toISOString()
+      });
+    });
+  }
+  const sanitizePlaceIds = (raw) => {
+    const out = [];
+    if (!Array.isArray(raw)) return out;
+    raw.forEach((value) => {
+      const key = String(value == null ? '' : value);
+      const id = placeIdMap.get(key);
+      if (id && out.indexOf(id) === -1) out.push(id);
+    });
+    return out;
+  };
+  const usedExaminerIds = new Set();
+  const examinerIdMap = new Map();
+  const examinerNameIds = new Map();
+  const examiners = [];
+  if (Array.isArray(data.examiners)) {
+    data.examiners.forEach((x) => {
+      if (!x || typeof x !== 'object') return;
+      const name = String(x.name == null ? '' : x.name).trim().slice(0, 120);
+      if (!name) return;
+      const rawId = x.id == null ? '' : String(x.id);
+      const nameKey = name.toLocaleLowerCase('es');
+      if (examinerNameIds.has(nameKey)) {
+        if (rawId && !examinerIdMap.has(rawId)) examinerIdMap.set(rawId, examinerNameIds.get(nameKey));
+        return;
+      }
+      const id = uniqueId(safeId(rawId), usedExaminerIds);
+      if (rawId && !examinerIdMap.has(rawId)) examinerIdMap.set(rawId, id);
+      examinerNameIds.set(nameKey, id);
+      examiners.push({
+        id,
+        name,
+        createdAt: x.createdAt || new Date().toISOString()
+      });
+    });
+  }
   const usedEvalIds = new Set();
   const evaluations = Array.isArray(data.evaluations)
     ? data.evaluations
@@ -2065,21 +2850,28 @@ function normalizeState(data) {
           duration: clamp(Number(e.duration) || 45, 5, 300),
           notes: String(e.notes || '').slice(0, 4000),
           scores: sanitizeScores(e.scores),
-          places: Array.isArray(e.places) ? e.places : [],
+          placeIds: sanitizePlaceIds(e.placeIds),
           createdAt: e.createdAt || new Date().toISOString()
         }))
     : [];
-  const usedPlaceIds = new Set();
-  const places = Array.isArray(data.places)
-    ? data.places
-        .filter((p) => p && p.id && p.name)
-        .map((p) => {
-          const rawId = String(p.id);
-          const id = uniqueId(safeId(rawId), usedPlaceIds);
+  const usedSimIds = new Set();
+  const simulations = Array.isArray(data.simulations)
+    ? data.simulations
+        .filter((e) => e && e.id && e.studentId && e.date && idMap.has(String(e.studentId)))
+        .map((e) => {
+          const faults = sanitizeExamFaults(e.faults);
+          const examinerId = e.isRealExam && examinerIdMap.has(String(e.examinerId)) ? examinerIdMap.get(String(e.examinerId)) : null;
+          const isRealExam = Boolean(e.isRealExam) && Boolean(examinerId);
           return {
-            id,
-            name: String(p.name).slice(0, 120),
-            link: String(p.link || '').trim().slice(0, 500)
+            id: uniqueId(safeId(String(e.id)), usedSimIds),
+            studentId: idMap.get(String(e.studentId)),
+            date: String(e.date).slice(0, 10),
+            notes: String(e.notes || '').slice(0, 4000),
+            faults,
+            isRealExam,
+            examinerId,
+            result: examResultFromTotals(examTotals(faults)),
+            createdAt: e.createdAt || new Date().toISOString()
           };
         })
     : [];
@@ -2088,7 +2880,9 @@ function normalizeState(data) {
     settings: normalizeSettings(data.settings),
     students,
     evaluations,
-    places
+    places,
+    examiners,
+    simulations
   };
 }
 
@@ -2096,12 +2890,13 @@ let startupWarning = '';
 let state = loadState();
 let draft = null;
 let draftDirty = false;
-let placeRows = null;
+let examDraft = null;
+let examDirty = false;
 let confirmResolver = null;
 let toastTimer = null;
 let lastRouteKey = '';
 let lastRenderedHash = location.hash || '#/inicio';
-let ui = { studentSearch: '', studentFilter: 'active', evalSearch: '' };
+let ui = { studentSearch: '', studentFilter: 'active', evalSearch: '', examinerView: '' };
 
 function loadState() {
   let raw = null;
@@ -2138,8 +2933,30 @@ function studentById(id) {
   return state.students.find((s) => s.id === id) || null;
 }
 
+function placeById(id) {
+  return state.places.find((p) => p.id === id) || null;
+}
+
+function examinerById(id) {
+  return state.examiners.find((x) => x.id === id) || null;
+}
+
 function evaluationById(id) {
   return state.evaluations.find((e) => e.id === id) || null;
+}
+
+function placeNamesFor(evaluation) {
+  if (!evaluation || !Array.isArray(evaluation.placeIds)) return [];
+  return evaluation.placeIds.map((id) => placeById(id)).filter(Boolean).map((p) => p.name);
+}
+
+function studentPlaceStats(studentId) {
+  const counts = new Map();
+  evaluationsFor(studentId).forEach((e) => {
+    const seen = new Set(Array.isArray(e.placeIds) ? e.placeIds : []);
+    seen.forEach((pid) => counts.set(pid, (counts.get(pid) || 0) + 1));
+  });
+  return state.places.map((place) => ({ place, count: counts.get(place.id) || 0 }));
 }
 
 function activeStudents() {
@@ -2159,6 +2976,22 @@ function evaluationsFor(studentId) {
 
 function sortedEvaluations() {
   return activeEvaluations().sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+function simulationById(id) {
+  return state.simulations.find((e) => e.id === id) || null;
+}
+
+function simulationsFor(studentId) {
+  return state.simulations
+    .filter((e) => e.studentId === studentId)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+function sortedSimulations() {
+  return state.simulations
+    .slice()
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
 /* ------------------------- Estadísticas ------------------------ */
@@ -2331,6 +3164,22 @@ function demoState() {
   const demo = freshState();
   demo.settings.schoolName = 'Autoescuela El Volante';
   demo.settings.instructorName = 'Carlos';
+  const demoPlaces = [
+    { id: 'demo-place-glorieta', name: 'Glorieta de Colón' },
+    { id: 'demo-place-parking', name: 'Parking en batería' },
+    { id: 'demo-place-obras', name: 'Calle con obras' },
+    { id: 'demo-place-incorp', name: 'Incorporación a autovía' },
+    { id: 'demo-place-colegio', name: 'Zona escolar' },
+    { id: 'demo-place-puente', name: 'Rotonda del puente' }
+  ];
+  demo.places = demoPlaces.map((p) => ({ id: p.id, name: p.name, createdAt: new Date().toISOString() }));
+
+  const demoExaminers = [
+    { id: 'demo-examiner-ana', name: 'Ana Torres' },
+    { id: 'demo-examiner-luis', name: 'Luis Prado' },
+    { id: 'demo-examiner-marta', name: 'Marta Ibáñez' }
+  ];
+  demo.examiners = demoExaminers.map((x) => ({ id: x.id, name: x.name, createdAt: new Date().toISOString() }));
 
   const profiles = [
     {
@@ -2464,8 +3313,38 @@ function demoState() {
         duration: index === 3 ? 90 : 45,
         notes: pool[index % pool.length],
         scores,
+        placeIds: demoPlaces.slice(index % 3, (index % 3) + 2).map((p) => p.id),
         createdAt: new Date(isoDaysAgo(daysAgo) + 'T10:00:00').toISOString()
       });
+    });
+  });
+
+  const demoSimulations = [
+    { id: 'demo-sim-ana-lucia', studentId: 'demo-lucia', examinerId: 'demo-examiner-ana', daysAgo: 22, isRealExam: true, notes: 'Examen real en ciudad. Insistió en la observación en glorietas.', faults: { '3.1': { leve: 2 }, '4.6': { deficiente: 1 }, '11.3': { leve: 1 } } },
+    { id: 'demo-sim-ana-ainhoa', studentId: 'demo-ainhoa', examinerId: 'demo-examiner-ana', daysAgo: 15, isRealExam: true, notes: 'Examen real. Señalización bien, velocidad mejorable.', faults: { '11.4': { deficiente: 1 }, '4.5': { leve: 2 } } },
+    { id: 'demo-sim-ana-marcos', studentId: 'demo-marcos', examinerId: 'demo-examiner-ana', daysAgo: 9, isRealExam: true, notes: 'Examen real. Maniobra insegura en el estacionamiento.', faults: { '8.4': { eliminatoria: 1 }, '3.3': { deficiente: 1 } } },
+    { id: 'demo-sim-luis-lucia', studentId: 'demo-lucia', examinerId: 'demo-examiner-luis', daysAgo: 18, isRealExam: true, notes: 'Examen real. Muy buen control general.', faults: { '1.2': { leve: 1 }, '2.2': { leve: 1 } } },
+    { id: 'demo-sim-luis-javier', studentId: 'demo-javier', examinerId: 'demo-examiner-luis', daysAgo: 12, isRealExam: true, notes: 'Examen real. Frenada algo brusca.', faults: { '13.1.3': { leve: 1 } } },
+    { id: 'demo-sim-luis-ainhoa', studentId: 'demo-ainhoa', examinerId: 'demo-examiner-luis', daysAgo: 6, isRealExam: true, notes: 'Examen real. Aprobada con margen.', faults: { '4.4': { deficiente: 1 }, '4.2': { leve: 2 } } },
+    { id: 'demo-sim-marta-marcos', studentId: 'demo-marcos', examinerId: 'demo-examiner-marta', daysAgo: 20, isRealExam: true, notes: 'Examen real. No respetó la prioridad en una incorporación.', faults: { '9.4': { eliminatoria: 1 }, '9.2': { leve: 2 } } },
+    { id: 'demo-sim-marta-javier', studentId: 'demo-javier', examinerId: 'demo-examiner-marta', daysAgo: 4, isRealExam: true, notes: 'Examen real. Velocidad y señalización mejorables.', faults: { '7.4': { deficiente: 2 }, '7.2': { leve: 3 } } },
+    { id: 'demo-sim-practice-lucia', studentId: 'demo-lucia', examinerId: null, daysAgo: 2, isRealExam: false, notes: 'Simulacro de clase, no cuenta para examinadores.', faults: { '3.2': { leve: 1 } } }
+  ];
+  demoSimulations.forEach((row) => {
+    const faults = {};
+    Object.keys(row.faults).forEach((fid) => {
+      faults[fid] = Object.assign({}, row.faults[fid]);
+    });
+    demo.simulations.push({
+      id: row.id,
+      studentId: row.studentId,
+      date: isoDaysAgo(row.daysAgo),
+      notes: row.notes || '',
+      faults,
+      isRealExam: Boolean(row.isRealExam),
+      examinerId: row.examinerId || null,
+      result: examResultFromTotals(examTotals(faults)),
+      createdAt: new Date(isoDaysAgo(row.daysAgo) + 'T11:00:00').toISOString()
     });
   });
 
@@ -2478,7 +3357,6 @@ function demoState() {
    ============================================================ */
 
 const ICONS = {
-  map: '<path d="M9 4l-7 5 7 5 7-5z"/><path d="M2 12l7 5 7-5"/><path d="M9 9v6"/><path d="M15 9v6"/>',
   home: '<path d="M3 10.7 12 3l9 7.7"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   clipboard: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
@@ -2494,8 +3372,8 @@ const ICONS = {
   back: '<path d="m15 18-6-6 6-6"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
-  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
   car: '<path d="m5 17-1.5-6L6 6h12l2.5 5L19 17"/><path d="M4 17h16v3H4z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/>',
+  mapPin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
   alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
@@ -2686,6 +3564,10 @@ let pendingModalPops = 0;
 let queuedNavigation = null;
 let queuedNavTimer = null;
 let lastFocusedElement = null;
+let reportPreviewUrl = '';
+let reportPngBlob = null;
+let reportPngName = '';
+let reportPngTitle = '';
 
 function isModalOpen() {
   const root = $('#modal-root');
@@ -2736,7 +3618,7 @@ function openModal(html, opts) {
   const root = $('#modal-root');
   root.innerHTML =
     '<div class="modal-backdrop" data-backdrop="1">' +
-    '<div class="modal' + (options.small ? ' small' : '') + (options.wide ? ' wide' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(options.label || 'Diálogo') + '">' +
+    '<div class="modal' + (options.small ? ' small' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(options.label || 'Diálogo') + '">' +
     html +
     '</div></div>';
   document.body.classList.add('modal-open');
@@ -2760,6 +3642,11 @@ function closeModal(result, fromHistory) {
   }
   const root = $('#modal-root');
   if (root) root.innerHTML = '';
+  if (reportPreviewUrl) {
+    try { URL.revokeObjectURL(reportPreviewUrl); } catch (err) { /* sin URL que liberar */ }
+    reportPreviewUrl = '';
+  }
+  reportPngBlob = null;
   document.body.classList.remove('modal-open');
   if (fromHistory) modalHasEntry = false;
   else popModalEntry();
@@ -2800,14 +3687,15 @@ const NAV_ITEMS = [
   { path: 'inicio', label: 'Inicio', icon: 'home' },
   { path: 'alumnos', label: 'Alumnos', icon: 'users' },
   { path: 'evaluar', label: 'Evaluar', icon: 'clipboard' },
-  { path: 'lugares', label: 'Lugares', icon: 'map' },
+  { path: 'lugares', label: 'Lugares', icon: 'mapPin' },
+  { path: 'examinadores', label: 'Examinadores', tabLabel: 'Examin.', icon: 'user' },
   { path: 'ajustes', label: 'Ajustes', icon: 'settings' }
 ];
 
 function navIsActive(route, path) {
   if (path === 'inicio') return route.path === 'inicio';
   if (path === 'alumnos') return route.path === 'alumnos' || route.path === 'alumno';
-  if (path === 'evaluar') return route.path === 'evaluar' || route.path === 'evaluacion';
+  if (path === 'evaluar') return route.path === 'evaluar' || route.path === 'evaluacion' || route.path === 'simulacion';
   return route.path === path;
 }
 
@@ -2830,9 +3718,9 @@ function shell(content, route) {
 
   const tabs = NAV_ITEMS.map(
     (item) =>
-      '<a class="tab' + (navIsActive(route, item.path) ? ' active' : '') + '" href="#/' + item.path + '">' +
+      '<a class="tab' + (navIsActive(route, item.path) ? ' active' : '') + '" href="#/' + item.path + '" aria-label="' + esc(item.label) + '">' +
       icon(item.icon) +
-      '<span>' + item.label + '</span>' +
+      '<span aria-hidden="true">' + esc(item.tabLabel || item.label) + '</span>' +
       '</a>'
   ).join('');
 
@@ -3152,8 +4040,9 @@ function viewStudent(id) {
     '</div>' +
     '<div class="profile-actions">' +
     (s.archived ? '' : '<a class="btn primary" href="#/evaluar/' + esc(s.id) + '">' + icon('plus') + 'Nueva evaluación</a>') +
-    '<button type="button" class="btn soft" data-action="report-png" data-id="' + esc(s.id) + '">' + icon('share') + 'Informe PNG</button>' +
+    (s.archived ? '' : '<a class="btn soft" href="#/simulacion/nueva/' + esc(s.id) + '">' + icon('clipboard') + 'Simulación de examen</a>') +
     (whatsappHref(s.phone) ? '<a class="btn ghost" href="' + whatsappHref(s.phone) + '" target="_blank" rel="noopener">' + icon('whatsapp') + 'WhatsApp</a>' : '') +
+    '<button type="button" class="btn ghost" data-action="profile-png" data-id="' + esc(s.id) + '" title="Generar un informe PNG de esta ficha">' + icon('download') + 'Informe PNG</button>' +
     '<button type="button" class="btn ghost" data-action="edit-student" data-id="' + esc(s.id) + '">' + icon('edit') + 'Editar</button>' +
     '</div>' +
     '</section>';
@@ -3165,6 +4054,21 @@ function viewStudent(id) {
     statCard('clock', fmtHours(hours), 'Tiempo de práctica', 'Suma de clases registradas', 'amber') +
     statCard('calendar', last ? fmtRelative(last.date) : '—', 'Última clase', last ? fmtDuration(last.duration) : 'Sin registrar', 'green') +
     '</div>';
+
+  const placeStats = studentPlaceStats(id);
+  const placesBlock =
+    '<section class="panel place-counts-panel">' +
+    sectionHead('Lugares', 'Gestionar', '#/lugares', 'Veces que ha estado en cada lugar') +
+    (placeStats.length
+      ? '<div class="place-count-grid">' + placeStats.map((row) =>
+          '<div class="place-count-card' + (row.count ? '' : ' zero') + '" data-place-id="' + esc(row.place.id) + '">' +
+          '<span class="place-count-icon" aria-hidden="true">' + icon('mapPin') + '</span>' +
+          '<div class="place-count-main"><strong>' + esc(row.place.name) + '</strong>' +
+          '<span class="place-count-times">' + plural(row.count, 'vez', 'veces') + '</span></div>' +
+          '</div>'
+        ).join('') + '</div>'
+      : '<div class="calm">' + icon('mapPin') + '<div><strong>Aún no hay lugares guardados</strong><span>Añádelos en la sección Lugares para contar las clases practicadas en cada uno.</span></div></div>') +
+    '</section>';
 
   let focusBlock;
   if (!evals.length) {
@@ -3209,6 +4113,29 @@ function viewStudent(id) {
     (!trend.length ? emptyState('chart', 'Sin evolución todavía', 'Necesitas al menos una evaluación para empezar a medir el progreso.', '') : '') +
     '</section>';
 
+  const simulations = simulationsFor(s.id);
+  const simsCount = simulations.length;
+
+  const simBlock =
+    '<section class="panel" style="margin-top: 14px;">' +
+    sectionHead('Simulaciones de examen', '', '', simsCount ? plural(simsCount, 'simulación', 'simulaciones') : '') +
+    (simsCount
+      ? '<div class="exam-sim-list">' + simulations.map((sim) => {
+          const simTotals = examTotals(sim.faults);
+          const simResult = examResultFromTotals(simTotals);
+          const stud = studentById(sim.studentId);
+          return (
+            '<div class="exam-sim-item">' +
+            '<span class="exam-sim-date">' + esc(fmtDate(sim.date, 'short')) + '</span>' +
+            '<a class="exam-sim-link ' + (simResult === 'apto' ? 'apto' : 'no-apto') + '" href="#/simulacion/resultado/' + esc(sim.id) + '">' +
+            '<span class="badge ' + (simResult === 'apto' ? 'green' : 'red') + '">' + examResultLabel(simResult) + '</span>' +
+            '</a>' +
+            '</div>'
+          );
+        }).join('')
+      : '<div class="calm positive">' + icon('check') + '<span>Sin simulaciones de examen. Realiza una desde la pantalla de evaluación.</span></div>') +
+    '</section>';
+
   const areas =
     '<section class="panel">' +
     sectionHead('Por áreas', '', '', 'Toca un área para ver el detalle por habilidad') +
@@ -3229,7 +4156,8 @@ function viewStudent(id) {
     html:
       header + stats +
       (s.archived ? '<div class="banner subtle">' + icon('archive') + '<div class="banner-text"><strong>Alumno archivado</strong><span>No aparece en el listado de activos ni en las alertas. Puedes restaurarlo desde Editar.</span></div></div>' : '') +
-      '<div class="detail-grid">' + focusBlock + evolution + '</div>' +
+      placesBlock +
+      '<div class="detail-grid">' + focusBlock + evolution + simBlock + '</div>' +
       areas + history
   };
 }
@@ -3265,17 +4193,15 @@ function areaBlock(cat, open) {
 function historyItem(e) {
   const counts = evalCounts(e);
   const pct = evalPercent(e);
-  const placeNames = (Array.isArray(e.places) ? e.places : [])
-    .map((id) => { const p = state.places.find((x) => x.id === id); return p ? p.name : null; })
-    .filter(Boolean);
+  const placeNames = placeNamesFor(e);
   return (
     '<article class="history-item">' +
     '<div class="history-date"><strong>' + esc(parseDate(e.date) ? String(parseDate(e.date).getDate()) : '—') + '</strong><span>' + esc(parseDate(e.date) ? DATE_SHORT.format(parseDate(e.date)).split(' ')[1] || '' : '') + '</span></div>' +
     '<div class="history-main">' +
     '<div class="history-top">' + typeBadge(e.type) + '<span class="muted">' + esc(fmtDuration(e.duration)) + '</span>' + scorePill(pct) + '</div>' +
     '<div class="history-counts">' + counts.falla + ' fallo' + (counts.falla === 1 ? '' : 's') + ' · ' + counts.mejorable + ' mejorable' + (counts.mejorable === 1 ? '' : 's') + ' · ' + counts.bien + ' bien</div>' +
+    (placeNames.length ? '<div class="history-places">' + icon('mapPin') + '<span>' + esc(placeNames.join(' · ')) + '</span></div>' : '') +
     (e.notes ? '<p class="history-notes">' + esc(e.notes) + '</p>' : '') +
-    (placeNames.length ? '<p class="history-places">Lugares: ' + placeNames.map((n) => esc(n)).join(', ') + '</p>' : '') +
     '</div>' +
     '<div class="history-actions">' +
     '<a class="icon-btn" href="#/evaluacion/' + esc(e.id) + '/editar" aria-label="Editar evaluación" title="Editar">' + icon('edit') + '</a>' +
@@ -3309,6 +4235,7 @@ function viewEvalPicker() {
     title: 'Nueva evaluación',
     html:
       pageHead('Nueva evaluación', 'Elige el alumno y marca lo que hayas observado en la clase.', '') +
+      examHubCard() +
       '<div class="toolbar">' +
       '<label class="search">' + icon('search') + '<input type="search" id="eval-search" placeholder="Buscar alumno…" value="' + esc(ui.evalSearch) + '" autocomplete="off"></label>' +
       '</div>' +
@@ -3346,6 +4273,333 @@ function evalPickerListHtml() {
   );
 }
 
+/* ------------------- Simulación de examen --------------------- */
+
+function examHubCard() {
+  return (
+    '<a class="exam-hub-card" href="#/simulacion">' +
+    '<span class="exam-hub-icon">' + icon('clipboard') + '</span>' +
+    '<span class="exam-hub-main"><strong>Simulación Examen</strong><span>Registra cada falta y obtén APTO o NO APTO al terminar</span></span>' +
+    icon('chevron') +
+    '</a>'
+  );
+}
+
+function examResultLabel(result) {
+  return result === 'apto' ? 'APTO' : 'NO APTO';
+}
+
+function examResultBadge(result) {
+  return '<span class="badge ' + (result === 'apto' ? 'green' : 'red') + '">' + examResultLabel(result) + '</span>';
+}
+
+function examResultReason(totals) {
+  if (totals.eliminatoria > 0) return 'Incluye al menos una falta eliminatoria.';
+  if (totals.deficiente === 0 && totals.leve <= 9) return 'No supera el máximo de faltas leves.';
+  if (totals.deficiente <= 1 && totals.leve <= 4) return 'Dentro del margen de 4 faltas leves y 1 deficiente.';
+  return 'Supera los máximos permitidos.';
+}
+
+function examTotalsChips(totals) {
+  return EXAM_SEVERITIES.map((sev) => {
+    const count = totals[sev.id] || 0;
+    const label = count === 1 ? sev.label.toLowerCase() : sev.plural;
+    return '<span class="exam-total ' + sev.id + (count ? ' has' : ' dim') + '">' + count + ' ' + label + '</span>';
+  }).join('');
+}
+
+function examRules(compact) {
+  return (
+    '<div class="exam-rule' + (compact ? ' compact' : '') + '">' +
+    '<span class="ok">APTO: hasta 9 faltas leves</span>' +
+    '<span class="ok">APTO: hasta 4 leves + 1 deficiente</span>' +
+    '<span class="no">Cualquier eliminatoria: NO APTO</span>' +
+    '</div>'
+  );
+}
+
+function examinerOptionsHtml(selectedId) {
+  return '<option value="">Selecciona un examinador…</option>' + state.examiners.map((x) =>
+    '<option value="' + esc(x.id) + '"' + (x.id === selectedId ? ' selected' : '') + '>' + esc(x.name) + '</option>'
+  ).join('');
+}
+
+function viewSimulationHub() {
+  const active = activeStudents().sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const saved = sortedSimulations();
+  const pickerOptions = active.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.name) + ' · ' + esc(s.permit) + '</option>').join('');
+  const hasExaminers = state.examiners.length > 0;
+
+  const startBlock =
+    '<section class="panel">' +
+    sectionHead('Nueva simulación', '', '', 'Elige el alumno y empieza a registrar faltas') +
+    (active.length
+      ? '<form id="exam-start-form">' +
+        '<div class="exam-start">' +
+        '<label class="field"><span>Alumno</span><select name="studentId" required>' + pickerOptions + '</select></label>' +
+        '<label class="field"><span>Fecha</span><input type="date" name="date" value="' + todayISO() + '" max="' + todayISO() + '" required></label>' +
+        '<button type="submit" class="btn primary">' + icon('plus') + 'Empezar</button>' +
+        '</div>' +
+        '<div class="exam-real-row">' +
+        '<label class="check-line' + (hasExaminers ? '' : ' disabled') + '">' +
+        '<input type="checkbox" name="isRealExam" data-exam-real-start' + (hasExaminers ? '' : ' disabled') + '>' +
+        '<span>Es un examen real</span>' +
+        '</label>' +
+        (hasExaminers
+          ? '<label class="field exam-real-select" data-exam-start-examiner hidden><span>Examinador</span><select name="examinerId">' + examinerOptionsHtml('') + '</select></label>'
+          : '<p class="hint">Añade examinadores en <a href="#/examinadores">Examinadores</a> para marcar exámenes reales.</p>') +
+        '</div>' +
+        '</form>' +
+        examRules(false)
+      : '<div class="banner subtle">' + icon('alert') + '<div class="banner-text"><strong>No hay alumnos activos</strong><span>Añade o restaura un alumno para comenzar una simulación.</span></div></div>') +
+    '</section>';
+
+  const savedBlock =
+    '<section class="panel">' +
+    sectionHead('Resultados guardados', '', '', saved.length ? plural(saved.length, 'simulación', 'simulaciones') : '') +
+    (saved.length
+      ? '<div class="exam-list">' + saved.map(simulationListItem).join('') + '</div>'
+      : emptyState('clipboard', 'Todavía no hay simulaciones', 'Cuando termines una prueba con «Fin de examen», el resultado se guardará aquí para consultarlo cuando quieras.', '')) +
+    '</section>';
+
+  return {
+    title: 'Simulación Examen',
+    html:
+      '<a class="back-link" href="#/evaluar">' + icon('back') + 'Evaluación</a>' +
+      pageHead('Simulación Examen', 'Marca las faltas que cometa el alumno durante una prueba completa.', '') +
+      startBlock +
+      savedBlock
+  };
+}
+
+function simulationListItem(e) {
+  const student = studentById(e.studentId);
+  const totals = examTotals(e.faults);
+  const examiner = e.isRealExam ? examinerById(e.examinerId) : null;
+  const meta = esc(fmtDate(e.date, 'long')) + ' · ' + esc(examTotalsLabel(totals)) +
+    (e.isRealExam ? ' · Examen real' + (examiner ? ' · ' + esc(examiner.name) : '') : '');
+  return (
+    '<a class="exam-list-item" href="#/simulacion/resultado/' + esc(e.id) + '">' +
+    '<div class="exam-list-main"><strong>' + esc(student ? student.name : 'Alumno eliminado') + '</strong>' +
+    '<span>' + meta + '</span></div>' +
+    '<span class="exam-list-pill">' + examResultBadge(e.result) + '</span>' +
+    '<div class="exam-review-counts">' + examTotalsChips(totals) + '</div>' +
+    icon('chevron') +
+    '</a>'
+  );
+}
+
+function ensureExamDraft(studentId) {
+  if (examDraft && examDraft.studentId === studentId) return true;
+  const student = studentById(studentId);
+  if (!student) return false;
+  examDraft = {
+    studentId,
+    date: todayISO(),
+    notes: '',
+    faults: {},
+    isRealExam: false,
+    examinerId: ''
+  };
+  examDirty = false;
+  return true;
+}
+
+function examDraftCount(faults) {
+  let total = 0;
+  Object.keys(faults || {}).forEach((id) => {
+    const row = faults[id] || {};
+    EXAM_SEVERITIES.forEach((sev) => {
+      const n = Number(row[sev.id]);
+      if (Number.isFinite(n) && n > 0) total += Math.floor(n);
+    });
+  });
+  return total;
+}
+
+function viewSimulationForm(studentId) {
+  const student = studentById(studentId);
+  if (!student) {
+    return { title: 'Alumno no encontrado', html: notFoundView('Este alumno ya no existe.') };
+  }
+  if (student.archived) {
+    return { title: 'Alumno archivado', html: notFoundView('Este alumno está archivado. Restáuralo para registrar simulaciones.') };
+  }
+  if (!ensureExamDraft(studentId)) {
+    return { title: 'Simulación no encontrada', html: notFoundView('No se ha podido preparar la simulación.') };
+  }
+
+  const totals = examTotals(examDraft.faults);
+  const result = examResultFromTotals(totals);
+  const hasExaminers = state.examiners.length > 0;
+  const examinerBlock =
+    '<div class="exam-real-row">' +
+    '<label class="check-line' + (hasExaminers ? '' : ' disabled') + '">' +
+    '<input type="checkbox" data-exam-real' + (examDraft.isRealExam ? ' checked' : '') + (hasExaminers ? '' : ' disabled') + '>' +
+    '<span>Es un examen real</span>' +
+    '</label>' +
+    (hasExaminers
+      ? '<div class="exam-real-fields" data-exam-examiner-wrap' + (examDraft.isRealExam ? '' : ' hidden') + '>' +
+        '<label class="field"><span>Examinador</span><select data-exam-field="examinerId">' + examinerOptionsHtml(examDraft.examinerId || '') + '</select></label>' +
+        '</div>' +
+        '<p class="hint">Solo los exámenes reales cuentan para el análisis de tendencias de cada examinador.</p>'
+      : '<p class="hint">Añade examinadores en <a href="#/examinadores">Examinadores</a> para marcar un examen como real.</p>') +
+    '</div>';
+  const sections = EXAM_CATEGORIES.map((cat, index) => {
+    const count = examDraftCount(
+      Object.keys(examDraft.faults).reduce((acc, id) => {
+        if (EXAM_MAP.get(id) && EXAM_MAP.get(id).cat === cat.id) acc[id] = examDraft.faults[id];
+        return acc;
+      }, {})
+    );
+    const open = index === 0 || count > 0;
+    return (
+      '<details class="exam-section" ' + (open ? 'open' : '') + ' data-exam-cat="' + cat.id + '">' +
+      '<summary>' +
+      '<span class="exam-sec-num">' + cat.id + '</span>' +
+      '<span class="exam-sec-name">' + esc(cat.name) + '</span>' +
+      '<span class="group-badge" data-exam-cat-count="' + cat.id + '">' + count + '</span>' +
+      icon('chevronDown', 'group-chev') +
+      '</summary>' +
+      '<div class="exam-rows">' +
+      cat.groups.map((group) =>
+        (group.label ? '<div class="exam-subhead"><span>' + esc(group.label) + '</span></div>' : '') +
+        group.faults.map(examFaultRow).join('')
+      ).join('') +
+      '</div>' +
+      '</details>'
+    );
+  }).join('');
+
+  return {
+    title: 'Simulación Examen',
+    html:
+      '<a class="back-link" href="#/simulacion" data-action="discard-exam">' + icon('back') + 'Simulación Examen</a>' +
+      pageHead('Simulación Examen', 'Pulsa + cada vez que se repita una falta. Elige el nivel que corresponda.', '') +
+      '<div class="eval-student">' +
+      avatar(student.name, 'lg') +
+      '<div><strong>' + esc(student.name) + '</strong><span>' + esc(student.permit) + ' · ' + plural(simulationsFor(student.id).length, 'simulación guardada', 'simulaciones guardadas') + '</span></div>' +
+      '<span class="badge ' + (result === 'apto' ? 'green' : 'red') + '" data-exam-preview-badge>' + examResultLabel(result) + '</span>' +
+      '</div>' +
+      '<form id="exam-form" novalidate>' +
+      '<section class="panel form-panel">' +
+      '<div class="meta-grid">' +
+      '<label class="field"><span>Fecha</span><input type="date" data-exam-field="date" value="' + esc(examDraft.date) + '" max="' + todayISO() + '" required></label>' +
+      '<label class="field"><span>Alumno</span><input type="text" value="' + esc(student.name) + '" readonly></label>' +
+      '</div>' +
+      examinerBlock +
+      '</section>' +
+      '<div class="skills-head"><h2>Faltas</h2><button type="button" class="link-btn muted" data-action="clear-exam">Vaciar todo</button></div>' +
+      '<div class="exam-sections">' + sections + '</div>' +
+      '<section class="panel form-panel">' +
+      '<label class="field"><span>Observaciones <em>(opcional)</em></span>' +
+      '<textarea data-exam-field="notes" rows="3" placeholder="Incidencias, condiciones de la prueba…">' + esc(examDraft.notes) + '</textarea></label>' +
+      '</section>' +
+      '<div class="eval-dock exam-dock">' +
+      '<div class="exam-dock-main">' +
+      '<div class="exam-summary" data-exam-totals>' + examTotalsChips(totals) + '</div>' +
+      '<div class="exam-preview">Resultado previsto: <strong class="' + (result === 'apto' ? 'apto' : 'no') + '" data-exam-result>' + examResultLabel(result) + '</strong></div>' +
+      '</div>' +
+      '<div class="eval-dock-actions exam-dock-actions">' +
+      '<a class="btn ghost" href="#/simulacion" data-action="discard-exam">Descartar</a>' +
+      '<button type="submit" class="btn primary">' + icon('check') + 'Fin de examen</button>' +
+      '</div>' +
+      '</div>' +
+      '</form>'
+  };
+}
+
+function examFaultRow(fault) {
+  const row = (examDraft && examDraft.faults[fault.id]) || {};
+  return (
+    '<div class="exam-row" data-exam-fault="' + fault.id + '">' +
+    '<div class="exam-skill"><span class="exam-num">' + fault.id + '</span><span class="exam-name">' + esc(fault.name) + '</span>' +
+    (fault.hint ? '<span class="exam-hint">' + esc(fault.hint) + '</span>' : '') + '</div>' +
+    '<div class="exam-marks" role="group" aria-label="' + esc(fault.id + ' ' + fault.name) + '">' +
+    fault.sev.map((sev) => {
+      const count = Number(row[sev] || 0);
+      const label = EXAM_SEVERITIES.find((s) => s.id === sev).label;
+      return (
+        '<div class="exam-mark sev-' + sev + (count ? ' has' : '') + '" data-exam-mark="' + sev + '">' +
+        '<button type="button" data-exam-step="-1" data-fault="' + fault.id + '" data-sev="' + sev + '" aria-label="Quitar ' + label + ' en ' + esc(fault.name) + '">−</button>' +
+        '<span class="exam-mark-label">' + label + '</span>' +
+        '<b data-exam-count>' + count + '</b>' +
+        '<button type="button" data-exam-step="1" data-fault="' + fault.id + '" data-sev="' + sev + '" aria-label="Añadir ' + label + ' en ' + esc(fault.name) + '">+</button>' +
+        '</div>'
+      );
+    }).join('') +
+    '</div>' +
+    '</div>'
+  );
+}
+
+function viewSimulationResult(id) {
+  const sim = simulationById(id);
+  if (!sim) {
+    return { title: 'Simulación no encontrada', html: notFoundView('La simulación que intentas ver ya no existe.') };
+  }
+  const student = studentById(sim.studentId);
+  const totals = examTotals(sim.faults);
+  const result = examResultFromTotals(totals);
+  const examiner = sim.isRealExam ? examinerById(sim.examinerId) : null;
+  const recorded = EXAM_FAULTS.filter((fault) => sim.faults[fault.id]);
+  const sections = EXAM_CATEGORIES.map((cat) => {
+    const rows = [];
+    cat.groups.forEach((group) => {
+      group.faults.forEach((fault) => {
+        if (sim.faults[fault.id]) rows.push(fault);
+      });
+    });
+    if (!rows.length) return '';
+    return (
+      '<details class="exam-section" open>' +
+      '<summary><span class="exam-sec-num">' + cat.id + '</span><span class="exam-sec-name">' + esc(cat.name) + '</span>' +
+      '<span class="group-badge">' + rows.length + '</span>' + icon('chevronDown', 'group-chev') + '</summary>' +
+      '<div class="exam-rows">' + rows.map((fault) => {
+        const row = sim.faults[fault.id] || {};
+        return (
+          '<div class="exam-row review marked">' +
+          '<div class="exam-skill"><span class="exam-num">' + fault.id + '</span><span class="exam-name">' + esc(fault.name) + '</span></div>' +
+          '<div class="exam-marks">' +
+          EXAM_SEVERITIES.filter((sev) => Number(row[sev.id]) > 0).map((sev) =>
+            '<span class="exam-total ' + sev.id + ' has">' + Number(row[sev.id]) + ' ' + (Number(row[sev.id]) === 1 ? sev.label.toLowerCase() : sev.plural) + '</span>'
+          ).join('') +
+          '</div></div>'
+        );
+      }).join('') + '</div></details>'
+    );
+  }).join('');
+
+  return {
+    title: 'Simulación · ' + (student ? student.name : 'Alumno eliminado'),
+    html:
+      '<a class="back-link" href="#/simulacion">' + icon('back') + 'Simulación Examen</a>' +
+      pageHead('Resultado de la simulación', 'Guardada el ' + esc(fmtDate(sim.date, 'long')) + '.', '') +
+      '<section class="panel">' +
+      '<div class="exam-review-head">' +
+      '<div class="exam-result ' + (result === 'apto' ? 'apto' : 'no') + '">' + examResultLabel(result) + '</div>' +
+      '<div class="exam-review-meta"><strong>' + esc(student ? student.name : 'Alumno eliminado') + '</strong>' +
+      '<span>' + esc(fmtDate(sim.date, 'full')) + ' · ' + esc(examTotalsLabel(totals)) + '</span>' +
+      (sim.isRealExam ? '<span><span class="badge blue">Examen real</span>' + (examiner ? ' · Examinador: <strong>' + esc(examiner.name) + '</strong>' : '') + '</span>' : '') +
+      '<span>' + esc(examResultReason(totals)) + '</span></div>' +
+      '<div class="exam-review-totals">' + examTotalsChips(totals) + '</div>' +
+      '</div>' +
+      examRules(true) +
+      (sim.notes ? '<p class="history-notes">' + esc(sim.notes) + '</p>' : '') +
+      '</section>' +
+      '<section class="panel">' +
+      sectionHead('Faltas registradas', '', '', recorded.length ? plural(recorded.length, 'tipo de falta', 'tipos de falta') : 'Sin faltas') +
+      (recorded.length
+        ? '<div class="exam-sections">' + sections + '</div>'
+        : '<div class="calm positive">' + icon('check') + '<div><strong>Sin faltas registradas</strong><span>La prueba terminó sin incidencias.</span></div></div>') +
+      '</section>' +
+      '<div class="btn-row">' +
+      '<a class="btn ghost" href="#/simulacion">' + icon('back') + 'Volver a simulaciones</a>' +
+      '<button type="button" class="btn ghost danger-text" data-action="delete-simulation" data-id="' + esc(sim.id) + '">' + icon('trash') + 'Eliminar simulación</button>' +
+      '</div>'
+  };
+}
+
 /* ----------------------- Formulario eval ---------------------- */
 
 function ensureDraft(studentId, evaluationId) {
@@ -3355,9 +4609,12 @@ function ensureDraft(studentId, evaluationId) {
   if (evaluationId) {
     const evaluation = evaluationById(evaluationId);
     if (!evaluation) return false;
-    base = Object.assign({}, evaluation, { scores: Object.assign({}, evaluation.scores), places: Array.isArray(evaluation.places) ? evaluation.places.slice() : [] });
+    base = Object.assign({}, evaluation, {
+      scores: Object.assign({}, evaluation.scores),
+      placeIds: Array.isArray(evaluation.placeIds) ? evaluation.placeIds.slice() : []
+    });
   } else {
-    base = { id: null, studentId, date: todayISO(), type: 'circulacion', duration: 45, notes: '', scores: {}, places: [] };
+    base = { id: null, studentId, date: todayISO(), type: 'circulacion', duration: 45, notes: '', scores: {}, placeIds: [] };
   }
   draft = Object.assign(base, { _key: key });
   draftDirty = false;
@@ -3426,12 +4683,19 @@ function viewEvalForm(studentId, evaluationId) {
       [45, 60, 90, 120].map((m) => '<button type="button" class="chip-btn' + (Number(draft.duration) === m ? ' active' : '') + '" data-duration="' + m + '">' + m + ' min</button>').join('') +
       '</div>' +
       '</section>' +
-      '<section class="panel place-lugares">' +
-      '<div class="skills-head"><h2>Lugares</h2></div>' +
-      '<div class="place-list">' + placeCheckList() + '</div>' +
-      '</section>' +
       '<div class="skills-head"><h2>Habilidades</h2><button type="button" class="link-btn muted" data-action="clear-eval">Vaciar todo</button></div>' +
       '<div class="skill-groups">' + groups + '</div>' +
+      '<section class="panel form-panel">' +
+      sectionHead('Lugares', '', '', state.places.length ? 'Marca los lugares donde se practicó la clase' : '') +
+      (state.places.length
+        ? '<div class="places-grid">' + state.places.map((place) =>
+            '<label class="place-check">' +
+            '<input type="checkbox" data-place-id="' + esc(place.id) + '"' + (draft.placeIds && draft.placeIds.indexOf(place.id) !== -1 ? ' checked' : '') + '>' +
+            '<span>' + esc(place.name) + '</span>' +
+            '</label>'
+          ).join('') + '</div>'
+        : '<p class="hint" style="margin-top:0">Aún no hay lugares guardados. Añádelos desde la sección <strong>Lugares</strong> del menú.</p>') +
+      '</section>' +
       '<section class="panel form-panel">' +
       '<label class="field"><span>Notas de la clase <em>(opcional)</em></span>' +
       '<textarea data-eval-field="notes" rows="4" placeholder="Qué ha ido bien, qué repetir, incidencias…">' + esc(draft.notes) + '</textarea></label>' +
@@ -3501,7 +4765,7 @@ function viewSettings() {
       '<button type="button" class="btn ghost" data-action="import">' + icon('upload') + 'Restaurar copia</button>' +
       '<input type="file" id="import-file" accept=".json,application/json" hidden>' +
       '</div>' +
-      '<p class="hint">La copia incluye alumnos, evaluaciones y ajustes. Restaurarla sustituye los datos actuales.</p>' +
+      '<p class="hint">La copia incluye alumnos, evaluaciones, simulaciones, lugares, examinadores y ajustes. Restaurarla sustituye los datos actuales.</p>' +
       '</section>' +
       '<section class="panel">' +
       sectionHead('Datos de ejemplo', '', '', 'Para probar la app sin riesgo') +
@@ -3517,6 +4781,466 @@ function viewSettings() {
       '<p class="tiny">Los datos viven en el almacenamiento del navegador de este dispositivo. Si borras los datos del navegador o desinstalas la app, se perderán: descarga una copia de vez en cuando.</p></div>' +
       '</section>'
   };
+}
+
+/* ----------------------------- Lugares -------------------------- */
+
+function viewLugares() {
+  const places = state.places;
+  return {
+    title: 'Lugares',
+    html:
+      pageHead('Lugares', 'Añade los lugares donde sueles practicar para marcarlos al evaluar cada clase.', '') +
+      '<section class="panel">' +
+      sectionHead('Nuevo lugar', '', '', 'Se guardan en este dispositivo y se incluyen en tus copias de seguridad') +
+      '<form id="places-form" class="places-form">' +
+      '<label class="field"><span>Nombre del lugar</span><input type="text" id="place-name" name="placeName" maxlength="120" required placeholder="Ej. Glorieta de Colón" autocomplete="off"></label>' +
+      '<button type="submit" class="btn primary">' + icon('plus') + 'Añadir lugar</button>' +
+      '</form>' +
+      '</section>' +
+      '<section class="panel">' +
+      sectionHead('Tus lugares', '', '', places.length ? plural(places.length, 'lugar guardado', 'lugares guardados') : '') +
+      (places.length
+        ? '<div class="place-list">' + places.map((place) =>
+            '<div class="place-row">' +
+            '<span class="place-index" aria-hidden="true">' + icon('mapPin') + '</span>' +
+            '<span class="place-name">' + esc(place.name) + '</span>' +
+            '<button type="button" class="icon-btn danger" data-action="delete-place" data-id="' + esc(place.id) + '" aria-label="Eliminar ' + esc(place.name) + '" title="Eliminar">' + icon('trash') + '</button>' +
+            '</div>'
+          ).join('') + '</div>'
+        : emptyState('mapPin', 'Todavía sin lugares', 'Añade calles, glorietas o zonas donde practicas para poder marcarlas en cada evaluación.', '')) +
+      '</section>'
+  };
+}
+
+function onAddPlace(form) {
+  const input = form.querySelector('input[name="placeName"]');
+  const name = String(input ? input.value : '').trim().slice(0, 120);
+  if (!name) {
+    toast('Escribe un nombre para el lugar', 'error');
+    if (input) input.focus();
+    return;
+  }
+  const lower = name.toLocaleLowerCase('es');
+  if (state.places.some((p) => p.name.toLocaleLowerCase('es') === lower)) {
+    toast('Ese lugar ya está en la lista', 'error');
+    if (input) input.focus();
+    return;
+  }
+  const place = { id: uid('pl'), name, createdAt: new Date().toISOString() };
+  state.places.push(place);
+  if (!saveState()) {
+    state.places = state.places.filter((p) => p !== place);
+    return;
+  }
+  render();
+  const nextInput = $('#place-name');
+  if (nextInput) nextInput.focus();
+  toast('Lugar añadido');
+}
+
+async function onDeletePlace(id) {
+  const place = placeById(id);
+  if (!place) return;
+  const inUse = state.evaluations.some((e) => Array.isArray(e.placeIds) && e.placeIds.indexOf(id) !== -1);
+  const ok = await confirmDialog({
+    title: 'Eliminar lugar',
+    message: 'Se eliminará «' + place.name + '» de la lista de lugares' + (inUse ? ' y de las evaluaciones que lo tengan marcado' : '') + '.',
+    confirmText: 'Eliminar',
+    danger: true
+  });
+  if (!ok) return;
+  const previousPlaces = state.places;
+  const previousEvalPlaces = state.evaluations.map((e) => ({ evaluation: e, placeIds: Array.isArray(e.placeIds) ? e.placeIds.slice() : null }));
+  state.places = state.places.filter((p) => p.id !== id);
+  state.evaluations.forEach((e) => {
+    if (Array.isArray(e.placeIds)) e.placeIds = e.placeIds.filter((pid) => pid !== id);
+  });
+  if (!saveState()) {
+    state.places = previousPlaces;
+    previousEvalPlaces.forEach((row) => {
+      if (row.placeIds) row.evaluation.placeIds = row.placeIds;
+    });
+    return;
+  }
+  if (draft && Array.isArray(draft.placeIds)) draft.placeIds = draft.placeIds.filter((pid) => pid !== id);
+  render();
+  toast('Lugar eliminado');
+}
+
+/* -------------------------- Examinadores ------------------------ */
+
+const EXAM_SEV_WEIGHT = { leve: 1, deficiente: 2, eliminatoria: 3 };
+
+function realExamSimulations() {
+  return state.simulations.filter((sim) => sim.isRealExam && examinerById(sim.examinerId));
+}
+
+function simulationsForExaminer(examinerId) {
+  return state.simulations.filter((sim) => sim.isRealExam && sim.examinerId === examinerId);
+}
+
+function fmtAvg(value) {
+  return value == null ? '—' : value.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+}
+
+function examAggregate(sims) {
+  const totals = { leve: 0, deficiente: 0, eliminatoria: 0 };
+  const faultMap = new Map();
+  const catMap = new Map();
+  let apto = 0;
+  sims.forEach((sim) => {
+    if (sim.result === 'apto') apto += 1;
+    Object.keys(sim.faults || {}).forEach((fid) => {
+      const fault = EXAM_MAP.get(fid);
+      if (!fault) return;
+      const row = sim.faults[fid] || {};
+      let entry = faultMap.get(fid);
+      if (!entry) {
+        entry = { fault, counts: { leve: 0, deficiente: 0, eliminatoria: 0 }, marks: 0, weight: 0 };
+        faultMap.set(fid, entry);
+      }
+      let catEntry = catMap.get(fault.cat);
+      if (!catEntry) {
+        catEntry = { cat: fault.cat, name: fault.catName, marks: 0, weight: 0 };
+        catMap.set(fault.cat, catEntry);
+      }
+      EXAM_SEVERITIES.forEach((sev) => {
+        const n = Math.max(0, Math.floor(Number(row[sev.id]) || 0));
+        if (!n) return;
+        entry.counts[sev.id] += n;
+        entry.marks += n;
+        entry.weight += n * EXAM_SEV_WEIGHT[sev.id];
+        catEntry.marks += n;
+        catEntry.weight += n * EXAM_SEV_WEIGHT[sev.id];
+        totals[sev.id] += n;
+      });
+    });
+  });
+  const totalMarks = totals.leve + totals.deficiente + totals.eliminatoria;
+  const faults = Array.from(faultMap.values()).sort((a, b) =>
+    b.weight - a.weight || b.marks - a.marks || a.fault.id.localeCompare(b.fault.id, 'es', { numeric: true })
+  );
+  const cats = Array.from(catMap.values()).sort((a, b) => b.weight - a.weight || b.marks - a.marks);
+  return {
+    sims,
+    exams: sims.length,
+    apto,
+    aptoPct: sims.length ? (apto / sims.length) * 100 : null,
+    totals,
+    totalMarks,
+    faults,
+    cats,
+    avgMarks: sims.length ? totalMarks / sims.length : null,
+    topFault: faults[0] || null,
+    topCat: cats[0] || null
+  };
+}
+
+function examinerStrictness(agg, globalAgg) {
+  if (!agg.exams || !globalAgg || !globalAgg.avgMarks) return null;
+  const ratio = agg.avgMarks / globalAgg.avgMarks;
+  if (ratio >= 1.25) return { label: 'Exigente', tone: 'red', text: 'Marca más faltas por examen que la media del conjunto.' };
+  if (ratio <= 0.75) return { label: 'Benevolente', tone: 'green', text: 'Marca menos faltas por examen que la media del conjunto.' };
+  return { label: 'Equilibrado', tone: 'blue', text: 'Su volumen de faltas por examen está en la media del conjunto.' };
+}
+
+function examinerTendency(agg) {
+  if (!agg.exams) return 'Todavía no hay exámenes reales asignados a este examinador.';
+  const parts = [];
+  if (agg.topCat) parts.push('Se fija sobre todo en «' + agg.topCat.name + '».');
+  if (agg.topFault) parts.push('La falta que más penaliza es ' + agg.topFault.fault.id + ' ' + agg.topFault.fault.name + '.');
+  const dominant = EXAM_SEVERITIES.map((sev) => ({ sev, count: agg.totals[sev.id] })).sort((a, b) => b.count - a.count)[0];
+  if (dominant && dominant.count) parts.push('Predominan las faltas ' + dominant.sev.plural + ' (' + dominant.count + ').');
+  if (agg.aptoPct > 50) parts.push('Más de la mitad de sus exámenes terminan en APTO.');
+  else if (agg.aptoPct === 50) parts.push('La mitad de sus exámenes terminan en APTO.');
+  else parts.push('La mayoría de sus exámenes terminan en NO APTO.');
+  return parts.join(' ');
+}
+
+function examSeverityMixHtml(agg) {
+  if (!agg.totalMarks) return '<p class="hint" style="margin-top:0">Sin faltas registradas.</p>';
+  return (
+    '<div class="sev-mix">' +
+    EXAM_SEVERITIES.map((sev) => {
+      const pct = (agg.totals[sev.id] / agg.totalMarks) * 100;
+      return '<span class="sev-' + sev.id + '" style="width:' + pct.toFixed(1) + '%" title="' + esc(sev.label + ': ' + agg.totals[sev.id]) + '"></span>';
+    }).join('') +
+    '</div>' +
+    '<div class="sev-legend">' +
+    EXAM_SEVERITIES.map((sev) => {
+      const pct = Math.round((agg.totals[sev.id] / agg.totalMarks) * 100);
+      return '<span class="sev-legend-item"><i class="sev-dot ' + sev.id + '"></i>' + esc(sev.label) + ' <b>' + agg.totals[sev.id] + '</b> · ' + pct + '%</span>';
+    }).join('') +
+    '</div>'
+  );
+}
+
+function examFaultRankHtml(agg, limit) {
+  const rows = agg.faults.slice(0, limit || 5);
+  if (!rows.length) return '<p class="hint" style="margin-top:0">Sin faltas registradas en los exámenes reales.</p>';
+  const max = rows[0].weight || 1;
+  return (
+    '<div class="fault-rank">' +
+    rows.map((row, index) => {
+      const pct = Math.max(6, (row.weight / max) * 100);
+      return (
+        '<div class="fault-rank-row">' +
+        '<span class="fault-rank-num">' + (index + 1) + '</span>' +
+        '<div class="fault-rank-main"><strong>' + esc(row.fault.id + ' ' + row.fault.name) + '</strong>' +
+        '<span>' + esc(row.fault.catName) + ' · ' + plural(row.marks, 'marca', 'marcas') + '</span></div>' +
+        '<div class="fault-rank-bar"><span style="width:' + pct.toFixed(1) + '%"></span></div>' +
+        '<span class="fault-rank-chips">' +
+        EXAM_SEVERITIES.filter((sev) => row.counts[sev.id] > 0).map((sev) =>
+          '<span class="exam-total ' + sev.id + ' has" title="' + esc(sev.label) + '">' + row.counts[sev.id] + '</span>'
+        ).join('') +
+        '</span>' +
+        '</div>'
+      );
+    }).join('') +
+    '</div>'
+  );
+}
+
+function examCategoryTendencyHtml(agg) {
+  const rows = agg.cats.slice(0, 4);
+  if (!rows.length) return '<p class="hint" style="margin-top:0">Sin áreas con faltas.</p>';
+  const total = agg.totalMarks || 1;
+  return (
+    '<div class="cat-tendency">' +
+    rows.map((row) => {
+      const pct = (row.marks / total) * 100;
+      return (
+        '<div class="cat-tendency-row">' +
+        '<span class="cat-tendency-name">' + esc(row.name) + '</span>' +
+        '<span class="cat-tendency-bar"><span style="width:' + pct.toFixed(1) + '%"></span></span>' +
+        '<span class="cat-tendency-val">' + Math.round(pct) + '%</span>' +
+        '</div>'
+      );
+    }).join('') +
+    '</div>'
+  );
+}
+
+function examinerComparisonHtml() {
+  if (!state.examiners.length) return '';
+  return (
+    '<div class="table-wrap"><table class="examiner-table">' +
+    '<thead><tr><th>Examinador</th><th>Exámenes</th><th>APTO</th><th>Faltas/examen</th><th>Falta más penalizada</th></tr></thead>' +
+    '<tbody>' +
+    state.examiners.map((ex) => {
+      const agg = examAggregate(simulationsForExaminer(ex.id));
+      return (
+        '<tr>' +
+        '<td><strong>' + esc(ex.name) + '</strong></td>' +
+        '<td>' + agg.exams + '</td>' +
+        '<td>' + (agg.aptoPct == null ? '—' : Math.round(agg.aptoPct) + '%') + '</td>' +
+        '<td>' + fmtAvg(agg.avgMarks) + '</td>' +
+        '<td>' + (agg.topFault ? esc(agg.topFault.fault.id + ' ' + agg.topFault.fault.name) : '—') + '</td>' +
+        '</tr>'
+      );
+    }).join('') +
+    '</tbody></table></div>'
+  );
+}
+
+function examinerCardsHtml(selectedId, globalAgg) {
+  return (
+    '<div class="examiner-cards">' +
+    state.examiners.map((ex) => {
+      const agg = examAggregate(simulationsForExaminer(ex.id));
+      const strict = examinerStrictness(agg, globalAgg);
+      const active = selectedId === ex.id;
+      return (
+        '<button type="button" class="examiner-card' + (active ? ' active' : '') + '" data-action="view-examiner" data-id="' + esc(ex.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+        '<span class="examiner-card-head">' +
+        '<span class="examiner-card-avatar" aria-hidden="true">' + esc(initials(ex.name)) + '</span>' +
+        '<span class="examiner-card-name">' + esc(ex.name) + '</span>' +
+        (strict ? '<span class="badge ' + strict.tone + '">' + esc(strict.label) + '</span>' : '') +
+        '</span>' +
+        '<span class="examiner-card-metrics">' +
+        '<span><b>' + agg.exams + '</b> ' + plural(agg.exams, 'examen', 'exámenes') + '</span>' +
+        '<span><b>' + (agg.aptoPct == null ? '—' : Math.round(agg.aptoPct) + '%') + '</b> APTO</span>' +
+        '<span><b>' + fmtAvg(agg.avgMarks) + '</b> faltas/ex.</span>' +
+        '</span>' +
+        '<span class="examiner-card-foot">' + (agg.topFault ? 'Más penaliza: ' + esc(agg.topFault.fault.id + ' ' + agg.topFault.fault.name) : 'Sin exámenes reales') + '</span>' +
+        '</button>'
+      );
+    }).join('') +
+    '</div>'
+  );
+}
+
+function examinerDetailHtml(examiner, agg, globalAgg) {
+  const strict = examinerStrictness(agg, globalAgg);
+  return (
+    '<section class="panel">' +
+    '<div class="examiner-detail-head">' +
+    avatar(examiner.name, 'lg') +
+    '<div><h2>' + esc(examiner.name) + '</h2><span>' + plural(agg.exams, 'examen real', 'exámenes reales') + ' · ' + plural(agg.totalMarks, 'falta marcada', 'faltas marcadas') + '</span></div>' +
+    (strict ? '<span class="badge ' + strict.tone + '">' + esc(strict.label) + '</span>' : '') +
+    '</div>' +
+    '<p class="examiner-tendency">' + esc(examinerTendency(agg)) + '</p>' +
+    (strict ? '<p class="hint" style="margin-top:0">' + esc(strict.text) + '</p>' : '') +
+    (agg.exams
+      ? '<div class="examiner-metrics">' +
+        '<div class="examiner-metric"><b>' + agg.exams + '</b><span>Exámenes reales</span></div>' +
+        '<div class="examiner-metric"><b>' + (agg.aptoPct == null ? '—' : Math.round(agg.aptoPct) + '%') + '</b><span>Tasa de APTO</span></div>' +
+        '<div class="examiner-metric"><b>' + fmtAvg(agg.avgMarks) + '</b><span>Faltas por examen</span></div>' +
+        '<div class="examiner-metric"><b>' + (agg.topFault ? esc(agg.topFault.fault.id) : '—') + '</b><span>Falta más penalizada</span></div>' +
+        '</div>' +
+        '<div class="examiner-split">' +
+        '<div><h3 class="mini-title">Faltas que más penaliza</h3>' + examFaultRankHtml(agg, 6) + '</div>' +
+        '<div><h3 class="mini-title">Reparto por gravedad</h3>' + examSeverityMixHtml(agg) +
+        '<h3 class="mini-title">Áreas con más peso</h3>' + examCategoryTendencyHtml(agg) + '</div>' +
+        '</div>'
+      : emptyState('chart', 'Sin exámenes reales', 'Marca una simulación como examen real y asígnala a ' + esc(examiner.name) + ' para ver sus tendencias.', '')) +
+    '</section>'
+  );
+}
+
+function globalAnalyticsHtml(agg) {
+  return (
+    '<section class="panel">' +
+    sectionHead('Evaluación conjunta', '', '', 'Resumen de todos los exámenes reales registrados') +
+    (agg.exams
+      ? '<div class="stats-grid">' +
+        statCard('clipboard', String(agg.exams), 'Exámenes reales', plural(agg.exams, 'prueba evaluada', 'pruebas evaluadas'), 'blue') +
+        statCard('check', agg.aptoPct == null ? '—' : Math.round(agg.aptoPct) + '%', 'Tasa de APTO', plural(agg.apto, 'apto', 'aptos') + ' de ' + agg.exams, 'green') +
+        statCard('chart', fmtAvg(agg.avgMarks), 'Faltas por examen', plural(agg.totalMarks, 'marca total', 'marcas totales'), 'amber') +
+        '</div>' +
+        '<div class="examiner-split">' +
+        '<div><h3 class="mini-title">Faltas más penalizadas del conjunto</h3>' + examFaultRankHtml(agg, 6) + '</div>' +
+        '<div><h3 class="mini-title">Reparto por gravedad</h3>' + examSeverityMixHtml(agg) +
+        '<h3 class="mini-title">Áreas con más peso</h3>' + examCategoryTendencyHtml(agg) + '</div>' +
+        '</div>' +
+        (state.examiners.length > 1 ? '<h3 class="mini-title">Comparativa por examinador</h3>' + examinerComparisonHtml() : '')
+      : emptyState('chart', 'Sin exámenes reales', 'Cuando marques simulaciones como «examen real» y les asignes un examinador, aquí verás las tendencias del conjunto.', '')) +
+    '</section>'
+  );
+}
+
+function examinerAnalyticsHtml() {
+  if (!state.examiners.length) {
+    return '<section class="panel">' + emptyState('user', 'Sin examinadores', 'Añade un examinador para poder asignarlo a los exámenes reales.', '') + '</section>';
+  }
+  const globalAgg = examAggregate(realExamSimulations());
+  const selected = examinerById(ui.examinerView);
+  return (
+    '<section class="panel">' +
+    sectionHead('Resumen por examinador', '', '', 'Toca un examinador para ver su análisis detallado') +
+    examinerCardsHtml(selected ? selected.id : '', globalAgg) +
+    '</section>' +
+    (selected ? examinerDetailHtml(selected, examAggregate(simulationsForExaminer(selected.id)), globalAgg) : '') +
+    globalAnalyticsHtml(globalAgg)
+  );
+}
+
+function viewExaminadores() {
+  const examiners = state.examiners;
+  const realCount = realExamSimulations().length;
+  return {
+    title: 'Examinadores',
+    html:
+      pageHead('Examinadores', 'Gestiona quién evalúa los exámenes reales y descubre qué faltas penaliza más cada uno.', '') +
+      '<section class="panel">' +
+      sectionHead('Nuevo examinador', '', '', 'Se guardan en este dispositivo y se incluyen en tus copias de seguridad') +
+      '<form id="examiners-form" class="places-form">' +
+      '<label class="field"><span>Nombre del examinador</span><input type="text" id="examiner-name" name="examinerName" maxlength="120" required placeholder="Ej. Ana Torres" autocomplete="off"></label>' +
+      '<button type="submit" class="btn primary">' + icon('plus') + 'Añadir examinador</button>' +
+      '</form>' +
+      '</section>' +
+      '<section class="panel">' +
+      sectionHead('Tus examinadores', '', '', examiners.length ? plural(examiners.length, 'examinador guardado', 'examinadores guardados') : '') +
+      (examiners.length
+        ? '<div class="place-list">' + examiners.map((ex) =>
+            '<div class="place-row">' +
+            '<span class="place-index" aria-hidden="true">' + icon('user') + '</span>' +
+            '<span class="place-name">' + esc(ex.name) + '</span>' +
+            '<button type="button" class="icon-btn danger" data-action="delete-examiner" data-id="' + esc(ex.id) + '" aria-label="Eliminar ' + esc(ex.name) + '" title="Eliminar">' + icon('trash') + '</button>' +
+            '</div>'
+          ).join('') + '</div>'
+        : emptyState('user', 'Todavía sin examinadores', 'Añade a las personas que evalúan los exámenes reales para analizar sus tendencias.', '')) +
+      '</section>' +
+      (examiners.length
+        ? '<section class="panel">' +
+          sectionHead('Análisis de exámenes reales', '', '', realCount ? plural(realCount, 'examen real registrado', 'exámenes reales registrados') : 'Sin exámenes reales todavía') +
+          '<div class="examiner-toolbar"><label class="field"><span>Ver evaluación de</span><select data-examiner-view>' +
+          '<option value="">Todos los examinadores</option>' +
+          examiners.map((ex) => '<option value="' + esc(ex.id) + '"' + (ui.examinerView === ex.id ? ' selected' : '') + '>' + esc(ex.name) + '</option>').join('') +
+          '</select></label></div>' +
+          '</section>' +
+          '<div id="examiner-analytics">' + examinerAnalyticsHtml() + '</div>'
+        : '')
+  };
+}
+
+function onAddExaminer(form) {
+  const input = form.querySelector('input[name="examinerName"]');
+  const name = String(input ? input.value : '').trim().slice(0, 120);
+  if (!name) {
+    toast('Escribe el nombre del examinador', 'error');
+    if (input) input.focus();
+    return;
+  }
+  const lower = name.toLocaleLowerCase('es');
+  if (state.examiners.some((x) => x.name.toLocaleLowerCase('es') === lower)) {
+    toast('Ese examinador ya está en la lista', 'error');
+    if (input) input.focus();
+    return;
+  }
+  const examiner = { id: uid('exm'), name, createdAt: new Date().toISOString() };
+  state.examiners.push(examiner);
+  if (!saveState()) {
+    state.examiners = state.examiners.filter((x) => x !== examiner);
+    return;
+  }
+  ui.examinerView = examiner.id;
+  render();
+  const nextInput = $('#examiner-name');
+  if (nextInput) nextInput.focus();
+  toast('Examinador añadido');
+}
+
+async function onDeleteExaminer(id) {
+  const examiner = examinerById(id);
+  if (!examiner) return;
+  const assigned = simulationsForExaminer(id).length;
+  const ok = await confirmDialog({
+    title: 'Eliminar examinador',
+    message: 'Se eliminará «' + examiner.name + '» de la lista' +
+      (assigned ? ' y ' + plural(assigned, 'examen real dejará de estar asociado y pasará a ser una simulación normal', 'exámenes reales dejarán de estar asociados y pasarán a ser simulaciones normales') : '') + '.',
+    confirmText: 'Eliminar',
+    danger: true
+  });
+  if (!ok) return;
+  const previousExaminers = state.examiners;
+  const previousSims = state.simulations.map((sim) => ({ sim, isRealExam: sim.isRealExam, examinerId: sim.examinerId }));
+  state.examiners = state.examiners.filter((x) => x.id !== id);
+  state.simulations.forEach((sim) => {
+    if (sim.examinerId === id) {
+      sim.examinerId = null;
+      sim.isRealExam = false;
+    }
+  });
+  if (!saveState()) {
+    state.examiners = previousExaminers;
+    previousSims.forEach((row) => {
+      row.sim.isRealExam = row.isRealExam;
+      row.sim.examinerId = row.examinerId;
+    });
+    return;
+  }
+  if (ui.examinerView === id) ui.examinerView = '';
+  render();
+  toast('Examinador eliminado');
+}
+
+function paintExaminerAnalytics() {
+  const select = $('[data-examiner-view]');
+  if (select) select.value = ui.examinerView || '';
+  const wrap = $('#examiner-analytics');
+  if (wrap) wrap.innerHTML = examinerAnalyticsHtml();
 }
 
 /* ------------------------ Modal alumno ------------------------- */
@@ -3559,7 +5283,7 @@ function parseRoute() {
   const parts = raw.split('/').filter(Boolean);
   const path = parts[0] || 'inicio';
   const route = { path, id: parts[1] || '', action: parts[2] || '', valid: true };
-  if (path === 'inicio' || path === 'alumnos' || path === 'lugares' || path === 'ajustes') {
+  if (path === 'inicio' || path === 'alumnos' || path === 'ajustes' || path === 'lugares' || path === 'examinadores') {
     route.valid = parts.length === 1;
   } else if (path === 'alumno') {
     route.valid = parts.length === 2;
@@ -3567,6 +5291,16 @@ function parseRoute() {
     route.valid = parts.length <= 2;
   } else if (path === 'evaluacion') {
     route.valid = parts.length === 3 && parts[2] === 'editar';
+  } else if (path === 'simulacion') {
+    if (parts.length === 1) {
+      route.valid = true;
+    } else if (parts.length === 3 && (parts[1] === 'nueva' || parts[1] === 'resultado')) {
+      route.valid = true;
+      route.action = parts[1];
+      route.id = parts[2];
+    } else {
+      route.valid = false;
+    }
   } else {
     route.valid = false;
   }
@@ -3609,8 +5343,13 @@ function render() {
     view = evaluation
       ? viewEvalForm(evaluation.studentId, evaluation.id)
       : { title: 'Evaluación no encontrada', html: notFoundView('La evaluación que intentas editar ya no existe.') };
-  } else if (route.path === 'lugares') view = viewPlaces();
-  else if (route.path === 'ajustes') view = viewSettings();
+  } else if (route.path === 'simulacion') {
+    if (route.action === 'nueva') view = viewSimulationForm(route.id);
+    else if (route.action === 'resultado') view = viewSimulationResult(route.id);
+    else view = viewSimulationHub();
+  } else if (route.path === 'ajustes') view = viewSettings();
+  else if (route.path === 'lugares') view = viewLugares();
+  else if (route.path === 'examinadores') view = viewExaminadores();
   else view = { title: 'No encontrado', html: notFoundView() };
 
   const app = $('#app');
@@ -3627,79 +5366,6 @@ function render() {
   lastRenderedHash = location.hash || '#/inicio';
 }
 
-function placeCheckList() {
-  if (!state.places.length) {
-    return '<p class="hint">Aún no hay lugares guardados. Añádelos en la sección «Lugares».</p>';
-  }
-  return state.places.map((p) => {
-    const checked = draft && Array.isArray(draft.places) && draft.places.indexOf(p.id) >= 0;
-    return '<label class="place-check" title="' + esc(p.link || p.name) + '">' +
-      '<input type="checkbox" data-place-check="' + esc(p.id) + '"' + (checked ? ' checked' : '') + '>' +
-      '<span class="place-check-text"><span class="place-check-name">' + esc(p.name) + '</span>' +
-      (p.link ? '<span class="place-check-link">' + esc(String(p.link).replace(/^https?:\/\//i, '')) + '</span>' : '') +
-      '</span></label>';
-  }).join('');
-}
-
-function viewPlaces() {
-  if (!placeRows) {
-    placeRows = state.places.map((p) => ({ id: p.id, name: p.name, link: p.link }));
-  }
-  const rowsHtml = placeRows.map((r) => (
-    '<div class="place-row" data-place-id="' + (r.id || 'new') + '">' +
-    '<input type="text" class="place-name" data-place-field="name" placeholder="Nombre del lugar" value="' + esc(r.name) + '">' +
-    '<input type="text" class="place-link" data-place-field="link" placeholder="Enlace de Google Maps (opcional)" value="' + esc(r.link) + '">' +
-    (r.id ? '<button type="button" data-place-remove="" data-place-id="' + esc(r.id) + '">×</button>' : '') +
-    '</div>'
-  )).join('');
-  return {
-    title: 'Lugares',
-    html:
-      pageHead('Lugares', 'Gestiona los lugares que marcas en las evaluaciones.', '') +
-      '<section class="panel">' +
-      '<div class="skills-head"><h2>Lugares</h2></div>' +
-      '<div id="place-list">' + rowsHtml + '</div>' +
-      '<div class="btn-row">' +
-      '<button type="button" class="btn ghost" id="place-add">Añadir lugar</button>' +
-      '<button type="button" class="btn primary" id="place-save">Guardar lugares</button>' +
-      '</div>' +
-      '<p class="hint">Escribe el nombre y, si lo conoces, el enlace a la etiqueta en Google Maps. Pulsa «Guardar lugares» para conservar la lista.</p>' +
-      '</section>'
-  };
-}
-
-function savePlaces() {
-  if (!placeRows) return;
-  const used = new Set();
-  for (const r of placeRows) if (r.id) used.add(r.id);
-  const next = [];
-  for (const r of placeRows) {
-    if (!r.id && !String(r.name || '').trim()) continue;
-    if (!String(r.name || '').trim()) {
-      toast('El nombre del lugar es obligatorio', 'error');
-      return;
-    }
-    const id = r.id || uniqueId(safeId(r.name), used);
-    next.push({ id, name: String(r.name).trim().slice(0, 120), link: String(r.link || '').trim().slice(0, 500) });
-  }
-  const prev = state.places;
-  state.places = next;
-  if (!saveState()) {
-    state.places = prev;
-    return;
-  }
-  placeRows = state.places.map((p) => ({ id: p.id, name: p.name, link: p.link }));
-  toast('Lugares guardados');
-}
-
-function syncPlaceInput(target) {
-  if (!target.matches('input[data-place-field]') || !placeRows) return;
-  const row = target.closest('[data-place-id]');
-  if (!row) return;
-  const id = row.dataset.placeId;
-  const r = placeRows.find((x) => (x.id || null) === (id === 'new' ? null : id));
-  if (r) r[target.dataset.placeField] = target.value;
-}
 /* ------------------------ Resumen eval ------------------------ */
 
 function updateEvalSummary() {
@@ -3750,225 +5416,262 @@ function setCategory(catId, value) {
   draftDirty = true;
 }
 
-/* ------------------- Informe del alumno (PNG) ------------------ */
+/* ------------------------ Resumen examen ---------------------- */
 
-const REPORT_WIDTH = 720;
-const REPORT_MAX_SCALE = 1.75;
-let pendingReport = null;
-let reportBusy = false;
-
-function reportStyles() {
-  const base = $$('style').map((el) => el.textContent || '').join('\n');
-  return base + '\n' + [
-    'html { overflow: hidden; }',
-    '.report-root { box-sizing: border-box; width: ' + REPORT_WIDTH + 'px; padding: 24px 24px 28px;',
-    '  background-color: var(--bg);',
-    '  background-image: radial-gradient(900px 520px at 12% -12%, rgba(29, 106, 150, 0.10), transparent 62%), radial-gradient(720px 420px at 98% -4%, rgba(240, 164, 34, 0.09), transparent 58%);',
-    '  color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }',
-    '[data-theme="dark"] .report-root { background-image: radial-gradient(900px 520px at 12% -12%, rgba(61, 139, 184, 0.12), transparent 62%), radial-gradient(720px 420px at 98% -4%, rgba(240, 164, 34, 0.07), transparent 58%); }',
-    '.report-root * { animation: none !important; transition: none !important; }',
-    '.report-root .back-link, .report-root .profile-actions, .report-root .history-actions, .report-root .focus-actions, .report-root .area-chev { display: none !important; }'
-  ].join('\n');
-}
-
-function measureReportHeight(html, css, theme) {
-  return new Promise((resolve) => {
-    const frame = document.createElement('iframe');
-    frame.setAttribute('aria-hidden', 'true');
-    frame.tabIndex = -1;
-    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + REPORT_WIDTH + 'px;height:240px;border:0;visibility:hidden;pointer-events:none;';
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      let height = 0;
-      try {
-        const root = frame.contentDocument && frame.contentDocument.querySelector('.report-root');
-        if (root) height = Math.ceil(root.getBoundingClientRect().height);
-      } catch (err) {
-        height = 0;
-      }
-      if (frame.parentNode) frame.parentNode.removeChild(frame);
-      resolve(height);
-    };
-    frame.onload = () => setTimeout(finish, 40);
-    frame.srcdoc = '<!doctype html><html lang="es" data-theme="' + theme + '"><head><meta charset="utf-8"><style>' + css +
-      '</style></head><body style="margin:0"><div class="report-root">' + html + '</div></body></html>';
-    document.body.appendChild(frame);
-    setTimeout(finish, 1500);
+function paintExamRow(row) {
+  if (!examDraft || !row) return;
+  const counts = examDraft.faults[row.dataset.examFault] || {};
+  $$('[data-exam-mark]', row).forEach((mark) => {
+    const count = Number(counts[mark.dataset.examMark] || 0);
+    const value = mark.querySelector('[data-exam-count]');
+    if (value) value.textContent = String(count);
+    mark.classList.toggle('has', count > 0);
   });
 }
 
-function loadReportImage(src) {
+function examCategoryCount(cat) {
+  if (!examDraft) return 0;
+  return EXAM_FAULTS.filter((fault) => fault.cat === cat.id && examDraft.faults[fault.id]).reduce((acc, fault) => {
+    const row = examDraft.faults[fault.id] || {};
+    return acc + EXAM_SEVERITIES.reduce((sum, sev) => sum + (Number(row[sev.id]) || 0), 0);
+  }, 0);
+}
+
+function updateExamSummary() {
+  if (!examDraft) return;
+  const totals = examTotals(examDraft.faults);
+  const result = examResultFromTotals(totals);
+  $$('[data-exam-totals]').forEach((el) => (el.innerHTML = examTotalsChips(totals)));
+  $$('[data-exam-result]').forEach((el) => {
+    el.textContent = examResultLabel(result);
+    el.classList.toggle('apto', result === 'apto');
+    el.classList.toggle('no', result !== 'apto');
+  });
+  $$('[data-exam-preview-badge]').forEach((el) => {
+    el.textContent = examResultLabel(result);
+    el.classList.toggle('green', result === 'apto');
+    el.classList.toggle('red', result !== 'apto');
+  });
+  EXAM_CATEGORIES.forEach((cat) => {
+    const count = examCategoryCount(cat);
+    $$('[data-exam-cat-count="' + cat.id + '"]').forEach((el) => (el.textContent = String(count)));
+  });
+}
+
+function setExamFault(faultId, sev, step) {
+  if (!examDraft) return;
+  const fault = EXAM_MAP.get(faultId);
+  if (!fault || fault.sev.indexOf(sev) === -1) return;
+  const row = Object.assign({}, examDraft.faults[faultId] || {});
+  const next = clamp((Number(row[sev]) || 0) + step, 0, 99);
+  if (next > 0) row[sev] = next;
+  else delete row[sev];
+  if (Object.keys(row).length) examDraft.faults[faultId] = row;
+  else delete examDraft.faults[faultId];
+  examDirty = true;
+}
+
+function clearExamDraft() {
+  examDraft = null;
+  examDirty = false;
+}
+
+/* --------------------- Informe PNG de la ficha ------------------- */
+
+function slugForFile(text) {
+  const slug = String(text || 'alumno')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50);
+  return slug || 'alumno';
+}
+
+function buildReportCss() {
+  let css = '';
+  $$('style').forEach((styleEl) => { css += (styleEl.textContent || '') + '\n'; });
+  css = css
+    .replace(/:root/g, '.report-root')
+    .replace(/\[data-theme="dark"\]\s+body::before/g, '.report-root[data-theme="dark"]::before')
+    .replace(/\bbody::before\b/g, '.report-root::before')
+    .replace(/\bbody\s*\{/g, '.report-root {')
+    .replace(/\bbody\.splash-open\b/g, '.report-root.splash-open')
+    .replace(/\bbody\.modal-open\b/g, '.report-root.modal-open');
+  return css +
+    '\n.report-root{position:relative;z-index:0;width:100%;min-height:0;padding:18px 18px 22px;overflow:hidden;}\n' +
+    '.report-root::before{position:absolute;}\n' +
+    '.report-root .view{gap:20px;}\n';
+}
+
+function loadReportImage(svg) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('No se pudo renderizar el informe'));
-    img.src = src;
+    img.onerror = () => reject(new Error('El navegador no pudo dibujar el informe'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   });
 }
 
-function reportFilename(name) {
-  const slug = normalizeText(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'alumno';
-  return 'informe-practicas-' + slug + '-' + todayISO() + '.png';
+function canvasToPngBlob(canvas) {
+  return new Promise((resolve, reject) => {
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('No se pudo generar el PNG'));
+      }, 'image/png');
+      return;
+    }
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      const binary = atob(dataUrl.split(',')[1]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      resolve(new Blob([bytes], { type: 'image/png' }));
+    } catch (err) {
+      reject(new Error('No se pudo generar el PNG'));
+    }
+  });
 }
 
-function canShareReportFile(blob, filename) {
-  try {
-    if (!navigator.share || !navigator.canShare || typeof File !== 'function') return false;
-    const file = new File([blob], filename, { type: 'image/png' });
-    return navigator.canShare({ files: [file] });
-  } catch (err) {
-    return false;
-  }
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('No se pudo leer el PNG'));
+    reader.readAsDataURL(blob);
+  });
 }
 
-function reportWhatsAppMessage(name) {
-  const instructor = String((state.settings && state.settings.instructorName) || '').trim();
-  let text = 'Hola ' + name + ', aquí tienes tu informe de prácticas.';
-  if (instructor) text += ' Un saludo, ' + instructor + '.';
-  return text;
+async function generateProfilePng() {
+  const viewEl = $('#view');
+  if (!viewEl) throw new Error('No se encontró la ficha del alumno');
+  const rect = viewEl.getBoundingClientRect();
+  const viewWidth = Math.max(280, Math.round(rect.width));
+  const viewHeight = Math.max(200, Math.ceil(Math.max(viewEl.scrollHeight, rect.height)));
+  const pad = 18;
+  const W = viewWidth + pad * 2;
+  const H = viewHeight + pad * 2 + 4;
+
+  const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const clone = viewEl.cloneNode(true);
+  clone.removeAttribute('id');
+  const bodyXml = new XMLSerializer().serializeToString(clone);
+  const css = buildReportCss();
+
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
+    '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' +
+    '<div xmlns="http://www.w3.org/1999/xhtml" class="report-root" data-theme="' + theme + '">' +
+    '<style><![CDATA[' + css + ']]></style>' +
+    bodyXml +
+    '</div>' +
+    '</foreignObject>' +
+    '</svg>';
+
+  const img = await loadReportImage(svg);
+  const scale = Math.max(0.05, Math.min(2, 16000 / W, 16000 / H, Math.sqrt(24000000 / (W * H))));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(W * scale));
+  canvas.height = Math.max(1, Math.round(H * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('No se pudo crear el lienzo');
+  const pageBg = getComputedStyle(document.body).backgroundColor;
+  ctx.fillStyle = pageBg && pageBg !== 'rgba(0, 0, 0, 0)' ? pageBg : (theme === 'dark' ? '#0b1220' : '#f3f6f9');
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const blob = await canvasToPngBlob(canvas);
+  return { blob, width: W, height: H };
 }
 
-function openReportWhatsApp() {
-  if (!pendingReport) return;
-  const report = pendingReport;
-  const href = whatsappHref(report.phone);
-  if (!href) {
-    toast('Añade un teléfono al alumno para enviarlo por WhatsApp', 'error');
-    return;
-  }
-  const nativeApp = !!(window.AndroidBackup && typeof window.AndroidBackup.saveBackup === 'function');
-  savePendingReport();
+function downloadReportPng() {
+  if (!reportPngBlob) return;
+  const url = URL.createObjectURL(reportPngBlob);
   const a = document.createElement('a');
-  a.href = href + '?text=' + encodeURIComponent(reportWhatsAppMessage(report.name));
-  a.target = nativeApp ? '_self' : '_blank';
-  a.rel = 'noopener';
+  a.href = url;
+  a.download = reportPngName || 'informe.png';
   document.body.appendChild(a);
   a.click();
   a.remove();
-  toast('Se abre WhatsApp del alumno: adjunta el PNG descargado');
+  setTimeout(() => URL.revokeObjectURL(url), 8000);
+  toast('Informe PNG descargado');
 }
 
-function openReportModal() {
-  if (!pendingReport) return;
-  const report = pendingReport;
-  const canShare = canShareReportFile(report.blob, report.filename);
-  const whatsappLink = whatsappHref(report.phone);
-  let hint = 'Captura del perfil de prácticas de ' + report.name + '.';
-  if (!whatsappLink) {
-    hint += ' Añade un teléfono al alumno para enviarlo por WhatsApp.';
-  } else if (!canShare) {
-    hint += ' Se descargará el PNG y se abrirá el chat de WhatsApp del alumno para adjuntarlo.';
-  }
-  openModal(
-    '<div class="modal-head"><h2>Informe de prácticas</h2>' +
-    '<button type="button" class="icon-btn" data-action="close-modal" aria-label="Cerrar">' + icon('x') + '</button></div>' +
-    '<p class="modal-message">' + esc(hint) + '</p>' +
-    '<div class="report-preview"><img src="' + report.url + '" alt="Informe de prácticas de ' + esc(report.name) + '"></div>' +
-    '<div class="modal-actions">' +
-    '<button type="button" class="btn primary" data-action="report-whatsapp"' + (whatsappLink ? '' : ' disabled') + '>' + icon('whatsapp') + 'Enviar por WhatsApp</button>' +
-    (canShare ? '<button type="button" class="btn soft" data-action="report-share">' + icon('share') + 'Compartir</button>' : '') +
-    '<button type="button" class="btn ghost" data-action="report-download">' + icon('download') + 'Descargar PNG</button>' +
-    '</div>',
-    { label: 'Informe de prácticas', wide: true }
-  );
-}
-
-async function sharePendingReport() {
-  if (!pendingReport) return;
-  const report = pendingReport;
+async function shareReportPng() {
+  if (!reportPngBlob) return;
+  const file = new File([reportPngBlob], reportPngName || 'informe.png', { type: 'image/png' });
   try {
-    const file = new File([report.blob], report.filename, { type: 'image/png' });
+    if (typeof navigator.share !== 'function') throw new Error('Compartir no disponible');
     await navigator.share({
       files: [file],
-      title: 'Informe de prácticas',
-      text: 'Informe de prácticas de ' + report.name
+      title: reportPngTitle || 'Informe del alumno',
+      text: 'Informe de la ficha del alumno'
     });
   } catch (err) {
     if (err && err.name === 'AbortError') return;
-    console.warn('No se pudo compartir el informe', err);
-    savePendingReport();
+    downloadReportPng();
   }
 }
 
-async function openStudentReport(studentId, button) {
-  if (reportBusy) return;
+async function onProfilePng(btn, studentId) {
   const student = studentById(studentId);
-  const view = $('#view');
-  if (!student || !view) return;
-  reportBusy = true;
-  if (button) button.disabled = true;
+  if (!student) {
+    toast('El alumno ya no existe', 'error');
+    return;
+  }
+  const originalHtml = btn ? btn.innerHTML : '';
   try {
-    const theme = resolvedTheme();
-    const css = reportStyles();
-    const clone = view.cloneNode(true);
-    const holder = document.createElement('div');
-    holder.appendChild(clone);
-    const html = holder.innerHTML;
-    const height = await measureReportHeight(html, css, theme);
-    if (!height) throw new Error('No se pudo medir el informe');
-    const totalHeight = height + 2;
-
-    const xmlHolder = document.createElement('div');
-    xmlHolder.appendChild(clone.cloneNode(true));
-    const xhtml = new XMLSerializer().serializeToString(xmlHolder);
-    const xmlCss = css.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    const svg =
-      '<svg xmlns="http://www.w3.org/2000/svg" width="' + REPORT_WIDTH + '" height="' + totalHeight + '" viewBox="0 0 ' + REPORT_WIDTH + ' ' + totalHeight + '">' +
-      '<style>' + xmlCss + '</style>' +
-      '<foreignObject x="0" y="0" width="' + REPORT_WIDTH + '" height="' + totalHeight + '">' +
-      '<div xmlns="http://www.w3.org/1999/xhtml" data-theme="' + theme + '"><div class="report-root">' + xhtml + '</div></div>' +
-      '</foreignObject></svg>';
-
-    const img = await loadReportImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
-    let scale = REPORT_MAX_SCALE;
-    const maxDim = 14000;
-    const maxArea = 14000000;
-    if (totalHeight * scale > maxDim) scale = maxDim / totalHeight;
-    if (REPORT_WIDTH * totalHeight * scale * scale > maxArea) scale = Math.sqrt(maxArea / (REPORT_WIDTH * totalHeight));
-    if (scale > REPORT_MAX_SCALE) scale = REPORT_MAX_SCALE;
-    if (scale < 0.4) scale = 0.4;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(REPORT_WIDTH * scale);
-    canvas.height = Math.round(totalHeight * scale);
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('No se pudo crear el PNG');
-
-    if (pendingReport && pendingReport.url) URL.revokeObjectURL(pendingReport.url);
-    pendingReport = {
-      blob: blob,
-      url: URL.createObjectURL(blob),
-      filename: reportFilename(student.name),
-      name: student.name,
-      phone: student.phone || ''
-    };
-    openReportModal();
+    // La captura se clona de forma síncrona al entrar: refleja la ficha tal cual,
+    // sin el estado de carga del botón.
+    const pending = generateProfilePng();
+    if (btn) btn.disabled = true;
+    const result = await pending;
+    if (reportPreviewUrl) {
+      try { URL.revokeObjectURL(reportPreviewUrl); } catch (err) { /* sin URL que liberar */ }
+      reportPreviewUrl = '';
+    }
+    reportPngBlob = result.blob;
+    reportPngName = 'informe-' + slugForFile(student.name) + '-' + todayISO() + '.png';
+    reportPngTitle = 'Informe de ' + student.name;
+    let previewSrc = '';
+    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      reportPreviewUrl = URL.createObjectURL(result.blob);
+      previewSrc = reportPreviewUrl;
+    } else {
+      previewSrc = await blobToDataUrl(result.blob);
+    }
+    let canShare = false;
+    try {
+      if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File === 'function') {
+        canShare = navigator.canShare({ files: [new File([result.blob], reportPngName, { type: 'image/png' })] });
+      }
+    } catch (err) {
+      canShare = false;
+    }
+    openModal(
+      '<div class="modal-head"><h2>Informe PNG</h2>' +
+      '<button type="button" class="icon-btn" data-action="close-modal" aria-label="Cerrar">' + icon('x') + '</button></div>' +
+      '<p class="panel-text">Vista previa de la ficha de <strong>' + esc(student.name) + '</strong> (' + result.width + ' × ' + result.height + ' px).</p>' +
+      '<div class="report-preview-wrap"><img src="' + previewSrc + '" alt="Informe de ' + esc(student.name) + '"></div>' +
+      '<div class="modal-actions">' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn ghost" data-action="close-modal">Cerrar</button>' +
+      '<button type="button" class="btn soft" data-action="download-report">' + icon('download') + 'Descargar PNG</button>' +
+      (canShare ? '<button type="button" class="btn primary" data-action="share-report">' + icon('upload') + 'Compartir</button>' : '') +
+      '</div>' +
+      '<p class="hint">Archivo: ' + esc(reportPngName) + '</p>',
+      { label: 'Informe PNG de ' + student.name }
+    );
   } catch (err) {
-    console.warn('No se pudo generar el informe PNG', err);
+    console.warn('No se pudo generar el informe PNG.', err);
     toast('No se pudo generar el informe PNG', 'error');
   } finally {
-    reportBusy = false;
-    if (button && document.documentElement.contains(button)) button.disabled = false;
+    if (btn && document.documentElement.contains(btn)) {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
   }
-}
-
-function savePendingReport() {
-  if (!pendingReport) return;
-  const report = pendingReport;
-  const url = URL.createObjectURL(report.blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = report.filename;
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-  toast('Guardando informe PNG…');
 }
 
 /* --------------------------- Acciones -------------------------- */
@@ -3980,7 +5683,10 @@ async function onExport() {
     exportedAt: new Date().toISOString(),
     settings: state.settings,
     students: state.students,
-    evaluations: state.evaluations
+    evaluations: state.evaluations,
+    places: state.places,
+    examiners: state.examiners,
+    simulations: state.simulations
   };
   const filename = 'evaluacion-practicas-copia-' + todayISO() + '.json';
   const json = JSON.stringify(payload, null, 2);
@@ -4018,7 +5724,12 @@ async function onImportFile(file) {
   if (!file) return;
   try {
     const text = await file.text();
-    const data = JSON.parse(text);
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (parseError) {
+      throw new Error('el archivo no es una copia válida (JSON dañado)');
+    }
     if (!data || !Array.isArray(data.students) || !Array.isArray(data.evaluations)) {
       throw new Error('el archivo no es una copia de Evaluación Prácticas');
     }
@@ -4032,7 +5743,6 @@ async function onImportFile(file) {
     if (!ok) return;
     const previous = state;
     state = restored;
-    placeRows = null;
     if (!saveState()) {
       state = previous;
       return;
@@ -4118,7 +5828,6 @@ async function onLoadDemo() {
   }
   const previous = state;
   state = demoState();
-  placeRows = null;
   if (!saveState()) {
     state = previous;
     return;
@@ -4139,7 +5848,6 @@ async function onClearData() {
   if (!ok) return;
   const previous = state;
   state = freshState();
-  placeRows = null;
   if (!saveState()) {
     state = previous;
     return;
@@ -4148,6 +5856,108 @@ async function onClearData() {
   draftDirty = false;
   navigate('#/inicio');
   toast('Todos los datos han sido borrados');
+}
+
+function onStartSimulation(form) {
+  const fd = new FormData(form);
+  const studentId = String(fd.get('studentId') || '');
+  const student = studentById(studentId);
+  if (!student || student.archived) {
+    toast('Elige un alumno activo para empezar', 'error');
+    return;
+  }
+  const date = String(fd.get('date') || '').slice(0, 10);
+  if (!parseDate(date)) {
+    toast('Indica una fecha válida', 'error');
+    return;
+  }
+  if (relDays(date) < 0) {
+    toast('La fecha no puede ser futura', 'error');
+    return;
+  }
+  const isRealExam = Boolean(fd.get('isRealExam'));
+  let examinerId = '';
+  if (isRealExam) {
+    examinerId = String(fd.get('examinerId') || '');
+    if (!examinerById(examinerId)) {
+      toast('Elige un examinador para el examen real', 'error');
+      return;
+    }
+  }
+  examDraft = { studentId, date, notes: '', faults: {}, isRealExam, examinerId };
+  examDirty = false;
+  navigate('#/simulacion/nueva/' + studentId);
+}
+
+function onSaveSimulation() {
+  if (!examDraft) return;
+  const student = studentById(examDraft.studentId);
+  if (!student) {
+    toast('El alumno ya no existe', 'error');
+    navigate('#/simulacion');
+    return;
+  }
+  if (student.archived) {
+    toast('El alumno está archivado. Restáuralo para registrar simulaciones.', 'error');
+    return;
+  }
+  const date = String(examDraft.date || '').slice(0, 10);
+  if (!parseDate(date)) {
+    toast('Indica una fecha válida', 'error');
+    return;
+  }
+  if (relDays(date) < 0) {
+    toast('La fecha no puede ser futura', 'error');
+    return;
+  }
+  const faults = sanitizeExamFaults(examDraft.faults);
+  const isRealExam = Boolean(examDraft.isRealExam);
+  const examinerId = isRealExam ? String(examDraft.examinerId || '') : '';
+  if (isRealExam && !examinerById(examinerId)) {
+    toast('Elige un examinador para el examen real', 'error');
+    return;
+  }
+  const simulation = {
+    id: uid('sim'),
+    studentId: student.id,
+    date,
+    notes: String(examDraft.notes || '').trim().slice(0, 4000),
+    faults,
+    isRealExam,
+    examinerId: isRealExam ? examinerId : null,
+    result: examResultFromTotals(examTotals(faults)),
+    createdAt: new Date().toISOString()
+  };
+  state.simulations.push(simulation);
+  if (!saveState()) {
+    state.simulations = state.simulations.filter((e) => e !== simulation);
+    return;
+  }
+  examDraft = null;
+  examDirty = false;
+  navigate('#/simulacion/resultado/' + simulation.id);
+  toast('Simulación guardada: ' + examResultLabel(simulation.result));
+}
+
+async function onDeleteSimulation(id) {
+  const simulation = simulationById(id);
+  if (!simulation) return;
+  const student = studentById(simulation.studentId);
+  const ok = await confirmDialog({
+    title: 'Eliminar simulación',
+    message: 'Se eliminará la simulación del ' + fmtDate(simulation.date, 'full') + (student ? ' de ' + student.name : '') + '. Esta acción no se puede deshacer.',
+    confirmText: 'Eliminar',
+    danger: true
+  });
+  if (!ok) return;
+  const previous = state.simulations;
+  state.simulations = state.simulations.filter((e) => e.id !== id);
+  if (!saveState()) {
+    state.simulations = previous;
+    return;
+  }
+  navigate('#/simulacion');
+  toast('Simulación eliminada');
 }
 
 function onSaveEvaluation() {
@@ -4181,9 +5991,11 @@ function onSaveEvaluation() {
   const duration = clamp(Number(draft.duration) || 45, 5, 300);
   const notes = String(draft.notes || '').trim().slice(0, 4000);
   const type = TYPES[draft.type] ? draft.type : 'circulacion';
-  const checkedPlaces = Array.isArray(draft.places)
-    ? draft.places.filter((id) => state.places.some((p) => p.id === id))
-    : [];
+  const validPlaceIds = new Set(state.places.map((p) => p.id));
+  const placeIds = [];
+  (Array.isArray(draft.placeIds) ? draft.placeIds : []).forEach((id) => {
+    if (validPlaceIds.has(id) && placeIds.indexOf(id) === -1) placeIds.push(id);
+  });
 
   let previous = null;
   let created = null;
@@ -4194,7 +6006,7 @@ function onSaveEvaluation() {
       return;
     }
     previous = Object.assign({}, evaluation);
-    Object.assign(evaluation, { date, type, duration, notes, scores, places: checkedPlaces });
+    Object.assign(evaluation, { date, type, duration, notes, scores, placeIds });
   } else {
     created = {
       id: uid('ev'),
@@ -4204,7 +6016,7 @@ function onSaveEvaluation() {
       duration,
       notes,
       scores,
-      places: checkedPlaces,
+      placeIds,
       createdAt: new Date().toISOString()
     };
     state.evaluations.push(created);
@@ -4294,21 +6106,32 @@ function onSaveSettings(form) {
 
 /* ---------------------------- Eventos -------------------------- */
 
+function unsavedDraftMessage() {
+  if (draftDirty && draft) return 'Tienes una evaluación sin guardar. Si sales ahora, se perderán los cambios.';
+  if (examDirty && examDraft) return 'Tienes una simulación sin guardar. Si sales ahora, se perderán las faltas marcadas.';
+  return '';
+}
+
+function syncExamField(target) {
+  if (!examDraft || !target.matches('[data-exam-field]')) return false;
+  const field = target.dataset.examField;
+  if (field !== 'date' && field !== 'notes' && field !== 'examinerId') return false;
+  examDraft[field] = target.value;
+  examDirty = true;
+  return true;
+}
+
+function discardUnsavedDrafts() {
+  draft = null;
+  draftDirty = false;
+  clearExamDraft();
+}
+
 async function onClick(event) {
   const target = event.target;
 
   if (target.matches('[data-backdrop]')) {
     closeModal(false);
-    return;
-  }
-
-  if (target.matches('input[data-place-check]') && draft) {
-    const id = target.dataset.placeCheck;
-    if (!Array.isArray(draft.places)) draft.places = [];
-    const i = draft.places.indexOf(id);
-    if (target.checked && i < 0) draft.places.push(id);
-    else if (!target.checked && i >= 0) draft.places.splice(i, 1);
-    draftDirty = true;
     return;
   }
 
@@ -4323,6 +6146,16 @@ async function onClick(event) {
     draftDirty = true;
     paintScoreRow(row);
     updateEvalSummary();
+    return;
+  }
+
+  const examStep = target.closest('[data-exam-step]');
+  if (examStep && examDraft) {
+    event.preventDefault();
+    const row = examStep.closest('[data-exam-fault]');
+    setExamFault(examStep.dataset.fault, examStep.dataset.sev, Number(examStep.dataset.examStep));
+    paintExamRow(row);
+    updateExamSummary();
     return;
   }
 
@@ -4419,29 +6252,45 @@ async function onClick(event) {
       await onDeleteEvaluation(id);
       return;
     }
+    if (action === 'delete-simulation') {
+      event.preventDefault();
+      await onDeleteSimulation(id);
+      return;
+    }
+    if (action === 'delete-place') {
+      event.preventDefault();
+      await onDeletePlace(id);
+      return;
+    }
+    if (action === 'view-examiner') {
+      event.preventDefault();
+      ui.examinerView = ui.examinerView === id ? '' : id;
+      paintExaminerAnalytics();
+      return;
+    }
+    if (action === 'delete-examiner') {
+      event.preventDefault();
+      await onDeleteExaminer(id);
+      return;
+    }
+    if (action === 'profile-png') {
+      event.preventDefault();
+      await onProfilePng(actionEl, id);
+      return;
+    }
+    if (action === 'download-report') {
+      event.preventDefault();
+      downloadReportPng();
+      return;
+    }
+    if (action === 'share-report') {
+      event.preventDefault();
+      await shareReportPng();
+      return;
+    }
     if (action === 'export') {
       event.preventDefault();
       await onExport();
-      return;
-    }
-    if (action === 'report-png') {
-      event.preventDefault();
-      await openStudentReport(id, actionEl);
-      return;
-    }
-    if (action === 'report-share') {
-      event.preventDefault();
-      await sharePendingReport();
-      return;
-    }
-    if (action === 'report-download') {
-      event.preventDefault();
-      savePendingReport();
-      return;
-    }
-    if (action === 'report-whatsapp') {
-      event.preventDefault();
-      openReportWhatsApp();
       return;
     }
     if (action === 'import') {
@@ -4469,54 +6318,44 @@ async function onClick(event) {
       updateEvalSummary();
       return;
     }
+    if (action === 'clear-exam') {
+      event.preventDefault();
+      if (!examDraft) return;
+      examDraft.faults = {};
+      examDirty = true;
+      $$('[data-exam-fault]').forEach(paintExamRow);
+      updateExamSummary();
+      return;
+    }
     if (action === 'discard-draft') {
       draftDirty = false;
       draft = null;
       return;
     }
-  }
-
-  if (target.matches('#place-add')) {
-    event.preventDefault();
-    if (!placeRows) placeRows = state.places.map((p) => ({ id: p.id, name: p.name, link: p.link }));
-    placeRows.push({ id: null, name: '', link: '' });
-    render();
-    return;
-  }
-  if (target.matches('#place-save')) {
-    event.preventDefault();
-    savePlaces();
-    render();
-    return;
-  }
-  const placeRemoveBtn = target.closest('[data-place-remove]');
-  if (placeRemoveBtn && placeRows) {
-    event.preventDefault();
-    const id = placeRemoveBtn.dataset.placeId;
-    placeRows = placeRows.filter((r) => r.id !== id);
-    render();
-    return;
+    if (action === 'discard-exam') {
+      clearExamDraft();
+      return;
+    }
   }
 
   const link = target.closest('a[href^="#/"]');
-  if (link && draftDirty && draft) {
+  const unsavedMessage = unsavedDraftMessage();
+  if (link && unsavedMessage) {
     const href = link.getAttribute('href');
     if (href === location.hash) return;
-    if (link.dataset.action === 'discard-draft') {
-      draftDirty = false;
-      draft = null;
+    if (link.dataset.action === 'discard-draft' || link.dataset.action === 'discard-exam') {
+      discardUnsavedDrafts();
       return;
     }
     event.preventDefault();
     const ok = await confirmDialog({
       title: 'Salir sin guardar',
-      message: 'Tienes una evaluación sin guardar. Si sales ahora, se perderán los cambios.',
+      message: unsavedMessage,
       confirmText: 'Salir sin guardar',
       danger: true
     });
     if (ok) {
-      draftDirty = false;
-      draft = null;
+      discardUnsavedDrafts();
       navigate(href);
     }
   }
@@ -4524,7 +6363,6 @@ async function onClick(event) {
 
 function onInput(event) {
   const target = event.target;
-  syncPlaceInput(target);
   if (target.id === 'student-search') {
     ui.studentSearch = target.value;
     const list = $('#student-list');
@@ -4544,12 +6382,13 @@ function onInput(event) {
     if (field === 'duration') {
       $$('.chip-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.duration) === Number(target.value)));
     }
+    return;
   }
+  syncExamField(target);
 }
 
 function onChange(event) {
   const target = event.target;
-  syncPlaceInput(target);
   if (target.id === 'import-file') {
     const file = target.files && target.files[0];
     onImportFile(file);
@@ -4559,6 +6398,43 @@ function onChange(event) {
     state.settings.theme = target.value;
     saveState();
     applyTheme();
+    return;
+  }
+  if (target.matches('[data-exam-real-start]')) {
+    const wrap = $('[data-exam-start-examiner]');
+    if (wrap) wrap.hidden = !target.checked;
+    if (target.checked && wrap) {
+      const select = wrap.querySelector('select');
+      if (select) select.focus();
+    }
+    return;
+  }
+  if (target.matches('[data-exam-real]') && examDraft) {
+    examDraft.isRealExam = Boolean(target.checked);
+    examDirty = true;
+    const wrap = $('[data-exam-examiner-wrap]');
+    if (wrap) wrap.hidden = !examDraft.isRealExam;
+    if (examDraft.isRealExam) {
+      const select = wrap ? wrap.querySelector('select') : null;
+      if (select) select.focus();
+    }
+    return;
+  }
+  if (syncExamField(target)) return;
+  if (target.matches('[data-examiner-view]')) {
+    ui.examinerView = target.value || '';
+    paintExaminerAnalytics();
+    return;
+  }
+  if (target.matches('[data-place-id]') && draft) {
+    const placeId = target.dataset.placeId;
+    const current = Array.isArray(draft.placeIds) ? draft.placeIds : [];
+    if (target.checked) {
+      if (current.indexOf(placeId) === -1) draft.placeIds = current.concat(placeId);
+    } else {
+      draft.placeIds = current.filter((id) => id !== placeId);
+    }
+    draftDirty = true;
     return;
   }
   if (target.matches('[data-eval-field]') && draft) {
@@ -4574,6 +6450,16 @@ function onSubmit(event) {
     onSaveEvaluation();
     return;
   }
+  if (form.id === 'exam-start-form') {
+    event.preventDefault();
+    onStartSimulation(form);
+    return;
+  }
+  if (form.id === 'exam-form') {
+    event.preventDefault();
+    onSaveSimulation();
+    return;
+  }
   if (form.id === 'student-form') {
     event.preventDefault();
     onSaveStudent(form);
@@ -4582,6 +6468,16 @@ function onSubmit(event) {
   if (form.id === 'settings-form') {
     event.preventDefault();
     onSaveSettings(form);
+    return;
+  }
+  if (form.id === 'places-form') {
+    event.preventDefault();
+    onAddPlace(form);
+    return;
+  }
+  if (form.id === 'examiners-form') {
+    event.preventDefault();
+    onAddExaminer(form);
   }
 }
 
