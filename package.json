@@ -1,0 +1,20 @@
+{
+  "name": "evaluacion-practicas",
+  "version": "1.5.0",
+  "private": true,
+  "description": "Evaluación Prácticas — app offline para autoescuelas (web + Android WebView)",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "bump:sw": "node scripts/build.js --bump-sw",
+    "validate": "node tests/validate-app.js",
+    "check:copies": "node tests/check-copies.js",
+    "test:unit": "node tests/unit.test.js",
+    "make:e2e": "node scripts/make-e2e.js",
+    "test:e2e": "node scripts/make-e2e.js && node tests/e2e-full.js",
+    "test": "node scripts/build.js && node tests/unit.test.js && node tests/validate-app.js && node tests/check-copies.js && node scripts/make-e2e.js && node tests/e2e-full.js",
+    "build:apk": "node scripts/build-apk.js",
+    "keystore:release": "node scripts/release-keystore.js",
+    "build:apk:release": "node scripts/build-apk.js --release",
+    "verify:apk": "node scripts/verify-apk.js"
+  }
+}

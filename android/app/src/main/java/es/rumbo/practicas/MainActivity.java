@@ -1,0 +1,694 @@
+package es.rumbo.practicas;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.OpenableColumns;
+import android.util.Base64;
+import android.view.View;
+import android.view.Window;
+import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Contenedor WebView de Evaluación Prácticas.
+ *
+ * Puentes JavaScript expuestos a la web:
+ *  - AndroidBackup.saveBackup(filename, json)  -> guarda copia JSON vía SAF.
+ *  - AndroidBackup.pickBackup()                -> lee una copia JSON vía SAF.
+ *  - AndroidBackup.saveFile(filename, mime, base64) -> guarda GPX/PNG vía SAF.
+ *  - AndroidGps.start() / AndroidGps.stop()    -> grabación GPS en segundo plano.
+ *  - AndroidUpdater.check(manual)              -> comprueba/descarga/instala APK de GitHub Releases.
+ *
+ * Contrato de vuelta hacia la web (nombres que no deben cambiarse):
+ *  - window.rumboBackupResult('ok' | 'cancel')
+ *  - window.rumboBackupRead('ok' | 'cancel' | 'error', filename, base64, message)
+ *  - window.rumboFileResult('ok' | 'cancel', filename)
+ *  - window.rumboGpsUpdate({ latitude, longitude, accuracy, timestamp })
+ *  - window.rumboGpsError(code, message)
+ *  - window.rumboUpdateStatus(state, message, progress)
+ */
+public class MainActivity extends Activity {
+    private static final int REQ_IMPORT_FILE = 1001;
+    private static final int REQ_SAVE_BACKUP = 1002;
+    private static final int REQ_LOCATION_PERMISSION = 1003;
+    private static final int REQ_SAVE_FILE = 1004;
+    private static final int REQ_PICK_BACKUP = 1006;
+    private static final int MAX_BACKUP_BYTES = 8 * 1024 * 1024;
+
+    private static final String[] LOCATION_PERMISSIONS = new String[]{
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION
+    };
+
+    private WebView web;
+    private ValueCallback<Uri[]> fileCallback;
+    private String pendingBackup;
+    private String pendingFileName;
+    private byte[] pendingFileBytes;
+    private String pendingGeoOrigin;
+    private GeolocationPermissions.Callback pendingGeoCallback;
+    private boolean pendingGpsStart;
+    private boolean receiverRegistered;
+    private AppUpdater updater;
+
+    private final BroadcastReceiver gpsReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent == null) return;
+            String action = intent.getAction();
+            if (RouteLocationService.ACTION_GPS_UPDATE.equals(action)) {
+                dispatchGpsUpdate(intent);
+            } else if (RouteLocationService.ACTION_GPS_ERROR.equals(action)) {
+                int code = intent.getIntExtra(RouteLocationService.EXTRA_ERROR_CODE, 2);
+                String message = intent.getStringExtra(RouteLocationService.EXTRA_ERROR_MESSAGE);
+                dispatchGpsError(code, message);
+            }
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        Window window = getWindow();
+        window.setStatusBarColor(0xFF0F3F66);
+        window.setNavigationBarColor(0xFFF3F6F9);
+
+        // Solo en compilaciones depurables (Gradle debug): inspección remota de la WebView.
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
+
+        web = new WebView(this);
+        web.setBackgroundColor(0xFFF3F6F9);
+        setContentView(web);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setSupportMultipleWindows(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            settings.setForceDark(WebSettings.FORCE_DARK_OFF);
+        }
+
+        updater = new AppUpdater(this, new AppUpdater.Listener() {
+            @Override
+            public void onStatus(String state, String message, int progress) {
+                dispatchUpdateStatus(state, message, progress);
+            }
+        });
+        web.addJavascriptInterface(new BackupBridge(), "AndroidBackup");
+        web.addJavascriptInterface(new GpsBridge(), "AndroidGps");
+        web.addJavascriptInterface(new UpdaterBridge(), "AndroidUpdater");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return handleUrl(request != null && request.getUrl() != null ? request.getUrl().toString() : null);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleUrl(url);
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (callback == null) return false;
+                if (fileCallback != null) {
+                    fileCallback.onReceiveValue(null);
+                }
+                fileCallback = callback;
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                try {
+                    startActivityForResult(intent, REQ_IMPORT_FILE);
+                } catch (ActivityNotFoundException e) {
+                    fileCallback = null;
+                    Toast.makeText(MainActivity.this, "No hay un selector de archivos disponible", Toast.LENGTH_SHORT).show();
+                    callback.onReceiveValue(null);
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (callback == null) return;
+                if (hasLocationPermission()) {
+                    callback.invoke(origin, true, false);
+                    return;
+                }
+                if (pendingGeoCallback != null) {
+                    pendingGeoCallback.invoke(pendingGeoOrigin, false, false);
+                }
+                pendingGeoOrigin = origin;
+                pendingGeoCallback = callback;
+                requestLocationPermissions();
+            }
+        });
+
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(RouteLocationService.ACTION_GPS_UPDATE);
+        filter.addAction(RouteLocationService.ACTION_GPS_ERROR);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(gpsReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(gpsReceiver, filter);
+        }
+        receiverRegistered = true;
+
+        web.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    private boolean handleUrl(String url) {
+        if (url == null) return false;
+        if (url.startsWith("file:") || url.startsWith("about:") || url.startsWith("data:")
+            || url.startsWith("blob:") || url.startsWith("javascript:")) {
+            return false;
+        }
+        if (url.startsWith("http:") || url.startsWith("https:") || url.startsWith("tel:")
+            || url.startsWith("mailto:") || url.startsWith("sms:") || url.startsWith("whatsapp:")) {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, "No hay una aplicación para abrir este enlace", Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        }
+        // Cualquier otro esquema se bloquea sin salir de la app.
+        return true;
+    }
+
+    private boolean hasLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void requestLocationPermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            requestPermissions(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.POST_NOTIFICATIONS
+            }, REQ_LOCATION_PERMISSION);
+        } else {
+            requestPermissions(LOCATION_PERMISSIONS, REQ_LOCATION_PERMISSION);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_LOCATION_PERMISSION) return;
+        boolean granted = hasLocationPermission();
+        if (pendingGeoCallback != null) {
+            GeolocationPermissions.Callback cb = pendingGeoCallback;
+            String origin = pendingGeoOrigin;
+            pendingGeoCallback = null;
+            pendingGeoOrigin = null;
+            cb.invoke(origin, granted, false);
+        }
+        if (pendingGpsStart) {
+            pendingGpsStart = false;
+            if (granted) {
+                if (!startGpsService()) {
+                    dispatchGpsError(2, "No se pudo iniciar el GPS. Comprueba que la ubicación esté activada.");
+                }
+            } else {
+                dispatchGpsError(1, "Permiso de ubicación denegado. Activa el permiso y vuelve a intentarlo.");
+            }
+        }
+    }
+
+    private boolean startGpsService() {
+        try {
+            Intent intent = new Intent(this, RouteLocationService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent);
+            } else {
+                startService(intent);
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void stopGpsService() {
+        try {
+            stopService(new Intent(this, RouteLocationService.class));
+        } catch (Exception e) {
+            /* El servicio ya no estaba activo. */
+        }
+    }
+
+    private void dispatchGpsUpdate(Intent intent) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("latitude", intent.getDoubleExtra(RouteLocationService.EXTRA_LAT, 0d));
+            payload.put("longitude", intent.getDoubleExtra(RouteLocationService.EXTRA_LNG, 0d));
+            payload.put("accuracy", intent.getDoubleExtra(RouteLocationService.EXTRA_ACC, -1d));
+            payload.put("timestamp", intent.getLongExtra(RouteLocationService.EXTRA_TIME, System.currentTimeMillis()));
+            evaluateJavascript("window.rumboGpsUpdate && window.rumboGpsUpdate(" + payload.toString() + ")");
+        } catch (Exception e) {
+            /* Si el payload no se puede serializar se descarta la lectura. */
+        }
+    }
+
+    private void dispatchGpsError(int code, String message) {
+        String safeMessage = message == null ? "No se pudo obtener la ubicación." : message;
+        evaluateJavascript("window.rumboGpsError && window.rumboGpsError(" + code + "," + JSONObject.quote(safeMessage) + ")");
+    }
+
+    private void dispatchUpdateStatus(String state, String message, int progress) {
+        String safeState = state == null ? "error" : state;
+        String safeMessage = message == null ? "" : message;
+        int safeProgress = Math.max(0, Math.min(100, progress));
+        evaluateJavascript("window.rumboUpdateStatus && window.rumboUpdateStatus("
+            + JSONObject.quote(safeState) + "," + JSONObject.quote(safeMessage) + "," + safeProgress + ")");
+    }
+
+    private void evaluateJavascript(final String script) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (web != null) {
+                    web.evaluateJavascript(script, null);
+                }
+            }
+        });
+    }
+
+    private void finishBackup(final boolean saved) {
+        pendingBackup = null;
+        if (web == null) return;
+        web.post(new Runnable() {
+            @Override
+            public void run() {
+                if (web != null) {
+                    web.evaluateJavascript("window.rumboBackupResult && window.rumboBackupResult('" + (saved ? "ok" : "cancel") + "')", null);
+                }
+            }
+        });
+    }
+
+    private void finishFile(final boolean saved, final String filename) {
+        pendingFileBytes = null;
+        if (web == null) return;
+        web.post(new Runnable() {
+            @Override
+            public void run() {
+                if (web != null) {
+                    String quoted = filename == null ? "null" : JSONObject.quote(filename);
+                    web.evaluateJavascript("window.rumboFileResult && window.rumboFileResult('" + (saved ? "ok" : "cancel") + "'," + quoted + ")", null);
+                }
+            }
+        });
+    }
+
+    private void dispatchBackupRead(String status, String filename, String base64, String message) {
+        String safeStatus = status == null ? "error" : status;
+        String safeName = filename == null ? "" : filename;
+        String safeData = base64 == null ? "" : base64;
+        String safeMessage = message == null ? "" : message;
+        evaluateJavascript("window.rumboBackupRead && window.rumboBackupRead("
+            + JSONObject.quote(safeStatus) + "," + JSONObject.quote(safeName) + ","
+            + JSONObject.quote(safeData) + "," + JSONObject.quote(safeMessage) + ")");
+    }
+
+    private String displayNameFor(Uri uri) {
+        ContentResolver resolver = getContentResolver();
+        Cursor cursor = null;
+        try {
+            cursor = resolver.query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) {
+                    String name = cursor.getString(index);
+                    if (name != null && !name.trim().isEmpty()) return sanitizeFileName(name, "copia.json");
+                }
+            }
+        } catch (Exception e) {
+            /* Se usa el nombre por defecto. */
+        } finally {
+            if (cursor != null) {
+                try {
+                    cursor.close();
+                } catch (Exception e) {
+                    /* Nada que cerrar. */
+                }
+            }
+        }
+        return "copia.json";
+    }
+
+    private byte[] readBackupBytes(Uri uri) throws IOException {
+        InputStream in = getContentResolver().openInputStream(uri);
+        if (in == null) throw new IOException("no se pudo abrir el archivo");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        try {
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                total += read;
+                if (total > MAX_BACKUP_BYTES) throw new IOException("el archivo es demasiado grande");
+                out.write(buffer, 0, read);
+            }
+        } finally {
+            try {
+                in.close();
+            } catch (Exception e) {
+                /* Nada que cerrar. */
+            }
+        }
+        return out.toByteArray();
+    }
+
+    private void readBackupAndDispatch(final Uri uri) {
+        final String name = displayNameFor(uri);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    byte[] bytes = readBackupBytes(uri);
+                    if (bytes.length == 0) {
+                        dispatchBackupRead("error", name, "", "el archivo está vacío (0 bytes)");
+                        return;
+                    }
+                    String encoded = Base64.encodeToString(bytes, Base64.NO_WRAP);
+                    dispatchBackupRead("ok", name, encoded, "");
+                } catch (Exception e) {
+                    String detail = e.getMessage();
+                    if (detail == null || detail.trim().isEmpty()) detail = "no se pudo leer el archivo";
+                    dispatchBackupRead("error", name, "", detail);
+                }
+            }
+        }).start();
+    }
+
+    private static void closeQuietly(OutputStream out) {
+        if (out == null) return;
+        try {
+            out.close();
+        } catch (Exception e) {
+            /* Nada que hacer. */
+        }
+    }
+
+    private OutputStream openOutput(Uri uri) throws Exception {
+        try {
+            return getContentResolver().openOutputStream(uri, "wt");
+        } catch (Exception e) {
+            return getContentResolver().openOutputStream(uri, "w");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == AppUpdater.REQ_INSTALL_PERMISSION) {
+            if (updater != null) updater.onInstallPermissionResult();
+            return;
+        }
+
+        if (requestCode == REQ_PICK_BACKUP) {
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+                dispatchBackupRead("cancel", "", "", "");
+                return;
+            }
+            readBackupAndDispatch(data.getData());
+            return;
+        }
+
+        if (requestCode == REQ_IMPORT_FILE) {
+            ValueCallback<Uri[]> callback = fileCallback;
+            fileCallback = null;
+            if (callback == null) return;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                callback.onReceiveValue(new Uri[]{data.getData()});
+            } else {
+                callback.onReceiveValue(null);
+            }
+            return;
+        }
+
+        if (requestCode == REQ_SAVE_BACKUP) {
+            String json = pendingBackup;
+            boolean saved = false;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && json != null) {
+                OutputStream out = null;
+                try {
+                    out = openOutput(data.getData());
+                    if (out != null) {
+                        out.write(json.getBytes(StandardCharsets.UTF_8));
+                        out.flush();
+                        saved = true;
+                    }
+                } catch (Exception e) {
+                    Toast.makeText(this, "No se pudo guardar la copia", Toast.LENGTH_SHORT).show();
+                } finally {
+                    closeQuietly(out);
+                }
+            }
+            finishBackup(saved);
+            return;
+        }
+
+        if (requestCode == REQ_SAVE_FILE) {
+            String name = pendingFileName;
+            byte[] bytes = pendingFileBytes;
+            pendingFileName = null;
+            boolean saved = false;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && bytes != null) {
+                OutputStream out = null;
+                try {
+                    out = openOutput(data.getData());
+                    if (out != null) {
+                        out.write(bytes);
+                        out.flush();
+                        saved = true;
+                    }
+                } catch (Exception e) {
+                    Toast.makeText(this, "No se pudo guardar el archivo", Toast.LENGTH_SHORT).show();
+                } finally {
+                    closeQuietly(out);
+                }
+            }
+            finishFile(saved, name);
+        }
+    }
+
+    private static String sanitizeFileName(String name, String fallback) {
+        if (name == null) return fallback;
+        String cleaned = name.replace('\\', '_').replace('/', '_').replace('\0', '_').trim();
+        if (cleaned.isEmpty() || cleaned.equals(".") || cleaned.equals("..")) return fallback;
+        if (cleaned.length() > 120) cleaned = cleaned.substring(0, 120);
+        return cleaned;
+    }
+
+    @Override
+    protected void onPause() {
+        if (updater != null) updater.onHostPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (updater != null) updater.onHostResume();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) {
+            web.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (updater != null) {
+            updater.destroy();
+            updater = null;
+        }
+        if (receiverRegistered) {
+            try {
+                unregisterReceiver(gpsReceiver);
+            } catch (Exception e) {
+                /* Receptor ya no registrado. */
+            }
+            receiverRegistered = false;
+        }
+        stopGpsService();
+        if (web != null) {
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+
+    private class BackupBridge {
+        @JavascriptInterface
+        public void saveBackup(final String filename, final String json) {
+            if (json == null) return;
+            pendingBackup = json;
+            final Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            intent.putExtra(Intent.EXTRA_TITLE, sanitizeFileName(filename, "evaluacion-practicas-copia.json"));
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivityForResult(intent, REQ_SAVE_BACKUP);
+                    } catch (ActivityNotFoundException e) {
+                        Toast.makeText(MainActivity.this, "No se pudo abrir el selector de archivos", Toast.LENGTH_SHORT).show();
+                        finishBackup(false);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pickBackup() {
+            final Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivityForResult(intent, REQ_PICK_BACKUP);
+                    } catch (ActivityNotFoundException e) {
+                        dispatchBackupRead("error", "", "", "No hay un selector de archivos disponible");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void saveFile(final String filename, final String mimeType, final String base64) {
+            final String safeName = sanitizeFileName(filename, "archivo");
+            final String safeMime = (mimeType == null || mimeType.trim().isEmpty()) ? "application/octet-stream" : mimeType.trim();
+            byte[] decoded;
+            try {
+                decoded = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
+            } catch (IllegalArgumentException e) {
+                finishFile(false, safeName);
+                return;
+            }
+            final byte[] bytes = decoded;
+            final Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType(safeMime);
+            intent.putExtra(Intent.EXTRA_TITLE, safeName);
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    pendingFileName = safeName;
+                    pendingFileBytes = bytes;
+                    try {
+                        startActivityForResult(intent, REQ_SAVE_FILE);
+                    } catch (ActivityNotFoundException e) {
+                        Toast.makeText(MainActivity.this, "No se pudo abrir el selector de archivos", Toast.LENGTH_SHORT).show();
+                        pendingFileName = null;
+                        finishFile(false, safeName);
+                    }
+                }
+            });
+        }
+    }
+
+    private class GpsBridge {
+        @JavascriptInterface
+        public boolean start() {
+            if (!hasLocationPermission()) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        pendingGpsStart = true;
+                        requestLocationPermissions();
+                    }
+                });
+                return true;
+            }
+            return startGpsService();
+        }
+
+        @JavascriptInterface
+        public void stop() {
+            stopGpsService();
+        }
+    }
+
+    private class UpdaterBridge {
+        @JavascriptInterface
+        public String getVersionName() {
+            AppUpdater current = updater;
+            return current != null ? current.getInstalledVersionName() : "";
+        }
+
+        @JavascriptInterface
+        public int getVersionCode() {
+            AppUpdater current = updater;
+            return current != null ? current.getInstalledVersionCode() : 0;
+        }
+
+        @JavascriptInterface
+        public void check(final boolean manual) {
+            AppUpdater current = updater;
+            if (current != null) current.check(manual);
+        }
+    }
+}

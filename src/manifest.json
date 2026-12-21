@@ -1,0 +1,38 @@
+{
+  "css": [
+    "01-base.css",
+    "02-layout.css",
+    "03-screens.css",
+    "04-overlays.css"
+  ],
+  "js": [
+    "01-catalogo-de-habilidades.js",
+    "02-simulacion-de-examen.js",
+    "03-utilidades.js",
+    "03b-actualizacion.js",
+    "04-estado.js",
+    "05-ruta-gps.js",
+    "06-rutas-gps-de-examinadores.js",
+    "07-estadisticas.js",
+    "08-demo.js",
+    "09-toasts.js",
+    "10-modales.js",
+    "11-inicio.js",
+    "12-bienvenida.js",
+    "13-alumnos.js",
+    "14-ficha-alumno.js",
+    "15-elegir-alumno.js",
+    "16-simulacion-de-examen.js",
+    "17-formulario-eval.js",
+    "18-ajustes.js",
+    "19-lugares.js",
+    "20-examinadores.js",
+    "21-modal-alumno.js",
+    "22-resumen-eval.js",
+    "23-resumen-examen.js",
+    "24-informe-png-de-la-ficha.js",
+    "25-acciones.js",
+    "26-eventos.js",
+    "27-init.js"
+  ]
+}
