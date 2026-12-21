@@ -1,0 +1,1 @@
+App offline para autoescuelas: evaluación de prácticas de conducir, simulaciones de examen, alumnos, lugares, examinadores, rutas GPS, estadísticas, informes PNG y copias de seguridad. Web instalable (PWA) y APK Android, sin librerías externas ni conexión.
