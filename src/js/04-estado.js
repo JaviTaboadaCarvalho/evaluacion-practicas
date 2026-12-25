@@ -58,7 +58,13 @@ function sanitizeExamFaults(raw) {
 const ROUTE_MIN_POINT_DISTANCE_M = 10;
 const ROUTE_MIN_POINT_INTERVAL_MS = 5000;
 const ROUTE_STATIONARY_DISTANCE_M = 2;
-const ROUTE_MAX_WAYPOINTS = 23;
+/* Google Maps admite como maximo 10 puntos por ruta: origen + 8 intermedios + destino. */
+const ROUTE_MAX_WAYPOINTS = 8;
+/* Descarta lecturas de red o saltos de GPS que deforman el trazado. */
+const ROUTE_MAX_ACCURACY_M = 30;
+const ROUTE_MAX_SPEED_MPS = 35;
+/* Los visores externos reciben una muestra por distancia para no superar su limite de URL. */
+const ROUTE_GPXSTUDIO_MAX_POINTS = 900;
 
 function roundTo(value, decimals) {
   const factor = Math.pow(10, decimals);

@@ -30,6 +30,11 @@ body.modal-open { overflow: hidden; }
 .modal.small { width: min(430px, 100%); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
 .modal-head h2 { font-size: 1.08rem; }
+.route-map { display: block; width: 100%; height: auto; aspect-ratio: 320 / 220; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+.route-map-line { fill: none; stroke: var(--brand-2); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.route-map-start { fill: var(--brand-2); stroke: var(--surface); stroke-width: 2; }
+.route-map-end { fill: var(--red); stroke: var(--surface); stroke-width: 2; }
+.route-map-empty { fill: var(--muted); font-size: 13px; font-weight: 600; }
 .modal form { display: flex; flex-direction: column; gap: 11px; }
 .modal-message { margin-bottom: 7px; color: var(--muted); font-size: 12.5px; line-height: 1.55; white-space: pre-line; }
 .modal-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }

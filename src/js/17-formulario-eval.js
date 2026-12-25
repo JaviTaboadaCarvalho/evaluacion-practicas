@@ -105,11 +105,7 @@ function viewEvalForm(studentId, evaluationId) {
       '</section>' +
       '<section class="panel form-panel route-panel">' +
       sectionHead('Ruta GPS', '', '', 'Opcional') +
-      '<label class="check-line route-toggle">' +
-      '<input type="checkbox" data-route-toggle' + (draft.route && draft.route.enabled && routeWatch !== null && routeWatch !== undefined ? ' checked' : '') + '>' +
-      '<span>Grabar ruta GPS de la práctica</span>' +
-      '</label>' +
-      '<p class="hint">Si lo activas, la app registra los puntos GPS de la clase en este dispositivo y genera un enlace para abrir el recorrido en Google Maps u otra app de mapas. Necesita permiso de ubicación y mantener la app abierta durante la grabación.</p>' +
+      '<p class="hint">Graba el recorrido GPS de la clase en este dispositivo. Necesita permiso de ubicación; en la web hay que mantener la app abierta.</p>' +
       '<div class="route-status" data-route-status>' + routeStatusHtml() + '</div>' +
       '<div data-route-panel>' + routePanelHtml() + '</div>' +
       '</section>' +

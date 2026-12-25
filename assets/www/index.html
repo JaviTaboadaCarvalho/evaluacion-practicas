@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3f66">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-W8sNM82SM2BLH7V7xMIIL6ouh6THNCweYPDmMe737Ms='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-SMxpGQRx5T3gLxhNMbmeBH6goi0FCFuMVqvG/LJ1mG8='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <meta name="description" content="Evaluación Prácticas: gestiona tus alumnos de autoescuela, eval&uacute;a sus clases pr&aacute;cticas y descubre en qu&eacute; fallan para saber en qu&eacute; centrarte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1143,7 +1143,7 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .history-route { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; margin-top: 6px; font-size: 10.5px; font-weight: 600; color: var(--brand-2); line-height: 1.4; }
 .history-route .icon { width: 12px; height: 12px; flex: none; }
 .history-route > span { min-width: 0; overflow-wrap: anywhere; }
-.history-route-link { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 9px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-2); color: var(--brand-2); font-size: 10px; font-weight: 700; text-decoration: none; }
+.history-route-link { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 9px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-2); color: var(--brand-2); font-size: 10px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .history-route-link:hover { border-color: var(--brand-2); background: var(--brand-soft); }
 .history-actions { display: flex; gap: 4px; flex: none; }
 
@@ -1544,9 +1544,6 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 
 /* --------------------------- Ruta GPS ---------------------------- */
 
-.route-panel .route-toggle { width: 100%; max-width: 100%; justify-content: flex-start; background: var(--surface-2); }
-.route-panel .route-toggle span { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
-.route-panel .check-line input[type="checkbox"] { accent-color: var(--brand); }
 .route-status:empty, [data-route-panel]:empty { display: none; }
 .route-status { margin-top: 10px; }
 .route-status-badge { display: flex; align-items: flex-start; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text-2); font-size: 11.5px; font-weight: 620; line-height: 1.4; overflow-wrap: anywhere; }
@@ -1562,6 +1559,9 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .route-summary-main span { font-size: 10.5px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
 .route-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .route-actions > * { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.route-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 9px; }
+.route-controls .btn:disabled, .route-actions .btn:disabled { opacity: 0.45; cursor: default; }
+.route-summary + .route-map { max-height: 260px; }
 .route-actions .btn { white-space: normal; line-height: 1.25; text-align: center; padding-left: 9px; padding-right: 9px; }
 .route-panel .hint { margin-top: 10px; line-height: 1.45; }
 
@@ -1816,6 +1816,11 @@ body.modal-open { overflow: hidden; }
 .modal.small { width: min(430px, 100%); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
 .modal-head h2 { font-size: 1.08rem; }
+.route-map { display: block; width: 100%; height: auto; aspect-ratio: 320 / 220; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+.route-map-line { fill: none; stroke: var(--brand-2); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.route-map-start { fill: var(--brand-2); stroke: var(--surface); stroke-width: 2; }
+.route-map-end { fill: var(--red); stroke: var(--surface); stroke-width: 2; }
+.route-map-empty { fill: var(--muted); font-size: 13px; font-weight: 600; }
 .modal form { display: flex; flex-direction: column; gap: 11px; }
 .modal-message { margin-bottom: 7px; color: var(--muted); font-size: 12.5px; line-height: 1.55; white-space: pre-line; }
 .modal-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
@@ -2626,8 +2631,8 @@ const APP_VERSION = 1;
 /* ------------------------- Utilidades ------------------------- */
 
 // Versión de la app (la sustituye scripts/build.js desde version.json).
-const APP_VERSION_NAME = '1.5';
-const APP_VERSION_CODE = Number('5');
+const APP_VERSION_NAME = '1.8';
+const APP_VERSION_CODE = Number('8');
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -3147,7 +3152,13 @@ function sanitizeExamFaults(raw) {
 const ROUTE_MIN_POINT_DISTANCE_M = 10;
 const ROUTE_MIN_POINT_INTERVAL_MS = 5000;
 const ROUTE_STATIONARY_DISTANCE_M = 2;
-const ROUTE_MAX_WAYPOINTS = 23;
+/* Google Maps admite como maximo 10 puntos por ruta: origen + 8 intermedios + destino. */
+const ROUTE_MAX_WAYPOINTS = 8;
+/* Descarta lecturas de red o saltos de GPS que deforman el trazado. */
+const ROUTE_MAX_ACCURACY_M = 30;
+const ROUTE_MAX_SPEED_MPS = 35;
+/* Los visores externos reciben una muestra por distancia para no superar su limite de URL. */
+const ROUTE_GPXSTUDIO_MAX_POINTS = 900;
 
 function roundTo(value, decimals) {
   const factor = Math.pow(10, decimals);
@@ -3476,21 +3487,42 @@ function routeDistanceM(points) {
   return total;
 }
 
+function routePointAccuracyOk(point) {
+  if (!point) return false;
+  if (point.acc === null || point.acc === undefined || point.acc === '') return false;
+  const acc = Number(point.acc);
+  return Number.isFinite(acc) && acc >= 0 && acc <= ROUTE_MAX_ACCURACY_M;
+}
+
 function shouldAppendRoutePoint(points, point) {
-  if (!point || !Number.isFinite(Number(point.lat)) || !Number.isFinite(Number(point.lng))) return false;
+  if (!point) return false;
+  const lat = Number(point.lat);
+  const lng = Number(point.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return false;
+  if (!routePointAccuracyOk(point)) return false;
   if (!Array.isArray(points) || !points.length) return true;
   const last = points[points.length - 1];
   if (!last) return true;
-  const moved = routeDistanceM([
-    { lat: Number(last.lat), lng: Number(last.lng) },
-    { lat: Number(point.lat), lng: Number(point.lng) }
-  ]);
-  if (moved >= ROUTE_MIN_POINT_DISTANCE_M) return true;
-  if (moved < ROUTE_STATIONARY_DISTANCE_M) return false;
+  const lastLat = Number(last.lat);
+  const lastLng = Number(last.lng);
+  if (!Number.isFinite(lastLat) || !Number.isFinite(lastLng)) return true;
+  const hasLastT = last.t !== null && last.t !== undefined && Number.isFinite(Number(last.t));
+  const hasNextT = point.t !== null && point.t !== undefined && Number.isFinite(Number(point.t));
   const lastT = Number(last.t);
   const nextT = Number(point.t);
-  if (!Number.isFinite(lastT) || !Number.isFinite(nextT) || nextT < lastT) return false;
-  return nextT - lastT >= ROUTE_MIN_POINT_INTERVAL_MS;
+  if (hasLastT && hasNextT && nextT <= lastT) return false;
+  const moved = routeDistanceM([
+    { lat: lastLat, lng: lastLng },
+    { lat, lng }
+  ]);
+  /* Exige al menos 10 m de desplazamiento real: el jitter submétrico no se acumula. */
+  if (moved < ROUTE_MIN_POINT_DISTANCE_M) return false;
+  if (hasLastT && hasNextT) {
+    const speed = moved / ((nextT - lastT) / 1000);
+    if (speed > ROUTE_MAX_SPEED_MPS) return false;
+  }
+  return true;
 }
 
 function formatRouteDistance(meters) {
@@ -3500,44 +3532,90 @@ function formatRouteDistance(meters) {
 }
 
 function formatRouteSummary(route) {
-  const points = routePointsOf(route);
+  const points = cleanRoutePoints(routePointsOf(route));
   if (!points.length) return 'Sin puntos GPS';
-  return plural(points.length, 'punto', 'puntos') + ' · ' + formatRouteDistance(routeDistanceM(points));
+  return points.length + ' ' + (points.length === 1 ? 'punto' : 'puntos') + ' · ' + formatRouteDistance(routeDistanceM(points));
 }
 
-function pickRouteWaypoints(points, max) {
-  const limit = Math.max(0, Math.floor(Number(max) || 0));
-  if (!limit || !Array.isArray(points) || points.length < 3) return [];
-  const seen = new Set();
-  const candidates = [];
-  for (let i = 1; i < points.length - 1; i += 1) {
+function cleanRoutePoints(points) {
+  const clean = [];
+  if (!Array.isArray(points)) return clean;
+  for (let i = 0; i < points.length; i += 1) {
     const p = points[i];
     if (!p) continue;
     const lat = Number(p.lat);
     const lng = Number(p.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
-    const coord = formatRouteCoord({ lat, lng });
-    if (seen.has(coord)) continue;
-    seen.add(coord);
-    candidates.push(coord);
+    if (!routePointAccuracyOk(p)) continue;
+    const t = Number(p.t);
+    const hasT = p.t !== null && p.t !== undefined && Number.isFinite(t) && t > 0;
+    const point = { lat, lng, acc: Number(p.acc), t: hasT ? Math.round(t) : null };
+    const last = clean.length ? clean[clean.length - 1] : null;
+    if (last) {
+      const moved = routeDistanceM([last, point]);
+      if (moved < ROUTE_MIN_POINT_DISTANCE_M) continue;
+      if (last.t !== null && point.t !== null) {
+        if (point.t <= last.t) continue;
+        const speed = moved / ((point.t - last.t) / 1000);
+        if (speed > ROUTE_MAX_SPEED_MPS) continue;
+      }
+    }
+    clean.push(point);
   }
-  if (candidates.length <= limit) return candidates;
+  return clean;
+}
+
+function pickRouteWaypoints(points, max) {
+  const limit = Math.max(0, Math.floor(Number(max) || 0));
+  const clean = cleanRoutePoints(points);
+  if (!limit || clean.length < 3) return [];
+  const cumulative = [0];
+  for (let i = 1; i < clean.length; i += 1) {
+    cumulative.push(cumulative[i - 1] + routeDistanceM([clean[i - 1], clean[i]]));
+  }
+  const total = cumulative[cumulative.length - 1];
+  if (!(total > 0)) return [];
+  const intermediateCount = clean.length - 2;
+  if (intermediateCount <= limit) {
+    const seen = new Set();
+    const all = [];
+    for (let i = 1; i < clean.length - 1; i += 1) {
+      const coord = formatRouteCoord(clean[i]);
+      if (seen.has(coord)) continue;
+      seen.add(coord);
+      all.push(coord);
+    }
+    return all;
+  }
+  /* Reparte los waypoints por distancia recorrida para que Google Maps no corte el trazado. */
   const picked = [];
-  for (let i = 0; i < limit; i += 1) {
-    const idx = limit === 1 ? 0 : Math.round((i * (candidates.length - 1)) / (limit - 1));
-    const coord = candidates[idx];
-    if (picked.indexOf(coord) === -1) picked.push(coord);
+  const usedIdx = new Set();
+  const usedCoords = new Set();
+  for (let k = 1; k <= limit; k += 1) {
+    const target = (total * k) / (limit + 1);
+    let bestIdx = -1;
+    let bestDiff = Infinity;
+    for (let i = 1; i < clean.length - 1; i += 1) {
+      if (usedIdx.has(i)) continue;
+      const diff = Math.abs(cumulative[i] - target);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx === -1) break;
+    usedIdx.add(bestIdx);
+    const coord = formatRouteCoord(clean[bestIdx]);
+    if (usedCoords.has(coord)) continue;
+    usedCoords.add(coord);
+    picked.push({ idx: bestIdx, coord });
   }
-  return picked;
+  picked.sort((a, b) => a.idx - b.idx);
+  return picked.map((item) => item.coord);
 }
 
 function buildRouteGoogleUrl(route) {
-  const points = routePointsOf(route).filter((p) => {
-    if (!p) return false;
-    const lat = Number(p.lat);
-    const lng = Number(p.lng);
-    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-  });
+  const points = cleanRoutePoints(routePointsOf(route));
   if (!points.length) return '';
   const origin = formatRouteCoord(points[0]);
   const destination = formatRouteCoord(points[points.length - 1]);
@@ -3547,11 +3625,135 @@ function buildRouteGoogleUrl(route) {
   return url;
 }
 
-function buildRouteGeoUri(route) {
-  const points = routePointsOf(route);
+function sampleRoutePointsForLink(points, max) {
+  const limit = Math.max(0, Math.floor(Number(max) || 0));
+  if (!Array.isArray(points) || !points.length || !limit) return [];
+  if (points.length <= limit) return points.slice();
+  if (limit === 1) return [points[0]];
+  const cumulative = [0];
+  for (let i = 1; i < points.length; i += 1) {
+    cumulative.push(cumulative[i - 1] + routeDistanceM([points[i - 1], points[i]]));
+  }
+  const total = cumulative[cumulative.length - 1];
+  if (!(total > 0)) {
+    const step = (points.length - 1) / (limit - 1);
+    const fallback = [];
+    for (let k = 0; k < limit; k += 1) fallback.push(points[Math.round(k * step)]);
+    return fallback;
+  }
+  /* Reparte la muestra por distancia recorrida y conserva siempre inicio y fin. */
+  const pickedIdx = [0];
+  let cursor = 1;
+  for (let k = 1; k < limit - 1; k += 1) {
+    const target = (total * k) / (limit - 1);
+    const maxIdx = points.length - 1 - (limit - 1 - k);
+    while (cursor < maxIdx && Math.abs(cumulative[cursor + 1] - target) < Math.abs(cumulative[cursor] - target)) {
+      cursor += 1;
+    }
+    pickedIdx.push(cursor);
+    cursor += 1;
+  }
+  pickedIdx.push(points.length - 1);
+  return pickedIdx.map((idx) => points[idx]);
+}
+
+function buildRouteGpxNoTime(points) {
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<gpx version="1.1" creator="Evaluación Prácticas" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+    '<trk><name>Ruta GPS · Evaluación Prácticas</name><trkseg>\n';
+  points.forEach((p) => {
+    xml += '<trkpt lat="' + Number(p.lat).toFixed(6) + '" lon="' + Number(p.lng).toFixed(6) + '"/>\n';
+  });
+  xml += '</trkseg></trk>\n</gpx>\n';
+  return xml;
+}
+
+function buildRouteGpxStudioUrl(route) {
+  const points = sampleRoutePointsForLink(cleanRoutePoints(routePointsOf(route)), ROUTE_GPXSTUDIO_MAX_POINTS);
   if (!points.length) return '';
-  const coord = formatRouteCoord(points[0]);
-  return 'geo:' + coord + '?q=' + coord + '&z=16';
+  const dataUrl = 'data:application/gpx+xml;base64,' + utf8ToBase64(buildRouteGpxNoTime(points));
+  return 'https://gpx.studio/app?files=' + encodeURIComponent(JSON.stringify([dataUrl]));
+}
+
+function routeLinkHtml(url, attr, cls, ic, label) {
+  if (!url) return '<button type="button" class="' + cls + '" ' + attr + ' disabled>' + icon(ic) + label + '</button>';
+  return '<a class="' + cls + '" ' + attr + ' data-external-link href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + icon(ic) + label + '</a>';
+}
+
+/* Los dos visores externos: gpx.studio (recorrido real) y Google Maps (aproximación). */
+function routeLinksHtml(route, cls) {
+  const className = cls || 'btn soft sm';
+  return routeLinkHtml(route ? buildRouteGpxStudioUrl(route) : '', 'data-route-gpxstudio', className, 'route', 'Abrir en gpx.studio') +
+    routeLinkHtml(route ? buildRouteGoogleUrl(route) : '', 'data-route-google', className, 'mapPin', 'Abrir en Google Maps (aprox.)');
+}
+
+/* Barra única de 4 botones, compartida por evaluaciones y examinadores. */
+function routeControlsHtml(options) {
+  const recording = Boolean(options.recording);
+  return '<div class="route-actions route-controls">' +
+    '<button type="button" class="btn primary sm" data-action="' + options.startAction + '"' + (recording ? ' disabled' : '') + '>' + icon('route') + 'Iniciar grabación</button>' +
+    '<button type="button" class="btn soft sm" data-action="' + options.stopAction + '"' + (recording ? '' : ' disabled') + '>' + icon('check') + 'Parar grabación</button>' +
+    routeLinksHtml(options.linkRoute) +
+    '</div>';
+}
+
+const ROUTE_LINKS_HINT = 'gpx.studio muestra el recorrido real (simplificado si supera 900 puntos). Google Maps es solo una aproximación: recalcula por carretera con un máximo de 10 puntos. Ambos necesitan conexión.';
+
+/* En Android los enlaces se abren por el puente nativo; en la web, con el enlace normal. */
+function openExternalLink(link, event) {
+  const app = window.AndroidApp;
+  if (!link || !app || typeof app.openUrl !== 'function') return false;
+  event.preventDefault();
+  if (app.openUrl(link.getAttribute('href')) === false) toast('No se pudo abrir el enlace', 'error');
+  return true;
+}
+
+function buildRouteSvg(route) {
+  const points = cleanRoutePoints(routePointsOf(route));
+  const width = 320;
+  const height = 220;
+  const pad = 24;
+  const head = '<svg viewBox="0 0 ' + width + ' ' + height + '" class="route-map" role="img" aria-label="Recorrido real">';
+  if (!points.length) {
+    return head + '<text x="' + (width / 2) + '" y="' + (height / 2) + '" text-anchor="middle" class="route-map-empty">Sin puntos GPS</text></svg>';
+  }
+  if (points.length === 1) {
+    return head +
+      '<circle class="route-map-start" cx="' + (width / 2) + '" cy="' + (height / 2) + '" r="6"/>' +
+      '<circle class="route-map-end" cx="' + (width / 2) + '" cy="' + (height / 2) + '" r="2.5"/>' +
+      '</svg>';
+  }
+  const avgLatRad = (points.reduce((sum, p) => sum + p.lat, 0) / points.length) * Math.PI / 180;
+  const cosLat = Math.cos(avgLatRad);
+  const projected = points.map((p) => ({ x: p.lng * cosLat, y: -p.lat }));
+  const xs = projected.map((p) => p.x);
+  const ys = projected.map((p) => p.y);
+  const minX = Math.min.apply(null, xs);
+  const maxX = Math.max.apply(null, xs);
+  const minY = Math.min.apply(null, ys);
+  const maxY = Math.max.apply(null, ys);
+  const spanX = maxX - minX;
+  const spanY = maxY - minY;
+  const innerW = width - pad * 2;
+  const innerH = height - pad * 2;
+  let scale = 1;
+  if (spanX > 0 && spanY > 0) scale = Math.min(innerW / spanX, innerH / spanY);
+  else if (spanX > 0) scale = innerW / spanX;
+  else if (spanY > 0) scale = innerH / spanY;
+  const offsetX = (width - spanX * scale) / 2 - minX * scale;
+  const offsetY = (height - spanY * scale) / 2 - minY * scale;
+  const coords = projected.map((p) => {
+    const x = Math.round((p.x * scale + offsetX) * 10) / 10;
+    const y = Math.round((p.y * scale + offsetY) * 10) / 10;
+    return x.toFixed(1) + ',' + y.toFixed(1);
+  });
+  const first = coords[0].split(',');
+  const last = coords[coords.length - 1].split(',');
+  return head +
+    '<path class="route-map-line" d="M' + coords.join(' L') + '"/>' +
+    '<circle class="route-map-start" cx="' + first[0] + '" cy="' + first[1] + '" r="5"/>' +
+    '<circle class="route-map-end" cx="' + last[0] + '" cy="' + last[1] + '" r="5"/>' +
+    '</svg>';
 }
 
 const ROUTE_GPS_OPTIONS = { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 };
@@ -3616,33 +3818,6 @@ function buildRouteGpx(route) {
   return xml;
 }
 
-async function copyTextToClipboard(text) {
-  if (!text) return false;
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch (err) {
-    /* Se intenta el método clásico si el portapapeles moderno falla. */
-  }
-  try {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.position = 'fixed';
-    area.style.top = '-1000px';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    const copied = typeof document.execCommand === 'function' && document.execCommand('copy');
-    area.remove();
-    return Boolean(copied);
-  } catch (err) {
-    return false;
-  }
-}
-
 function fmtRouteTime(value) {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return '';
@@ -3655,36 +3830,42 @@ function fmtRouteTime(value) {
 
 function routeStatusHtml() {
   if (!routeLive || !routeLive.message) return '';
-  const tone = routeLive.state === 'recording' ? 'recording' : routeLive.state === 'error' ? 'error' : routeLive.state === 'paused' ? 'paused' : '';
+  const tone = routeLive.state === 'recording' || routeLive.state === 'starting' ? 'recording' : routeLive.state === 'error' ? 'error' : routeLive.state === 'paused' ? 'paused' : '';
   const ic = routeLive.state === 'error' ? 'alert' : 'route';
   return '<div class="route-status-badge ' + tone + '">' + icon(ic) + '<span>' + esc(routeLive.message) + '</span></div>';
 }
 
-function routePanelHtml() {
-  if (!draft || !draft.route) return '';
-  const points = routePointsOf(draft.route);
-  if (!points.length) return '';
-  const googleUrl = buildRouteGoogleUrl(draft.route);
-  const geoUri = buildRouteGeoUri(draft.route);
-  const startLabel = fmtRouteTime(draft.route.startedAt);
-  const endLabel = fmtRouteTime(draft.route.endedAt);
-  const timeText = (startLabel ? 'Inicio ' + startLabel : '') + (endLabel ? (startLabel ? ' · Fin ' : 'Fin ') + endLabel : (startLabel ? ' · En curso' : ''));
+function routeTimeText(route) {
+  const start = fmtRouteTime(route && route.startedAt);
+  const end = fmtRouteTime(route && route.endedAt);
+  if (!start) return end ? 'Fin ' + end : '';
+  return 'Inicio ' + start + (end ? ' · Fin ' + end : ' · En curso');
+}
+
+function routeTraceHtml(route) {
+  if (!cleanRoutePoints(routePointsOf(route)).length) return '';
+  const timeText = routeTimeText(route);
   return '<div class="route-summary">' +
-    '<div class="route-summary-main"><strong>' + esc(formatRouteSummary(draft.route)) + '</strong>' +
+    '<div class="route-summary-main"><strong>' + esc(formatRouteSummary(route)) + '</strong>' +
     (timeText ? '<span>' + esc(timeText) + '</span>' : '') +
     '</div></div>' +
-    '<div class="route-actions">' +
-    '<a class="btn soft sm" data-route-open href="' + esc(googleUrl) + '" target="_blank" rel="noopener noreferrer">' + icon('mapPin') + 'Google Maps</a>' +
-    '<a class="btn ghost sm" data-route-geo href="' + esc(geoUri) + '">' + icon('route') + 'Otra app de mapas</a>' +
-    '<button type="button" class="btn ghost sm" data-action="copy-route-link">' + icon('copy') + 'Copiar enlace</button>' +
-    '<button type="button" class="btn ghost sm" data-action="download-route-gpx">' + icon('download') + 'Descargar GPX</button>' +
-    '<button type="button" class="btn ghost sm danger-text" data-action="clear-route">' + icon('trash') + 'Quitar ruta</button>' +
-    '</div>';
+    buildRouteSvg(route);
+}
+
+function routePanelHtml() {
+  if (!draft) return '';
+  const route = draft.route;
+  return routeTraceHtml(route) +
+    routeControlsHtml({
+      recording: routeWatch !== null && routeWatch !== undefined,
+      startAction: 'start-route',
+      stopAction: 'stop-route',
+      linkRoute: route
+    }) +
+    '<p class="hint route-hint">' + ROUTE_LINKS_HINT + '</p>';
 }
 
 function refreshRoutePanel() {
-  const toggle = $('[data-route-toggle]');
-  if (toggle) toggle.checked = Boolean(draft && draft.route && draft.route.enabled && routeWatch !== null && routeWatch !== undefined);
   const status = $('[data-route-status]');
   if (status) status.innerHTML = routeStatusHtml();
   const panel = $('[data-route-panel]');
@@ -3761,34 +3942,50 @@ window.rumboGpsError = function (code, message) {
   if (examinerRouteWatch === NATIVE_GPS_WATCH) handleExaminerRouteError(err);
 };
 
+function clearWebWatch(id) {
+  try {
+    const geo = navigator.geolocation;
+    if (geo && typeof geo.clearWatch === 'function') geo.clearWatch(id);
+  } catch (err) {
+    /* Si el navegador ya no permite clearWatch, la grabación queda detenida igualmente. */
+  }
+}
+
+/* Parar es idempotente: sin grabación activa no toca la ruta. Con silent no deja aviso en pantalla. */
 function stopRouteTracking(opts) {
   const options = opts || {};
   stopRoutePolling();
   if (routeWatch !== null && routeWatch !== undefined) {
-    if (routeWatch === NATIVE_GPS_WATCH) {
-      routeWatch = null;
-      stopNativeGpsIfUnused();
-    } else {
-      try {
-        const geo = navigator.geolocation;
-        if (geo && typeof geo.clearWatch === 'function') geo.clearWatch(routeWatch);
-      } catch (err) {
-        /* Si el navegador ya no permite clearWatch, la grabación queda detenida igualmente. */
-      }
-      routeWatch = null;
+    const watch = routeWatch;
+    routeWatch = null;
+    if (watch === NATIVE_GPS_WATCH) stopNativeGpsIfUnused();
+    else clearWebWatch(watch);
+    if (draft && draft.route) {
+      draft.route.enabled = false;
+      draft.route.endedAt = Date.now();
     }
-  }
-  if (draft && draft.route) {
-    draft.route.enabled = false;
-    if (!draft.route.endedAt) draft.route.endedAt = Date.now();
-  }
-  if (routeLive.state === 'recording') {
     const hasPoints = Boolean(draft && draft.route && routePointsOf(draft.route).length);
-    routeLive = hasPoints
-      ? { state: 'paused', message: 'Ruta en pausa. Puedes reanudar la grabación o guardar la evaluación.' }
+    routeLive = hasPoints && !options.silent
+      ? { state: 'paused', message: 'Grabación parada. Puedes iniciarla de nuevo o guardar la evaluación.' }
       : { state: 'idle', message: '' };
   }
   if (options.refresh !== false) refreshRoutePanel();
+}
+
+/* Al volver a primer plano se rearma la grabación activa (el sistema puede haberla suspendido). */
+function resumeRouteTracking() {
+  const resume = (watch, live, onPosition, onError) => {
+    if (watch === null || watch === undefined) return watch;
+    if (watch === NATIVE_GPS_WATCH) {
+      /* Mientras no hay señal puede haber un permiso pendiente: no se vuelve a pedir. */
+      if (live.state === 'recording' && window.AndroidGps) window.AndroidGps.start();
+      return watch;
+    }
+    clearWebWatch(watch);
+    return navigator.geolocation.watchPosition(onPosition, onError, ROUTE_GPS_OPTIONS);
+  };
+  routeWatch = resume(routeWatch, routeLive, addRoutePoint, handleRouteError);
+  examinerRouteWatch = resume(examinerRouteWatch, examinerRouteLive, addExaminerRoutePoint, handleExaminerRouteError);
 }
 
 function handleRouteError(err) {
@@ -3808,6 +4005,7 @@ function handleRouteError(err) {
 
 function startRouteTracking() {
   if (!draft) return false;
+  if (routeWatch !== null && routeWatch !== undefined) return true;
   const nativeGps = hasNativeGps();
   const geo = navigator.geolocation;
   if (!nativeGps && (!geo || typeof geo.watchPosition !== 'function')) {
@@ -3823,7 +4021,7 @@ function startRouteTracking() {
   draft.route.enabled = true;
   draft.route.endedAt = null;
   draftDirty = true;
-  routeLive = { state: 'recording', message: 'Grabando ruta GPS en segundo plano' };
+  routeLive = { state: 'starting', message: 'Buscando señal GPS…' };
   try {
     stopRoutePolling();
     if (nativeGps) {
@@ -3929,12 +4127,13 @@ function startExaminerRoute(examinerId) {
     toast('Este dispositivo no permite grabar la ruta GPS (ubicación no disponible)', 'error');
     return false;
   }
+  if (examinerRouteSession && examinerRouteSession.examinerId === examiner.id) return true;
   if (examinerRouteSession) cancelExaminerRouteSession({ refresh: false });
   examinerRouteSession = {
     examinerId: examiner.id,
     route: { points: [], startedAt: Date.now(), endedAt: null }
   };
-  examinerRouteLive = { state: 'recording', message: 'Grabando ruta GPS del examinador' };
+  examinerRouteLive = { state: 'starting', message: 'Buscando señal GPS del examinador…' };
   try {
     stopExaminerRoutePolling();
     if (nativeGps) {
@@ -4002,14 +4201,30 @@ function cancelExaminerRouteSession(opts) {
   if (options.refresh !== false) refreshExaminerRoutePanel();
 }
 
+function sortedExaminerRoutes(examinerId) {
+  return state.examinerRoutes
+    .filter((row) => row && row.examinerId === examinerId && row.route)
+    .slice()
+    .sort((a, b) => {
+      const byDate = String(b.date || '').localeCompare(String(a.date || ''));
+      if (byDate) return byDate;
+      const byCreated = String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      if (byCreated) return byCreated;
+      return (Number(b.route && b.route.startedAt) || 0) - (Number(a.route && a.route.startedAt) || 0);
+    });
+}
+
 function examinerRoutePanelBodyHtml(examinerId) {
   const active = Boolean(examinerRouteSession && examinerRouteSession.examinerId === examinerId);
   const route = active && examinerRouteSession.route ? examinerRouteSession.route : null;
-  const count = route && Array.isArray(route.points) ? route.points.length : 0;
+  const count = route && Array.isArray(route.points) ? cleanRoutePoints(route.points).length : 0;
+  const latest = active ? null : sortedExaminerRoutes(examinerId)[0] || null;
   let status = '';
   let tone = '';
   if (active) {
-    status = 'Grabando ruta GPS del examinador' + (count ? ' · ' + plural(count, 'punto', 'puntos') : '');
+    status = examinerRouteLive.state === 'starting'
+      ? examinerRouteLive.message
+      : 'Grabando ruta GPS del examinador' + (count ? ' · ' + plural(count, 'punto', 'puntos') : '');
     tone = ' recording';
   } else if (examinerRouteLive.state === 'error' && examinerRouteLive.message) {
     status = examinerRouteLive.message;
@@ -4017,14 +4232,17 @@ function examinerRoutePanelBodyHtml(examinerId) {
   }
   return '<div class="examiner-route-head">' +
     '<div><h3 class="mini-title">Ruta GPS del examinador</h3>' +
-    '<p class="hint">Graba el recorrido GPS de este examinador sin crear una evaluación ni una simulación. Se guarda en su historial de rutas.</p></div>' +
+    '<p class="hint">Graba el recorrido sin crear una evaluación ni una simulación. Al parar se guarda en su historial de rutas.</p></div>' +
     '<span class="route-status-badge' + tone + '" data-examiner-route-status>' + esc(status) + '</span>' +
     '</div>' +
-    '<div class="route-actions">' +
-    (active
-      ? '<button type="button" class="btn primary sm" data-action="stop-examiner-route">' + icon('check') + 'Detener y guardar ruta</button>'
-      : '<button type="button" class="btn soft sm" data-action="start-examiner-route">' + icon('route') + 'Grabar ruta GPS del examinador</button>') +
-    '</div>';
+    (route ? routeTraceHtml(route) : latest ? routeTraceHtml(latest.route) : '') +
+    routeControlsHtml({
+      recording: active,
+      startAction: 'start-examiner-route',
+      stopAction: 'stop-examiner-route',
+      linkRoute: latest ? latest.route : null
+    }) +
+    '<p class="hint route-hint">' + ROUTE_LINKS_HINT + '</p>';
 }
 
 function examinerRoutePanelHtml(examinerId) {
@@ -4041,36 +4259,20 @@ function refreshExaminerRoutePanel() {
 }
 
 function examinerRouteRowHtml(row) {
-  const url = buildRouteGoogleUrl(row.route);
-  const geo = buildRouteGeoUri(row.route);
-  const startLabel = fmtRouteTime(row.route.startedAt);
-  const endLabel = fmtRouteTime(row.route.endedAt);
-  const timeText = (startLabel ? 'Inicio ' + startLabel : '') + (endLabel ? (startLabel ? ' · Fin ' : 'Fin ') + endLabel : '');
+  const timeText = routeTimeText({ startedAt: row.route.startedAt, endedAt: row.route.endedAt });
   return '<div class="examiner-route-row" data-examiner-route-id="' + esc(row.id) + '">' +
     '<div class="examiner-route-row-main"><strong>' + esc(formatRouteSummary(row.route)) + '</strong>' +
     (timeText ? '<span>' + esc(timeText) + '</span>' : '') +
     '</div>' +
     '<div class="route-actions">' +
-    '<a class="btn soft sm" data-examiner-route-open href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + icon('mapPin') + 'Google Maps</a>' +
-    '<a class="btn ghost sm" data-examiner-route-geo href="' + esc(geo) + '">' + icon('route') + 'Otra app de mapas</a>' +
-    '<button type="button" class="btn ghost sm" data-action="copy-examiner-route-link" data-id="' + esc(row.id) + '">' + icon('copy') + 'Copiar enlace</button>' +
-    '<button type="button" class="btn ghost sm" data-action="download-examiner-route-gpx" data-id="' + esc(row.id) + '">' + icon('download') + 'Descargar GPX</button>' +
+    routeLinksHtml(row.route) +
     '<button type="button" class="btn ghost sm danger-text" data-action="delete-examiner-route" data-id="' + esc(row.id) + '">' + icon('trash') + 'Eliminar</button>' +
     '</div>' +
     '</div>';
 }
 
 function examinerRoutesHistoryHtml(examinerId) {
-  const rows = state.examinerRoutes
-    .filter((row) => row && row.examinerId === examinerId && row.route)
-    .slice()
-    .sort((a, b) => {
-      const byDate = String(b.date || '').localeCompare(String(a.date || ''));
-      if (byDate) return byDate;
-      const byCreated = String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
-      if (byCreated) return byCreated;
-      return (Number(b.route && b.route.startedAt) || 0) - (Number(a.route && a.route.startedAt) || 0);
-    });
+  const rows = sortedExaminerRoutes(examinerId);
   const groups = [];
   rows.forEach((row) => {
     const date = String(row.date || '');
@@ -4327,20 +4529,31 @@ function demoRouteFor(seedKey, startMs) {
   const startLng = -15.446 + ((h >>> 11) % 1500) / 100000;
   const numericStart = Number(startMs);
   const baseTime = Number.isFinite(numericStart) && numericStart > 0 ? numericStart : Date.now() - 1800000;
-  const total = 5 + (h % 4);
+  /* Recorrido urbano ficticio: tramos rectos, giros a ambos lados y una rotonda. */
   const points = [];
-  for (let i = 0; i < total; i += 1) {
-    const angle = i * 0.7 + (h % 7) * 0.2;
-    const lat = startLat + i * 0.00042 + Math.cos(angle) * 0.00018;
-    const lng = startLng + i * 0.00031 + Math.sin(angle) * 0.00018;
-    points.push({
-      lat: roundTo(lat, 6),
-      lng: roundTo(lng, 6),
-      acc: roundTo(6 + (i % 4) * 1.3, 1),
-      t: baseTime + i * 4000
-    });
+  let north = 0;
+  let east = 0;
+  let heading = (h % 8) * Math.PI / 4;
+  const drive = (steps, turn) => {
+    for (let i = 0; i < steps; i += 1) {
+      heading += turn;
+      north += Math.cos(heading) * 22;
+      east += Math.sin(heading) * 22;
+      points.push({
+        lat: roundTo(startLat + north / 111320, 6),
+        lng: roundTo(startLng + east / (111320 * Math.cos(startLat * Math.PI / 180)), 6),
+        acc: roundTo(6 + (points.length % 4) * 1.3, 1),
+        t: baseTime + points.length * 4000
+      });
+    }
+  };
+  const side = h % 2 ? 1 : -1;
+  for (let block = 0; block < 8; block += 1) {
+    drive(10 + ((h >>> block) % 6), (block % 3 - 1) * 0.02);
+    if (block === 4) drive(9, side * Math.PI / 5);
+    else drive(3, (block % 4 < 2 ? side : -side) * Math.PI / 6);
   }
-  return { points, startedAt: baseTime, endedAt: baseTime + (total - 1) * 4000 };
+  return { points, startedAt: baseTime, endedAt: baseTime + (points.length - 1) * 4000 };
 }
 
 function demoState() {
@@ -5415,7 +5628,7 @@ function historyItem(e) {
   const pct = evalPercent(e);
   const placeNames = placeNamesFor(e);
   const savedRoute = sanitizeRoute(e.route);
-  const savedRouteUrl = savedRoute ? buildRouteGoogleUrl(savedRoute) : '';
+  const savedRoutePoints = savedRoute ? cleanRoutePoints(savedRoute.points) : [];
   return (
     '<article class="history-item">' +
     '<div class="history-date"><strong>' + esc(parseDate(e.date) ? String(parseDate(e.date).getDate()) : '—') + '</strong><span>' + esc(parseDate(e.date) ? DATE_SHORT.format(parseDate(e.date)).split(' ')[1] || '' : '') + '</span></div>' +
@@ -5426,10 +5639,10 @@ function historyItem(e) {
       ? ''
       : '<div class="history-places history-km">' + icon('road') + '<span>km ' + esc(e.kmInicio == null || e.kmInicio === '' ? '—' : e.kmInicio) + ' → ' + esc(e.kmFin == null || e.kmFin === '' ? '—' : e.kmFin) + '</span></div>') +
     (placeNames.length ? '<div class="history-places">' + icon('mapPin') + '<span>' + esc(placeNames.join(' · ')) + '</span></div>' : '') +
-    (savedRoute
+    (savedRoutePoints.length
       ? '<div class="history-route">' + icon('route') + '<span>Ruta GPS · ' +
-        esc(plural(savedRoute.points.length, 'punto', 'puntos')) + ' · ' + esc(formatRouteDistance(routeDistanceM(savedRoute.points))) + '</span>' +
-        '<a class="history-route-link" href="' + esc(savedRouteUrl) + '" target="_blank" rel="noopener noreferrer">Abrir en Google Maps</a></div>'
+        esc(formatRouteSummary(savedRoute)) + '</span>' +
+        routeLinksHtml(savedRoute, 'history-route-link') + '</div>'
       : '') +
     (e.notes ? '<p class="history-notes">' + esc(e.notes) + '</p>' : '') +
     '</div>' +
@@ -5939,11 +6152,7 @@ function viewEvalForm(studentId, evaluationId) {
       '</section>' +
       '<section class="panel form-panel route-panel">' +
       sectionHead('Ruta GPS', '', '', 'Opcional') +
-      '<label class="check-line route-toggle">' +
-      '<input type="checkbox" data-route-toggle' + (draft.route && draft.route.enabled && routeWatch !== null && routeWatch !== undefined ? ' checked' : '') + '>' +
-      '<span>Grabar ruta GPS de la práctica</span>' +
-      '</label>' +
-      '<p class="hint">Si lo activas, la app registra los puntos GPS de la clase en este dispositivo y genera un enlace para abrir el recorrido en Google Maps u otra app de mapas. Necesita permiso de ubicación y mantener la app abierta durante la grabación.</p>' +
+      '<p class="hint">Graba el recorrido GPS de la clase en este dispositivo. Necesita permiso de ubicación; en la web hay que mantener la app abierta.</p>' +
       '<div class="route-status" data-route-status>' + routeStatusHtml() + '</div>' +
       '<div data-route-panel>' + routePanelHtml() + '</div>' +
       '</section>' +
@@ -7490,6 +7699,12 @@ function discardUnsavedDrafts() {
 async function onClick(event) {
   const target = event.target;
 
+  const external = target.closest('a[data-external-link]');
+  if (external) {
+    openExternalLink(external, event);
+    return;
+  }
+
   if (target.matches('[data-backdrop]')) {
     closeModal(false);
     return;
@@ -7640,23 +7855,6 @@ async function onClick(event) {
       finishExaminerRoute();
       return;
     }
-    if (action === 'copy-examiner-route-link') {
-      event.preventDefault();
-      const row = state.examinerRoutes.find((r) => r && r.id === id);
-      if (!row || !row.route) return;
-      const copied = await copyTextToClipboard(buildRouteGoogleUrl(row.route));
-      if (copied) toast('Enlace copiado');
-      else toast('No se pudo copiar el enlace', 'error');
-      return;
-    }
-    if (action === 'download-examiner-route-gpx') {
-      event.preventDefault();
-      const row = state.examinerRoutes.find((r) => r && r.id === id);
-      if (!row || !row.route || !routePointsOf(row.route).length) return;
-      const nativeSave = downloadFile('ruta-examinador-' + todayISO() + '.gpx', buildRouteGpx(row.route), 'application/gpx+xml');
-      if (!nativeSave) toast('Ruta GPX descargada');
-      return;
-    }
     if (action === 'delete-examiner-route') {
       event.preventDefault();
       await onDeleteExaminerRoute(id);
@@ -7732,32 +7930,14 @@ async function onClick(event) {
       clearExamDraft();
       return;
     }
-    if (action === 'copy-route-link') {
+    if (action === 'start-route') {
       event.preventDefault();
-      const route = draft && draft.route;
-      const points = routePointsOf(route);
-      if (!points.length) return;
-      const copied = await copyTextToClipboard(buildRouteGoogleUrl(route));
-      if (copied) toast('Enlace copiado');
-      else toast('No se pudo copiar el enlace', 'error');
+      startRouteTracking();
       return;
     }
-    if (action === 'download-route-gpx') {
+    if (action === 'stop-route') {
       event.preventDefault();
-      const route = draft && draft.route;
-      if (!routePointsOf(route).length) return;
-      const nativeSave = downloadFile('ruta-gps.gpx', buildRouteGpx(route), 'application/gpx+xml');
-      if (!nativeSave) toast('Ruta GPX descargada');
-      return;
-    }
-    if (action === 'clear-route') {
-      event.preventDefault();
-      const hadRoute = Boolean(draft && draft.route);
-      stopRouteTracking({ silent: true, refresh: false });
-      if (draft) draft.route = null;
-      routeLive = { state: 'idle', message: '' };
-      if (hadRoute) draftDirty = true;
-      refreshRoutePanel();
+      stopRouteTracking();
       return;
     }
   }
@@ -7816,11 +7996,6 @@ function onChange(event) {
   if (target.id === 'import-file') {
     const file = target.files && target.files[0];
     onImportFile(file);
-    return;
-  }
-  if (target.matches('[data-route-toggle]')) {
-    if (target.checked) startRouteTracking();
-    else stopRouteTracking();
     return;
   }
   if (target.matches('input[name="theme"]')) {
@@ -7981,6 +8156,581 @@ function onPopState() {
   if (isModalOpen()) closeModal(false, true);
 }
 
+/* ------------------------ Control por voz ---------------------- */
+
+// El control por voz está preparado solo para Android, pero desactivado en la
+// interfaz: no hay botón de micrófono ni ninguna llamada desde la UI. Para
+// activarlo más adelante basta con poner VOICE_ENABLED = true y añadir un botón
+// que invoque voiceStartListening().
+const VOICE_ENABLED = false;
+const VOICE_LOCALE = 'es-ES';
+
+const VOICE_STOPWORDS = [
+  'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'lo', 'de', 'del',
+  'en', 'a', 'al', 'y', 'o', 'que', 'para', 'por', 'con', 'se', 'mi', 'tu', 'su'
+];
+
+const VOICE_REMOVE_VERBS = [
+  'quitar', 'quita', 'quitemos', 'eliminar', 'elimina', 'borrar', 'borra',
+  'restar', 'resta', 'desmarcar', 'desmarca', 'anular', 'anula', 'limpiar', 'limpia'
+];
+
+const VOICE_ADD_VERBS = [
+  'anadir', 'anade', 'marcar', 'marca', 'poner', 'pon', 'apuntar', 'apunta',
+  'dictar', 'dicta', 'registrar', 'registra'
+];
+
+const VOICE_SCORE_WORDS = {
+  bien: 2,
+  correcto: 2,
+  correcta: 2,
+  mejorable: 1,
+  regular: 1,
+  falla: 0,
+  fallo: 0,
+  mal: 0,
+  incorrecto: 0,
+  incorrecta: 0
+};
+
+const VOICE_SEVERITY_WORDS = {
+  leve: 'leve',
+  leves: 'leve',
+  deficiente: 'deficiente',
+  deficientes: 'deficiente',
+  eliminatoria: 'eliminatoria',
+  eliminatorias: 'eliminatoria',
+  eliminatorio: 'eliminatoria'
+};
+
+const VOICE_NUMBER_WORDS = {
+  cero: '0', uno: '1', un: '1', dos: '2', tres: '3', cuatro: '4', cinco: '5',
+  seis: '6', siete: '7', ocho: '8', nueve: '9', diez: '10', once: '11',
+  doce: '12', trece: '13', catorce: '14', quince: '15'
+};
+
+const VOICE_NAV_PHRASES = {
+  'inicio': { hash: '#/inicio', label: 'Inicio' },
+  'pagina principal': { hash: '#/inicio', label: 'Inicio' },
+  'principal': { hash: '#/inicio', label: 'Inicio' },
+  'alumnos': { hash: '#/alumnos', label: 'Alumnos' },
+  'lista de alumnos': { hash: '#/alumnos', label: 'Alumnos' },
+  'listado de alumnos': { hash: '#/alumnos', label: 'Alumnos' },
+  'evaluar': { hash: '#/evaluar', label: 'Nueva evaluación' },
+  'evaluacion': { hash: '#/evaluar', label: 'Nueva evaluación' },
+  'evaluaciones': { hash: '#/evaluar', label: 'Nueva evaluación' },
+  'nueva evaluacion': { hash: '#/evaluar', label: 'Nueva evaluación' },
+  'simulacion': { hash: '#/simulacion', label: 'Simulación Examen' },
+  'simulaciones': { hash: '#/simulacion', label: 'Simulación Examen' },
+  'simulador': { hash: '#/simulacion', label: 'Simulación Examen' },
+  'simulacion nueva': { hash: '#/simulacion', label: 'Simulación Examen' },
+  'nueva simulacion': { hash: '#/simulacion', label: 'Simulación Examen' },
+  'examen': { hash: '#/simulacion', label: 'Simulación Examen' },
+  'examenes': { hash: '#/simulacion', label: 'Simulación Examen' },
+  'ajustes': { hash: '#/ajustes', label: 'Ajustes' },
+  'configuracion': { hash: '#/ajustes', label: 'Ajustes' },
+  'opciones': { hash: '#/ajustes', label: 'Ajustes' },
+  'lugares': { hash: '#/lugares', label: 'Lugares' },
+  'sitios': { hash: '#/lugares', label: 'Lugares' },
+  'examinadores': { hash: '#/examinadores', label: 'Examinadores' },
+  'examinador': { hash: '#/examinadores', label: 'Examinadores' }
+};
+
+function voiceHas(obj, key) {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+function voiceNormalizeTokens(text) {
+  return normalizeText(text)
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function voiceContentTokens(tokens) {
+  return tokens.filter((token) => VOICE_STOPWORDS.indexOf(token) === -1);
+}
+
+function voiceCleanTokens(text) {
+  let tokens = voiceNormalizeTokens(text);
+  if (tokens[0] === 'por' && tokens[1] === 'favor') tokens = tokens.slice(2);
+  if (tokens[tokens.length - 2] === 'por' && tokens[tokens.length - 1] === 'favor') tokens = tokens.slice(0, -2);
+  if (tokens[0] === 'oye') tokens = tokens.slice(1);
+  if (tokens[0] === 'rumbo') tokens = tokens.slice(1);
+  return tokens;
+}
+
+function voiceTrimLeading(tokens, words) {
+  let out = tokens.slice();
+  while (out.length && words.indexOf(out[0]) !== -1) out = out.slice(1);
+  return out;
+}
+
+function voiceMatchTokens(queryTokens, itemTokens) {
+  if (!queryTokens.length || !itemTokens.length) return -1;
+  const queryKey = queryTokens.slice().sort().join(' ');
+  const itemKey = itemTokens.slice().sort().join(' ');
+  if (queryKey === itemKey) return 3;
+  if (queryTokens.every((token) => itemTokens.indexOf(token) !== -1)) return 2;
+  if (itemTokens.every((token) => queryTokens.indexOf(token) !== -1)) return 1;
+  return -1;
+}
+
+function voiceMatchItems(tokens, items, nameFn) {
+  const queryTokens = voiceContentTokens(tokens);
+  if (!queryTokens.length || !items.length) return { status: 'none', item: null, items: [] };
+  let best = -1;
+  const scored = [];
+  items.forEach((item) => {
+    const itemTokens = voiceContentTokens(voiceNormalizeTokens(nameFn(item)));
+    const score = voiceMatchTokens(queryTokens, itemTokens);
+    if (score < 0) return;
+    scored.push({ item, score });
+    if (score > best) best = score;
+  });
+  const top = scored.filter((row) => row.score === best).map((row) => row.item);
+  if (!top.length) return { status: 'none', item: null, items: [] };
+  return { status: top.length === 1 ? 'ok' : 'ambiguous', item: top[0], items: top };
+}
+
+function voiceFilterByCategory(items, categoryTokens, categoryFn) {
+  const hint = voiceContentTokens(categoryTokens);
+  if (!hint.length) return items;
+  let best = -1;
+  const scored = [];
+  items.forEach((item) => {
+    const catTokens = voiceContentTokens(voiceNormalizeTokens(categoryFn(item) || ''));
+    const score = voiceMatchTokens(hint, catTokens);
+    if (score < 0) return;
+    scored.push({ item, score });
+    if (score > best) best = score;
+  });
+  return scored.filter((row) => row.score === best).map((row) => row.item);
+}
+
+function voiceResolveWithCategory(tokens, items, nameFn, categoryFn) {
+  const direct = voiceMatchItems(tokens, items, nameFn);
+  if (direct.status === 'ok') return direct;
+  let fallback = direct;
+  for (let i = 0; i < tokens.length; i += 1) {
+    if (tokens[i] !== 'en') continue;
+    const main = tokens.slice(0, i);
+    const category = tokens.slice(i + 1);
+    if (!main.length || !category.length) continue;
+    const base = voiceMatchItems(main, items, nameFn);
+    if (base.status === 'none') continue;
+    const filtered = voiceFilterByCategory(base.items, category, categoryFn);
+    if (filtered.length === 1) return { status: 'ok', item: filtered[0], items: filtered };
+    if (filtered.length > 1 && fallback.status === 'none') {
+      fallback = { status: 'ambiguous', item: filtered[0], items: filtered };
+    }
+  }
+  return fallback;
+}
+
+function voiceSpokenFaultId(tokens) {
+  const parts = [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (token === 'punto') {
+      if (!parts.length) return '';
+      continue;
+    }
+    const digit = /^\d+$/.test(token) ? token : VOICE_NUMBER_WORDS[token];
+    if (!digit) return '';
+    parts.push(digit);
+  }
+  if (parts.length < 2) return '';
+  return parts.join('.');
+}
+
+function voiceStudentNotFound() {
+  return { ok: false, type: 'not-found', message: 'No encuentro a ese alumno. Di el nombre completo.' };
+}
+
+function voiceStudentAction(queryTokens, students, hashPrefix, verb) {
+  const res = voiceMatchItems(queryTokens, students, (s) => s.name);
+  if (res.status === 'none') return voiceStudentNotFound();
+  if (res.status === 'ambiguous') {
+    return {
+      ok: false,
+      type: 'ambiguous',
+      message: 'Hay varios alumnos que coinciden: ' + res.items.map((s) => s.name).join(', ') + '. Di el nombre completo.'
+    };
+  }
+  const student = res.item;
+  return {
+    ok: true,
+    type: 'navigate',
+    hash: hashPrefix + student.id,
+    studentId: student.id,
+    message: verb + ' ' + student.name
+  };
+}
+
+function voiceScoreCommand(core, removeAction) {
+  let work = core.filter((t) => VOICE_REMOVE_VERBS.indexOf(t) === -1 && VOICE_ADD_VERBS.indexOf(t) === -1);
+  let value = null;
+  let hasScoreWord = false;
+  work = work.filter((t) => {
+    if (!voiceHas(VOICE_SCORE_WORDS, t)) return true;
+    if (!hasScoreWord) {
+      value = VOICE_SCORE_WORDS[t];
+      hasScoreWord = true;
+    }
+    return false;
+  });
+  if (removeAction) value = null;
+  work = voiceTrimLeading(work, ['en', 'a', 'al', 'de', 'del', 'la', 'el', 'lo', 'los', 'las', 'un', 'una', 'que', 'como']);
+  if (!work.length) return { action: null, hasScoreWord };
+  const res = voiceResolveWithCategory(work, SKILLS, (s) => s.name, (s) => s.catName);
+  if (res.status === 'none') return { action: null, hasScoreWord };
+  if (res.status === 'ambiguous') {
+    return {
+      action: {
+        ok: false,
+        type: 'ambiguous',
+        message: 'Hay varias habilidades que coinciden: ' + res.items.slice(0, 5).map((s) => s.name + ' (' + s.catName + ')').join(', ') + '. Concreta la categoría.'
+      },
+      hasScoreWord
+    };
+  }
+  const skill = res.item;
+  const label = value === null ? 'sin valorar' : SCORE_LABELS[value];
+  return {
+    action: {
+      ok: true,
+      type: 'score',
+      skillId: skill.id,
+      skillName: skill.name,
+      value,
+      message: skill.name + ': ' + label
+    },
+    hasScoreWord
+  };
+}
+
+function voiceFaultCommand(core, removeAction) {
+  let work = core.filter((t) => VOICE_REMOVE_VERBS.indexOf(t) === -1 && VOICE_ADD_VERBS.indexOf(t) === -1);
+  let severity = '';
+  work = work.filter((t) => {
+    if (!voiceHas(VOICE_SEVERITY_WORDS, t)) return true;
+    if (!severity) severity = VOICE_SEVERITY_WORDS[t];
+    return false;
+  });
+  work = voiceTrimLeading(work, ['falta', 'faltas', 'una', 'un', 'la', 'el', 'los', 'las', 'lo', 'a', 'al', 'de', 'del', 'en']);
+  if (!work.length) {
+    return { ok: false, type: 'unknown', message: 'Di el nombre de la falta y su gravedad.' };
+  }
+  let fault = null;
+  const spokenId = voiceSpokenFaultId(work);
+  if (spokenId && EXAM_MAP.has(spokenId)) {
+    fault = EXAM_MAP.get(spokenId);
+  } else {
+    const res = voiceResolveWithCategory(work, EXAM_FAULTS, (f) => f.name, (f) => f.catName);
+    if (res.status === 'none') return null;
+    if (res.status === 'ambiguous') {
+      return {
+        ok: false,
+        type: 'ambiguous',
+        message: 'Hay varias faltas que coinciden: ' + res.items.slice(0, 6).map((f) => f.id + ' ' + f.name + ' (' + f.catName + ')').join(', ') + '. Concreta la categoría.'
+      };
+    }
+    fault = res.item;
+  }
+  if (severity) {
+    if (fault.sev.indexOf(severity) === -1) {
+      return {
+        ok: false,
+        type: 'invalid-severity',
+        message: 'La falta ' + fault.id + ' ' + fault.name + ' no admite gravedad ' + severity + '. Opciones: ' + fault.sev.join(', ') + '.'
+      };
+    }
+  } else if (fault.sev.length === 1) {
+    severity = fault.sev[0];
+  } else {
+    return {
+      ok: false,
+      type: 'need-severity',
+      message: '¿Gravedad para ' + fault.name + '? Di leve, deficiente o eliminatoria.'
+    };
+  }
+  return {
+    ok: true,
+    type: 'fault',
+    action: removeAction ? 'remove' : 'add',
+    faultId: fault.id,
+    faultName: fault.name,
+    severity,
+    message: (removeAction ? 'Quitada' : 'Añadida') + ' falta ' + severity + ': ' + fault.name
+  };
+}
+
+/**
+ * Interpreta una frase dictada y devuelve una acción estructurada sin tocar la
+ * interfaz ni el estado. `options` puede incluir `students` y `places`.
+ */
+function interpretVoiceCommand(rawText, options) {
+  const tokens = voiceCleanTokens(rawText);
+  if (!tokens.length) {
+    return { ok: false, type: 'unknown', message: 'No te he entendido. Di, por ejemplo, «ir al inicio» o «evaluar a Lucía».' };
+  }
+  const opts = options || {};
+  const students = Array.isArray(opts.students) ? opts.students : [];
+  const places = Array.isArray(opts.places) ? opts.places : [];
+
+  const joined = tokens.join(' ');
+  if (joined === 'atras' || joined === 'volver' || joined === 'volver atras' || joined === 'regresar' || joined === 'ir atras') {
+    return { ok: true, type: 'back', message: 'Volviendo atrás' };
+  }
+
+  let core = tokens.slice();
+  if (core[0] === 'ir' && (core[1] === 'a' || core[1] === 'al' || core[1] === 'para')) core = core.slice(2);
+  else if ((core[0] === 'vamos' || core[0] === 've') && core[1] === 'a') core = core.slice(2);
+  if (['abre', 'abrir', 'muestra', 'mostrar', 'ver', 'ensename'].indexOf(core[0]) !== -1) core = core.slice(1);
+  if (!core.length) {
+    return { ok: false, type: 'unknown', message: 'No te he entendido. Di, por ejemplo, «ir al inicio» o «evaluar a Lucía».' };
+  }
+
+  const coreKey = core.join(' ');
+  if (voiceHas(VOICE_NAV_PHRASES, coreKey)) {
+    const route = VOICE_NAV_PHRASES[coreKey];
+    return { ok: true, type: 'navigate', hash: route.hash, message: 'Yendo a ' + route.label };
+  }
+
+  let evalRest = null;
+  if (core[0] === 'evaluar' || core[0] === 'evaluacion' || core[0] === 'evaluaciones' || core[0] === 'clase') {
+    evalRest = core.slice(1);
+  } else if (core[0] === 'nueva' && (core[1] === 'evaluacion' || core[1] === 'evaluar')) {
+    evalRest = core.slice(2);
+  }
+  if (evalRest) {
+    const query = voiceTrimLeading(evalRest, ['a', 'al', 'de', 'del', 'para', 'la', 'el']);
+    if (!query.length) return voiceStudentNotFound();
+    return voiceStudentAction(query, students, '#/evaluar/', 'Evaluando a');
+  }
+
+  let simRest = null;
+  if (['simulacion', 'simulaciones', 'simular', 'simulador', 'examen', 'examenes'].indexOf(core[0]) !== -1) {
+    simRest = core.slice(1);
+  } else if (core[0] === 'nueva' && core[1] === 'simulacion') {
+    simRest = core.slice(2);
+  }
+  if (simRest) {
+    let query = simRest.slice();
+    if (query[0] === 'nueva' || query[0] === 'nuevo') query = query.slice(1);
+    query = voiceTrimLeading(query, ['a', 'al', 'de', 'del', 'para', 'la', 'el']);
+    if (!query.length) return voiceStudentNotFound();
+    return voiceStudentAction(query, students, '#/simulacion/nueva/', 'Nueva simulación de');
+  }
+
+  if (['alumno', 'alumna', 'ficha', 'fichas'].indexOf(core[0]) !== -1) {
+    const query = voiceTrimLeading(core.slice(1), ['de', 'del', 'a', 'al', 'la', 'el', 'los', 'las']);
+    if (!query.length) return voiceStudentNotFound();
+    return voiceStudentAction(query, students, '#/alumno/', 'Abriendo la ficha de');
+  }
+
+  const removeAction = core.some((t) => VOICE_REMOVE_VERBS.indexOf(t) !== -1);
+  const addAction = core.some((t) => VOICE_ADD_VERBS.indexOf(t) !== -1);
+  let placeWork = core.filter((t) => VOICE_REMOVE_VERBS.indexOf(t) === -1 && VOICE_ADD_VERBS.indexOf(t) === -1);
+  placeWork = voiceTrimLeading(placeWork, ['el', 'la', 'los', 'las', 'un', 'una']);
+  let explicitPlace = false;
+  if (['lugar', 'lugares', 'sitio', 'sitios'].indexOf(placeWork[0]) !== -1) {
+    explicitPlace = true;
+    placeWork = placeWork.slice(1);
+  }
+  if (explicitPlace || ((addAction || removeAction) && placeWork.length && places.length)) {
+    const placeRes = voiceMatchItems(placeWork, places, (p) => p.name);
+    if (placeRes.status === 'ok') {
+      const place = placeRes.item;
+      return {
+        ok: true,
+        type: 'place',
+        action: removeAction ? 'remove' : 'add',
+        placeId: place.id,
+        placeName: place.name,
+        message: (removeAction ? 'Lugar desmarcado: ' : 'Lugar marcado: ') + place.name
+      };
+    }
+    if (explicitPlace) {
+      if (placeRes.status === 'ambiguous') {
+        return {
+          ok: false,
+          type: 'ambiguous',
+          message: 'Hay varios lugares que coinciden: ' + placeRes.items.map((p) => p.name).join(', ') + '. Concreta el nombre.'
+        };
+      }
+      return { ok: false, type: 'not-found', message: 'No encuentro ese lugar. Revisa los lugares guardados.' };
+    }
+  }
+
+  const hasSeverity = core.some((t) => voiceHas(VOICE_SEVERITY_WORDS, t));
+  const hasScoreWord = core.some((t) => voiceHas(VOICE_SCORE_WORDS, t));
+
+  if (!hasSeverity) {
+    const score = voiceScoreCommand(core, removeAction);
+    if (score.action) {
+      if (score.action.ok || score.hasScoreWord) return score.action;
+      if (score.action.type === 'ambiguous') {
+        const fault = voiceFaultCommand(core, removeAction);
+        if (fault && (fault.ok || fault.type === 'need-severity')) return fault;
+        if (!removeAction) return score.action;
+        if (fault) return fault;
+        return score.action;
+      }
+    } else if (hasScoreWord) {
+      return { ok: false, type: 'not-found', message: 'No encuentro esa habilidad en el catálogo.' };
+    }
+  }
+
+  const fault = voiceFaultCommand(core, removeAction);
+  if (fault) return fault;
+  return { ok: false, type: 'unknown', message: 'No te he entendido. Prueba con «ir al inicio», «marcar lugar Explanada» o «carril adecuado leve».' };
+}
+
+function voiceNavigateWithGuard(hash, message) {
+  const unsaved = unsavedDraftMessage();
+  if (!unsaved || hash === location.hash) {
+    navigate(hash);
+    if (message) toast(message);
+    return Promise.resolve(true);
+  }
+  return confirmDialog({
+    title: 'Salir sin guardar',
+    message: unsaved,
+    confirmText: 'Salir sin guardar',
+    danger: true
+  }).then((ok) => {
+    if (!ok) {
+      toast('Navegación cancelada');
+      return false;
+    }
+    discardUnsavedDrafts();
+    navigate(hash);
+    if (message) toast(message);
+    return true;
+  });
+}
+
+/** Aplica una acción de voz al estado y a la vista actuales. */
+async function applyVoiceCommand(action) {
+  if (!action || !action.ok) {
+    if (action && action.message) toast(action.message, 'error');
+    return false;
+  }
+  if (action.type === 'back') {
+    history.back();
+    if (action.message) toast(action.message);
+    return true;
+  }
+  if (action.type === 'navigate') {
+    return voiceNavigateWithGuard(action.hash, action.message);
+  }
+  if (action.type === 'place') {
+    if (!draft) {
+      toast('Abre una evaluación para marcar lugares.', 'error');
+      return false;
+    }
+    const current = Array.isArray(draft.placeIds) ? draft.placeIds : [];
+    if (action.action === 'remove') draft.placeIds = current.filter((id) => id !== action.placeId);
+    else draft.placeIds = current.indexOf(action.placeId) === -1 ? current.concat(action.placeId) : current.slice();
+    draftDirty = true;
+    $$('[data-place-id]').forEach((el) => {
+      if (el.dataset.placeId === action.placeId) el.checked = action.action !== 'remove';
+    });
+    toast(action.message);
+    return true;
+  }
+  if (action.type === 'score') {
+    if (!draft) {
+      toast('Abre una evaluación para puntuar habilidades.', 'error');
+      return false;
+    }
+    if (action.value === null) {
+      const nextScores = Object.assign({}, draft.scores);
+      delete nextScores[action.skillId];
+      draft.scores = nextScores;
+    } else {
+      draft.scores = Object.assign({}, draft.scores, { [action.skillId]: action.value });
+    }
+    draftDirty = true;
+    const row = document.querySelector('[data-skill="' + action.skillId + '"]');
+    if (row) paintScoreRow(row);
+    updateEvalSummary();
+    toast(action.message);
+    return true;
+  }
+  if (action.type === 'fault') {
+    if (!examDraft) {
+      toast('Abre una simulación para marcar faltas.', 'error');
+      return false;
+    }
+    setExamFault(action.faultId, action.severity, action.action === 'remove' ? -1 : 1);
+    const row = document.querySelector('[data-exam-fault="' + action.faultId + '"]');
+    if (row) paintExamRow(row);
+    updateExamSummary();
+    toast(action.message);
+    return true;
+  }
+  return false;
+}
+
+function handleVoiceResult(text) {
+  const students = state.students.filter((s) => !s.archived);
+  const action = interpretVoiceCommand(text, { students, places: state.places });
+  return applyVoiceCommand(action);
+}
+
+function voiceUnavailableMessage() {
+  if (!VOICE_ENABLED) return 'El control por voz no está activado.';
+  if (!window.AndroidVoice || typeof window.AndroidVoice.startListening !== 'function') {
+    return 'El control por voz solo está disponible en la app de Android.';
+  }
+  if (typeof window.AndroidVoice.isAvailable === 'function' && !window.AndroidVoice.isAvailable()) {
+    return 'El reconocimiento de voz no está disponible en este dispositivo.';
+  }
+  return '';
+}
+
+/** Inicia una escucha puntual (pulsar para hablar) en Android. */
+function voiceStartListening() {
+  const reason = voiceUnavailableMessage();
+  if (reason) {
+    if (typeof toast === 'function') toast(reason, 'error');
+    return false;
+  }
+  try {
+    window.AndroidVoice.startListening();
+    return true;
+  } catch (err) {
+    console.warn('No se pudo iniciar el control por voz.', err);
+    if (typeof toast === 'function') toast('No se pudo iniciar el control por voz.', 'error');
+    return false;
+  }
+}
+
+function voiceStopListening() {
+  if (!window.AndroidVoice || typeof window.AndroidVoice.stopListening !== 'function') return false;
+  try {
+    window.AndroidVoice.stopListening();
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+window.rumboVoiceResult = function (text) {
+  if (!VOICE_ENABLED) return false;
+  return handleVoiceResult(text);
+};
+
+window.rumboVoiceError = function (code, message) {
+  if (!VOICE_ENABLED) return false;
+  const text = typeof message === 'string' && message.trim() ? message.trim() : 'No se pudo usar el reconocimiento de voz.';
+  if (typeof toast === 'function') toast(text, 'error');
+  return true;
+};
 /* ----------------------------- Init ---------------------------- */
 
 applyTheme();
@@ -7990,6 +8740,9 @@ window.addEventListener('popstate', onPopState);
 window.addEventListener('pagehide', () => {
   stopRouteTracking({ silent: true });
   cancelExaminerRouteSession({ refresh: false });
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') resumeRouteTracking();
 });
 document.addEventListener('click', onClick);
 document.addEventListener('input', onInput);

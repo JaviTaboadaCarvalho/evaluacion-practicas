@@ -26,6 +26,12 @@ function discardUnsavedDrafts() {
 async function onClick(event) {
   const target = event.target;
 
+  const external = target.closest('a[data-external-link]');
+  if (external) {
+    openExternalLink(external, event);
+    return;
+  }
+
   if (target.matches('[data-backdrop]')) {
     closeModal(false);
     return;
@@ -176,23 +182,6 @@ async function onClick(event) {
       finishExaminerRoute();
       return;
     }
-    if (action === 'copy-examiner-route-link') {
-      event.preventDefault();
-      const row = state.examinerRoutes.find((r) => r && r.id === id);
-      if (!row || !row.route) return;
-      const copied = await copyTextToClipboard(buildRouteGoogleUrl(row.route));
-      if (copied) toast('Enlace copiado');
-      else toast('No se pudo copiar el enlace', 'error');
-      return;
-    }
-    if (action === 'download-examiner-route-gpx') {
-      event.preventDefault();
-      const row = state.examinerRoutes.find((r) => r && r.id === id);
-      if (!row || !row.route || !routePointsOf(row.route).length) return;
-      const nativeSave = downloadFile('ruta-examinador-' + todayISO() + '.gpx', buildRouteGpx(row.route), 'application/gpx+xml');
-      if (!nativeSave) toast('Ruta GPX descargada');
-      return;
-    }
     if (action === 'delete-examiner-route') {
       event.preventDefault();
       await onDeleteExaminerRoute(id);
@@ -268,32 +257,14 @@ async function onClick(event) {
       clearExamDraft();
       return;
     }
-    if (action === 'copy-route-link') {
+    if (action === 'start-route') {
       event.preventDefault();
-      const route = draft && draft.route;
-      const points = routePointsOf(route);
-      if (!points.length) return;
-      const copied = await copyTextToClipboard(buildRouteGoogleUrl(route));
-      if (copied) toast('Enlace copiado');
-      else toast('No se pudo copiar el enlace', 'error');
+      startRouteTracking();
       return;
     }
-    if (action === 'download-route-gpx') {
+    if (action === 'stop-route') {
       event.preventDefault();
-      const route = draft && draft.route;
-      if (!routePointsOf(route).length) return;
-      const nativeSave = downloadFile('ruta-gps.gpx', buildRouteGpx(route), 'application/gpx+xml');
-      if (!nativeSave) toast('Ruta GPX descargada');
-      return;
-    }
-    if (action === 'clear-route') {
-      event.preventDefault();
-      const hadRoute = Boolean(draft && draft.route);
-      stopRouteTracking({ silent: true, refresh: false });
-      if (draft) draft.route = null;
-      routeLive = { state: 'idle', message: '' };
-      if (hadRoute) draftDirty = true;
-      refreshRoutePanel();
+      stopRouteTracking();
       return;
     }
   }
@@ -352,11 +323,6 @@ function onChange(event) {
   if (target.id === 'import-file') {
     const file = target.files && target.files[0];
     onImportFile(file);
-    return;
-  }
-  if (target.matches('[data-route-toggle]')) {
-    if (target.checked) startRouteTracking();
-    else stopRouteTracking();
     return;
   }
   if (target.matches('input[name="theme"]')) {

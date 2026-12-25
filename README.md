@@ -134,6 +134,7 @@ Puentes JavaScript expuestos:
 
 | Puente | Método | Uso |
 |--------|--------|-----|
+| `AndroidApp` | `openUrl(url)` | Abre un enlace `https` (gpx.studio, Google Maps) fuera de la app. |
 | `AndroidBackup` | `saveBackup(filename, json)` | Guarda la copia JSON con el selector SAF (`ACTION_CREATE_DOCUMENT`). Devuelve `window.rumboBackupResult('ok' \| 'cancel')`. |
 | `AndroidBackup` | `saveFile(filename, mimeType, base64)` | Guarda GPX o PNG con el selector SAF. Devuelve `window.rumboFileResult('ok' \| 'cancel', filename)`. |
 | `AndroidGps` | `start()` / `stop()` | Arranca o detiene la grabación GPS en segundo plano. |

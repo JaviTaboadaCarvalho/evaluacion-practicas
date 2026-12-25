@@ -194,7 +194,7 @@ function historyItem(e) {
   const pct = evalPercent(e);
   const placeNames = placeNamesFor(e);
   const savedRoute = sanitizeRoute(e.route);
-  const savedRouteUrl = savedRoute ? buildRouteGoogleUrl(savedRoute) : '';
+  const savedRoutePoints = savedRoute ? cleanRoutePoints(savedRoute.points) : [];
   return (
     '<article class="history-item">' +
     '<div class="history-date"><strong>' + esc(parseDate(e.date) ? String(parseDate(e.date).getDate()) : '—') + '</strong><span>' + esc(parseDate(e.date) ? DATE_SHORT.format(parseDate(e.date)).split(' ')[1] || '' : '') + '</span></div>' +
@@ -205,10 +205,10 @@ function historyItem(e) {
       ? ''
       : '<div class="history-places history-km">' + icon('road') + '<span>km ' + esc(e.kmInicio == null || e.kmInicio === '' ? '—' : e.kmInicio) + ' → ' + esc(e.kmFin == null || e.kmFin === '' ? '—' : e.kmFin) + '</span></div>') +
     (placeNames.length ? '<div class="history-places">' + icon('mapPin') + '<span>' + esc(placeNames.join(' · ')) + '</span></div>' : '') +
-    (savedRoute
+    (savedRoutePoints.length
       ? '<div class="history-route">' + icon('route') + '<span>Ruta GPS · ' +
-        esc(plural(savedRoute.points.length, 'punto', 'puntos')) + ' · ' + esc(formatRouteDistance(routeDistanceM(savedRoute.points))) + '</span>' +
-        '<a class="history-route-link" href="' + esc(savedRouteUrl) + '" target="_blank" rel="noopener noreferrer">Abrir en Google Maps</a></div>'
+        esc(formatRouteSummary(savedRoute)) + '</span>' +
+        routeLinksHtml(savedRoute, 'history-route-link') + '</div>'
       : '') +
     (e.notes ? '<p class="history-notes">' + esc(e.notes) + '</p>' : '') +
     '</div>' +

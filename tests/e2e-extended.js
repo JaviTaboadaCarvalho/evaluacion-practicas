@@ -735,9 +735,10 @@
       window.rumboGpsUpdate({ latitude: 28.1234567, longitude: -15.4567891, accuracy: 6.5, timestamp: 1700000005000 });
       window.rumboGpsUpdate({ latitude: 28.1244567, longitude: -15.4567891, accuracy: 6.5, timestamp: 1700000006000 });
       window.rumboGpsUpdate({ latitude: 28.1304567, longitude: -15.4567891, accuracy: 6.5, timestamp: 1700000006500 });
+      window.rumboGpsUpdate({ latitude: 28.1254567, longitude: -15.4567891, accuracy: 6.5, timestamp: 1700000012000 });
       const points = draft.route ? draft.route.points.map((p) => ({ lat: p.lat, lng: p.lng, acc: p.acc, t: p.t })) : [];
       const live = routeLive.state;
-      stopRouteTracking({ silent: true });
+      stopRouteTracking();
       const afterStop = {
         watch: routeWatch,
         enabled: draft.route && draft.route.enabled,
@@ -760,7 +761,7 @@
       examinerRouteLive = { state: 'idle', message: '' };
       const startedEx = startExaminerRoute('exm_gps');
       window.rumboGpsUpdate({ latitude: 28.2, longitude: -15.5, accuracy: 5, timestamp: 1700000100000 });
-      window.rumboGpsUpdate({ latitude: 28.201, longitude: -15.5, accuracy: 5, timestamp: 1700000102000 });
+      window.rumboGpsUpdate({ latitude: 28.201, longitude: -15.5, accuracy: 5, timestamp: 1700000106000 });
       const exPoints = examinerRouteSession ? examinerRouteSession.route.points.length : 0;
       const exWatch = examinerRouteWatch;
       finishExaminerRoute();
@@ -779,7 +780,7 @@
         exPoints: exPoints, exWatch: exWatch, exSaved: exSaved, finalStops: finalStops
       };
     })()`);
-    check('Native GPS start uses AndroidGps and stores filtered evaluation points', info.started === true && info.watchAfterStart === 'native' && info.points.length === 3 && info.points[0].lat === 28.123457 && info.points[0].lng === -15.456789 && info.points[0].acc === 6.5 && info.points[0].t === 1700000000000 && info.points[1].lat === 28.124457 && info.points[1].t === 1700000006000 && info.points[2].lat === 28.130457 && info.points[2].t === 1700000006500 && info.live === 'recording' && info.afterStop.watch === null && info.afterStop.enabled === false && info.afterStop.ended === true && info.afterStop.live === 'paused', info);
+    check('Native GPS start uses AndroidGps and stores filtered evaluation points', info.started === true && info.watchAfterStart === 'native' && info.points.length === 3 && info.points[0].lat === 28.123457 && info.points[0].lng === -15.456789 && info.points[0].acc === 6.5 && info.points[0].t === 1700000000000 && info.points[1].lat === 28.124457 && info.points[1].t === 1700000006000 && info.points[2].lat === 28.125457 && info.points[2].t === 1700000012000 && info.live === 'recording' && info.afterStop.watch === null && info.afterStop.enabled === false && info.afterStop.ended === true && info.afterStop.live === 'paused', info);
     check('Native GPS error stops tracking and clears empty route with permission toast', info.errState.watch === null && info.errState.route === null && info.errState.live === 'error' && /Permiso de ubicación denegado/.test(info.errState.message) && /Permiso de ubicación denegado/.test(info.errState.toast), info.errState);
     check('Native GPS records examiner route, saves it and stops service', info.startedEx === true && info.exWatch === 'native' && info.exPoints === 2 && info.exSaved === 1 && info.finalStops === 3, info);
 

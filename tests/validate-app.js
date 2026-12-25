@@ -43,14 +43,13 @@ const checks = {
   weaknessesByFaults: /function topWeaknesses[\s\S]{0,600}?\.sort\(\(a, b\) => b\.falla - a\.falla/.test(html) && /function globalWeaknesses[\s\S]{0,500}?\.sort\(\(a, b\) => b\.falla - a\.falla/.test(html),
   examListMobile: /\.exam-list-item \{[\s\S]{0,1200}?display: grid;/.test(html) && /\.exam-list-title/.test(html) && /\.exam-list-meta/.test(html) && /\.exam-list-chev/.test(html) && /class="exam-list-title"><strong>/.test(html) && /class="exam-list-meta"/.test(html) && /class="exam-list-chev"/.test(html),
   severityPalette: /--sev-leve: #f2c94c;/.test(html) && /--sev-deficiente: #c62828;/.test(html) && /--sev-eliminatoria: #6b7280;/.test(html) && /\.sev-mix \.sev-leve[\s\S]*?--sev-leve/.test(html) && /\.sev-mix \.sev-deficiente[\s\S]*?--sev-deficiente/.test(html) && /\.sev-mix \.sev-eliminatoria[\s\S]*?--sev-eliminatoria/.test(html),
-  gpsCheckbox: /data-route-toggle/.test(html) && /Grabar ruta GPS de la pr\u00e1ctica/.test(html) && /data-route-panel/.test(html),
+  gpsButtons: !/data-route-toggle/.test(html) && /startAction: 'start-route'/.test(html) && /stopAction: 'stop-route'/.test(html) && /data-route-panel/.test(html),
   gpsNormalize: /route: sanitizeRoute\(e\.route\)/.test(html) && /function sanitizeRoute/.test(html),
   gpsGoogleLink: /function buildRouteGoogleUrl/.test(html) && /https:\/\/www\.google\.com\/maps\/dir\/\?api=1/.test(html),
-  gpsGeoUri: /function buildRouteGeoUri/.test(html) && /'geo:'/.test(html),
-  gpsGpx: /function buildRouteGpx/.test(html) && /<gpx /.test(html) && /data-action="download-route-gpx"/.test(html),
+  gpsGpx: /function buildRouteGpx\b/.test(html) && /<gpx /.test(html),
   gpsGpxTrack: /<trk><name>/.test(html) && /<trkseg>/.test(html) && /<trkpt lat="/.test(html) && /<time>/.test(html) && !/<wpt\b/.test(html) && !/<rtept\b/.test(html),
-  gpsCopy: /function copyTextToClipboard/.test(html) && /data-action="copy-route-link"/.test(html),
-  gpsHistoryLink: /function historyItem[\s\S]*?buildRouteGoogleUrl[\s\S]*?history-route/.test(html),
+  gpsExternalViewers: /function buildRouteGpxStudioUrl/.test(html) && /ROUTE_GPXSTUDIO_MAX_POINTS = 900/.test(html) && /data-route-gpxstudio/.test(html) && /data-route-google/.test(html) && /function openExternalLink/.test(html) && !/umap/i.test(html),
+  gpsHistoryLink: /function historyItem[\s\S]*?routeLinksHtml[\s\S]*?history-route/.test(html),
   gpsCleanup: /function stopRouteTracking/.test(html) && /addEventListener\('pagehide'/.test(html) && /stopRouteTracking\(\{ silent: true \}\)/.test(html),
   gpsDemoRoute: /function demoRouteFor/.test(html) && /demoRouteFor\(/.test(html),
   gpsBackupHint: /La copia incluye[^<]*rutas GPS/.test(html),
@@ -63,7 +62,7 @@ const checks = {
   examinerRoutesNormalize: /data\.examinerRoutes/.test(html) && /sanitizeRoute\(row\.route\)/.test(html),
   examinerRoutesExport: /examinerRoutes: state\.examinerRoutes/.test(html),
   examinerRoutesUi: /function examinerRoutePanelHtml/.test(html) && /data-examiner-route-panel/.test(html) && /data-examiner-routes/.test(html),
-  examinerRoutesRecording: /data-action="start-examiner-route"/.test(html) && /data-action="stop-examiner-route"/.test(html) && /function startExaminerRoute/.test(html) && /function finishExaminerRoute/.test(html),
+  examinerRoutesRecording: /startAction: 'start-examiner-route'/.test(html) && /stopAction: 'stop-examiner-route'/.test(html) && /function startExaminerRoute/.test(html) && /function finishExaminerRoute/.test(html),
   examinerRoutesHistory: /function examinerRoutesHistoryHtml/.test(html) && /data-examiner-route-date/.test(html) && /data-action="delete-examiner-route"/.test(html),
   examinerRoutesCleanup: /function cancelExaminerRouteSession/.test(html) && /cancelExaminerRouteSession\(\)/.test(html) && /function onDeleteExaminer[\s\S]*?state\.examinerRoutes/.test(html),
   studentEmailField: /id="student-form"[\s\S]*?name="email"[\s\S]*?value="' \+ esc\(s \? s\.email : ''\)/.test(html) && /email: String\(s\.email \|\| ''\)\.trim\(\)\.slice\(0, 120\)/.test(html) && /email: String\(fd\.get\('email'\) \|\| ''\)/.test(html),
@@ -88,7 +87,7 @@ const checks = {
   updaterAutoCheck: /setTimeout\(startAutoUpdateCheck/.test(html),
   updaterOffline: !/fetch\(/.test(html) && !/XMLHttpRequest/.test(html) && /connect-src 'none'/.test(html),
   updaterVersionInjected: !/@@APP_VERSION/.test(html) && /const APP_VERSION_NAME = '\d+\.\d+'/.test(html) && /const APP_VERSION_CODE = Number\('\d+'\)/.test(html),
-  sw: fs.readFileSync(path.join(root, 'sw.js'), 'utf8').includes("evaluacion-practicas-v11") && fs.readFileSync(path.join(root, 'assets', 'www', 'sw.js'), 'utf8').includes("evaluacion-practicas-v11")
+  sw: fs.readFileSync(path.join(root, 'sw.js'), 'utf8').includes("evaluacion-practicas-v14") && fs.readFileSync(path.join(root, 'assets', 'www', 'sw.js'), 'utf8').includes("evaluacion-practicas-v14")
 };
 console.log(JSON.stringify(checks, null, 2));
 if (!ok || Object.values(checks).some((v) => !v)) process.exit(1);

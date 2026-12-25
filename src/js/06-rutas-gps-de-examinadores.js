@@ -75,12 +75,13 @@ function startExaminerRoute(examinerId) {
     toast('Este dispositivo no permite grabar la ruta GPS (ubicación no disponible)', 'error');
     return false;
   }
+  if (examinerRouteSession && examinerRouteSession.examinerId === examiner.id) return true;
   if (examinerRouteSession) cancelExaminerRouteSession({ refresh: false });
   examinerRouteSession = {
     examinerId: examiner.id,
     route: { points: [], startedAt: Date.now(), endedAt: null }
   };
-  examinerRouteLive = { state: 'recording', message: 'Grabando ruta GPS del examinador' };
+  examinerRouteLive = { state: 'starting', message: 'Buscando señal GPS del examinador…' };
   try {
     stopExaminerRoutePolling();
     if (nativeGps) {
@@ -148,14 +149,30 @@ function cancelExaminerRouteSession(opts) {
   if (options.refresh !== false) refreshExaminerRoutePanel();
 }
 
+function sortedExaminerRoutes(examinerId) {
+  return state.examinerRoutes
+    .filter((row) => row && row.examinerId === examinerId && row.route)
+    .slice()
+    .sort((a, b) => {
+      const byDate = String(b.date || '').localeCompare(String(a.date || ''));
+      if (byDate) return byDate;
+      const byCreated = String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      if (byCreated) return byCreated;
+      return (Number(b.route && b.route.startedAt) || 0) - (Number(a.route && a.route.startedAt) || 0);
+    });
+}
+
 function examinerRoutePanelBodyHtml(examinerId) {
   const active = Boolean(examinerRouteSession && examinerRouteSession.examinerId === examinerId);
   const route = active && examinerRouteSession.route ? examinerRouteSession.route : null;
-  const count = route && Array.isArray(route.points) ? route.points.length : 0;
+  const count = route && Array.isArray(route.points) ? cleanRoutePoints(route.points).length : 0;
+  const latest = active ? null : sortedExaminerRoutes(examinerId)[0] || null;
   let status = '';
   let tone = '';
   if (active) {
-    status = 'Grabando ruta GPS del examinador' + (count ? ' · ' + plural(count, 'punto', 'puntos') : '');
+    status = examinerRouteLive.state === 'starting'
+      ? examinerRouteLive.message
+      : 'Grabando ruta GPS del examinador' + (count ? ' · ' + plural(count, 'punto', 'puntos') : '');
     tone = ' recording';
   } else if (examinerRouteLive.state === 'error' && examinerRouteLive.message) {
     status = examinerRouteLive.message;
@@ -163,14 +180,17 @@ function examinerRoutePanelBodyHtml(examinerId) {
   }
   return '<div class="examiner-route-head">' +
     '<div><h3 class="mini-title">Ruta GPS del examinador</h3>' +
-    '<p class="hint">Graba el recorrido GPS de este examinador sin crear una evaluación ni una simulación. Se guarda en su historial de rutas.</p></div>' +
+    '<p class="hint">Graba el recorrido sin crear una evaluación ni una simulación. Al parar se guarda en su historial de rutas.</p></div>' +
     '<span class="route-status-badge' + tone + '" data-examiner-route-status>' + esc(status) + '</span>' +
     '</div>' +
-    '<div class="route-actions">' +
-    (active
-      ? '<button type="button" class="btn primary sm" data-action="stop-examiner-route">' + icon('check') + 'Detener y guardar ruta</button>'
-      : '<button type="button" class="btn soft sm" data-action="start-examiner-route">' + icon('route') + 'Grabar ruta GPS del examinador</button>') +
-    '</div>';
+    (route ? routeTraceHtml(route) : latest ? routeTraceHtml(latest.route) : '') +
+    routeControlsHtml({
+      recording: active,
+      startAction: 'start-examiner-route',
+      stopAction: 'stop-examiner-route',
+      linkRoute: latest ? latest.route : null
+    }) +
+    '<p class="hint route-hint">' + ROUTE_LINKS_HINT + '</p>';
 }
 
 function examinerRoutePanelHtml(examinerId) {
@@ -187,36 +207,20 @@ function refreshExaminerRoutePanel() {
 }
 
 function examinerRouteRowHtml(row) {
-  const url = buildRouteGoogleUrl(row.route);
-  const geo = buildRouteGeoUri(row.route);
-  const startLabel = fmtRouteTime(row.route.startedAt);
-  const endLabel = fmtRouteTime(row.route.endedAt);
-  const timeText = (startLabel ? 'Inicio ' + startLabel : '') + (endLabel ? (startLabel ? ' · Fin ' : 'Fin ') + endLabel : '');
+  const timeText = routeTimeText({ startedAt: row.route.startedAt, endedAt: row.route.endedAt });
   return '<div class="examiner-route-row" data-examiner-route-id="' + esc(row.id) + '">' +
     '<div class="examiner-route-row-main"><strong>' + esc(formatRouteSummary(row.route)) + '</strong>' +
     (timeText ? '<span>' + esc(timeText) + '</span>' : '') +
     '</div>' +
     '<div class="route-actions">' +
-    '<a class="btn soft sm" data-examiner-route-open href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + icon('mapPin') + 'Google Maps</a>' +
-    '<a class="btn ghost sm" data-examiner-route-geo href="' + esc(geo) + '">' + icon('route') + 'Otra app de mapas</a>' +
-    '<button type="button" class="btn ghost sm" data-action="copy-examiner-route-link" data-id="' + esc(row.id) + '">' + icon('copy') + 'Copiar enlace</button>' +
-    '<button type="button" class="btn ghost sm" data-action="download-examiner-route-gpx" data-id="' + esc(row.id) + '">' + icon('download') + 'Descargar GPX</button>' +
+    routeLinksHtml(row.route) +
     '<button type="button" class="btn ghost sm danger-text" data-action="delete-examiner-route" data-id="' + esc(row.id) + '">' + icon('trash') + 'Eliminar</button>' +
     '</div>' +
     '</div>';
 }
 
 function examinerRoutesHistoryHtml(examinerId) {
-  const rows = state.examinerRoutes
-    .filter((row) => row && row.examinerId === examinerId && row.route)
-    .slice()
-    .sort((a, b) => {
-      const byDate = String(b.date || '').localeCompare(String(a.date || ''));
-      if (byDate) return byDate;
-      const byCreated = String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
-      if (byCreated) return byCreated;
-      return (Number(b.route && b.route.startedAt) || 0) - (Number(a.route && a.route.startedAt) || 0);
-    });
+  const rows = sortedExaminerRoutes(examinerId);
   const groups = [];
   rows.forEach((row) => {
     const date = String(row.date || '');

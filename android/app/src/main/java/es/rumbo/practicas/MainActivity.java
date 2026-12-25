@@ -15,6 +15,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -35,6 +38,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 
 /**
  * Contenedor WebView de Evaluación Prácticas.
@@ -43,8 +47,11 @@ import java.nio.charset.StandardCharsets;
  *  - AndroidBackup.saveBackup(filename, json)  -> guarda copia JSON vía SAF.
  *  - AndroidBackup.pickBackup()                -> lee una copia JSON vía SAF.
  *  - AndroidBackup.saveFile(filename, mime, base64) -> guarda GPX/PNG vía SAF.
+ *  - AndroidApp.openUrl(url)                   -> abre un enlace https fuera de la app.
  *  - AndroidGps.start() / AndroidGps.stop()    -> grabación GPS en segundo plano.
  *  - AndroidUpdater.check(manual)              -> comprueba/descarga/instala APK de GitHub Releases.
+ *  - AndroidVoice.isAvailable() / startListening() / stopListening() / destroy()
+ *                                              -> reconocimiento de voz puntual en Android (desactivado en la UI).
  *
  * Contrato de vuelta hacia la web (nombres que no deben cambiarse):
  *  - window.rumboBackupResult('ok' | 'cancel')
@@ -53,6 +60,8 @@ import java.nio.charset.StandardCharsets;
  *  - window.rumboGpsUpdate({ latitude, longitude, accuracy, timestamp })
  *  - window.rumboGpsError(code, message)
  *  - window.rumboUpdateStatus(state, message, progress)
+ *  - window.rumboVoiceResult(text)
+ *  - window.rumboVoiceError(code, message)
  */
 public class MainActivity extends Activity {
     private static final int REQ_IMPORT_FILE = 1001;
@@ -60,7 +69,9 @@ public class MainActivity extends Activity {
     private static final int REQ_LOCATION_PERMISSION = 1003;
     private static final int REQ_SAVE_FILE = 1004;
     private static final int REQ_PICK_BACKUP = 1006;
+    private static final int REQ_VOICE_PERMISSION = 1007;
     private static final int MAX_BACKUP_BYTES = 8 * 1024 * 1024;
+    private static final String VOICE_LOCALE = "es-ES";
 
     private static final String[] LOCATION_PERMISSIONS = new String[]{
         Manifest.permission.ACCESS_FINE_LOCATION,
@@ -77,6 +88,68 @@ public class MainActivity extends Activity {
     private boolean pendingGpsStart;
     private boolean receiverRegistered;
     private AppUpdater updater;
+    private SpeechRecognizer speechRecognizer;
+    private boolean voiceListening;
+    private boolean pendingVoiceStart;
+
+    private final RecognitionListener voiceListener = new RecognitionListener() {
+        @Override
+        public void onReadyForSpeech(Bundle params) {
+            /* La WebView ya conoce el estado; no hace falta avisar. */
+        }
+
+        @Override
+        public void onBeginningOfSpeech() {
+            /* Sin acción. */
+        }
+
+        @Override
+        public void onRmsChanged(float rmsdB) {
+            /* Sin acción. */
+        }
+
+        @Override
+        public void onBufferReceived(byte[] buffer) {
+            /* Sin acción. */
+        }
+
+        @Override
+        public void onEndOfSpeech() {
+            /* Sin acción. */
+        }
+
+        @Override
+        public void onError(int error) {
+            boolean wasListening = voiceListening;
+            voiceListening = false;
+            if (!wasListening) return;
+            dispatchVoiceError(error, voiceErrorMessage(error));
+        }
+
+        @Override
+        public void onResults(Bundle results) {
+            voiceListening = false;
+            if (results == null) return;
+            ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            if (matches == null || matches.isEmpty()) {
+                dispatchVoiceError(SpeechRecognizer.ERROR_NO_MATCH, voiceErrorMessage(SpeechRecognizer.ERROR_NO_MATCH));
+                return;
+            }
+            String text = matches.get(0);
+            if (text == null) text = "";
+            dispatchVoiceResult(text);
+        }
+
+        @Override
+        public void onPartialResults(Bundle partialResults) {
+            /* Solo se usa el resultado final. */
+        }
+
+        @Override
+        public void onEvent(int eventType, Bundle params) {
+            /* Sin acción. */
+        }
+    };
 
     private final BroadcastReceiver gpsReceiver = new BroadcastReceiver() {
         @Override
@@ -142,7 +215,9 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new BackupBridge(), "AndroidBackup");
         web.addJavascriptInterface(new GpsBridge(), "AndroidGps");
+        web.addJavascriptInterface(new AppBridge(), "AndroidApp");
         web.addJavascriptInterface(new UpdaterBridge(), "AndroidUpdater");
+        web.addJavascriptInterface(new VoiceBridge(), "AndroidVoice");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -246,6 +321,18 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_VOICE_PERMISSION) {
+            boolean granted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+            if (pendingVoiceStart) {
+                pendingVoiceStart = false;
+                if (granted) {
+                    startVoiceListeningInternal();
+                } else {
+                    dispatchVoiceError(1, "Permiso de micrófono denegado. Actívalo para usar el control por voz.");
+                }
+            }
+            return;
+        }
         if (requestCode != REQ_LOCATION_PERMISSION) return;
         boolean granted = hasLocationPermission();
         if (pendingGeoCallback != null) {
@@ -313,6 +400,129 @@ public class MainActivity extends Activity {
         int safeProgress = Math.max(0, Math.min(100, progress));
         evaluateJavascript("window.rumboUpdateStatus && window.rumboUpdateStatus("
             + JSONObject.quote(safeState) + "," + JSONObject.quote(safeMessage) + "," + safeProgress + ")");
+    }
+
+    private void dispatchVoiceResult(String text) {
+        String safeText = text == null ? "" : text;
+        evaluateJavascript("window.rumboVoiceResult && window.rumboVoiceResult(" + JSONObject.quote(safeText) + ")");
+    }
+
+    private void dispatchVoiceError(int code, String message) {
+        String safeMessage = message == null ? "No se pudo usar el reconocimiento de voz." : message;
+        evaluateJavascript("window.rumboVoiceError && window.rumboVoiceError(" + code + "," + JSONObject.quote(safeMessage) + ")");
+    }
+
+    private static String voiceErrorMessage(int error) {
+        switch (error) {
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
+                return "Permiso de micrófono denegado. Actívalo para usar el control por voz.";
+            case SpeechRecognizer.ERROR_NO_MATCH:
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
+                return "No te he entendido. Inténtalo de nuevo.";
+            case SpeechRecognizer.ERROR_NETWORK:
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+            case SpeechRecognizer.ERROR_SERVER:
+            case SpeechRecognizer.ERROR_SERVER_DISCONNECTED:
+                return "El reconocimiento de voz sin conexión no está disponible. Instala el paquete de idioma español en el dispositivo.";
+            case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED:
+            case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE:
+                return "El dispositivo no tiene el paquete de idioma español sin conexión.";
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
+                return "El reconocimiento de voz está ocupado. Espera un momento.";
+            default:
+                return "No se pudo usar el reconocimiento de voz.";
+        }
+    }
+
+    private boolean isVoiceAvailable() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+                return true;
+            }
+            return SpeechRecognizer.isRecognitionAvailable(this);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private SpeechRecognizer ensureVoiceRecognizer() {
+        if (speechRecognizer != null) return speechRecognizer;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+                speechRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+            } else {
+                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            }
+            speechRecognizer.setRecognitionListener(voiceListener);
+        } catch (Exception e) {
+            speechRecognizer = null;
+        }
+        return speechRecognizer;
+    }
+
+    private void startVoiceListeningInternal() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingVoiceStart = true;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_VOICE_PERMISSION);
+            return;
+        }
+        SpeechRecognizer recognizer = ensureVoiceRecognizer();
+        if (recognizer == null) {
+            dispatchVoiceError(2, "El reconocimiento de voz no está disponible en este dispositivo.");
+            return;
+        }
+        if (voiceListening) {
+            try {
+                recognizer.cancel();
+            } catch (Exception e) {
+                /* Se reinicia igualmente. */
+            }
+            voiceListening = false;
+        }
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, VOICE_LOCALE);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, VOICE_LOCALE);
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        try {
+            voiceListening = true;
+            recognizer.startListening(intent);
+        } catch (Exception e) {
+            voiceListening = false;
+            dispatchVoiceError(3, "No se pudo iniciar el reconocimiento de voz.");
+        }
+    }
+
+    private void stopVoiceListeningInternal() {
+        if (speechRecognizer == null) return;
+        if (!voiceListening) return;
+        try {
+            speechRecognizer.stopListening();
+        } catch (Exception e) {
+            voiceListening = false;
+        }
+    }
+
+    private void destroyVoiceRecognizer() {
+        pendingVoiceStart = false;
+        voiceListening = false;
+        if (speechRecognizer != null) {
+            try {
+                speechRecognizer.cancel();
+            } catch (Exception e) {
+                /* Nada que cancelar. */
+            }
+            try {
+                speechRecognizer.destroy();
+            } catch (Exception e) {
+                /* Nada que liberar. */
+            }
+            speechRecognizer = null;
+        }
     }
 
     private void evaluateJavascript(final String script) {
@@ -538,6 +748,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         if (updater != null) updater.onHostPause();
+        if (voiceListening && speechRecognizer != null) {
+            try {
+                speechRecognizer.cancel();
+            } catch (Exception e) {
+                /* Sin acción. */
+            }
+            voiceListening = false;
+        }
         super.onPause();
     }
 
@@ -558,6 +776,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        destroyVoiceRecognizer();
         if (updater != null) {
             updater.destroy();
             updater = null;
@@ -668,7 +887,23 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void stop() {
+            pendingGpsStart = false;
             stopGpsService();
+        }
+    }
+
+    /** Abre enlaces web (gpx.studio, Google Maps) en la app externa del sistema. */
+    private class AppBridge {
+        @JavascriptInterface
+        public boolean openUrl(final String url) {
+            if (url == null || !url.startsWith("https://")) return false;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    handleUrl(url);
+                }
+            });
+            return true;
         }
     }
 
@@ -689,6 +924,43 @@ public class MainActivity extends Activity {
         public void check(final boolean manual) {
             AppUpdater current = updater;
             if (current != null) current.check(manual);
+        }
+    }
+
+    private class VoiceBridge {
+        @JavascriptInterface
+        public boolean isAvailable() {
+            return isVoiceAvailable();
+        }
+
+        @JavascriptInterface
+        public void startListening() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    startVoiceListeningInternal();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopListening() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    stopVoiceListeningInternal();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void destroy() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    destroyVoiceRecognizer();
+                }
+            });
         }
     }
 }

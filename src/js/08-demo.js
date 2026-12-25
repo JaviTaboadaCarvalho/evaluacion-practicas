@@ -12,20 +12,31 @@ function demoRouteFor(seedKey, startMs) {
   const startLng = -15.446 + ((h >>> 11) % 1500) / 100000;
   const numericStart = Number(startMs);
   const baseTime = Number.isFinite(numericStart) && numericStart > 0 ? numericStart : Date.now() - 1800000;
-  const total = 5 + (h % 4);
+  /* Recorrido urbano ficticio: tramos rectos, giros a ambos lados y una rotonda. */
   const points = [];
-  for (let i = 0; i < total; i += 1) {
-    const angle = i * 0.7 + (h % 7) * 0.2;
-    const lat = startLat + i * 0.00042 + Math.cos(angle) * 0.00018;
-    const lng = startLng + i * 0.00031 + Math.sin(angle) * 0.00018;
-    points.push({
-      lat: roundTo(lat, 6),
-      lng: roundTo(lng, 6),
-      acc: roundTo(6 + (i % 4) * 1.3, 1),
-      t: baseTime + i * 4000
-    });
+  let north = 0;
+  let east = 0;
+  let heading = (h % 8) * Math.PI / 4;
+  const drive = (steps, turn) => {
+    for (let i = 0; i < steps; i += 1) {
+      heading += turn;
+      north += Math.cos(heading) * 22;
+      east += Math.sin(heading) * 22;
+      points.push({
+        lat: roundTo(startLat + north / 111320, 6),
+        lng: roundTo(startLng + east / (111320 * Math.cos(startLat * Math.PI / 180)), 6),
+        acc: roundTo(6 + (points.length % 4) * 1.3, 1),
+        t: baseTime + points.length * 4000
+      });
+    }
+  };
+  const side = h % 2 ? 1 : -1;
+  for (let block = 0; block < 8; block += 1) {
+    drive(10 + ((h >>> block) % 6), (block % 3 - 1) * 0.02);
+    if (block === 4) drive(9, side * Math.PI / 5);
+    else drive(3, (block % 4 < 2 ? side : -side) * Math.PI / 6);
   }
-  return { points, startedAt: baseTime, endedAt: baseTime + (total - 1) * 4000 };
+  return { points, startedAt: baseTime, endedAt: baseTime + (points.length - 1) * 4000 };
 }
 
 function demoState() {

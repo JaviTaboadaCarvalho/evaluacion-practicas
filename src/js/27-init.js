@@ -8,6 +8,9 @@ window.addEventListener('pagehide', () => {
   stopRouteTracking({ silent: true });
   cancelExaminerRouteSession({ refresh: false });
 });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') resumeRouteTracking();
+});
 document.addEventListener('click', onClick);
 document.addEventListener('input', onInput);
 document.addEventListener('change', onChange);

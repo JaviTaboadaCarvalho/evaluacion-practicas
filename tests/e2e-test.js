@@ -974,25 +974,13 @@ async function main() {
 
     info = await evaluate(`(() => {
       const form = document.querySelector('#eval-form');
-      const toggle = form && form.querySelector('[data-route-toggle]');
-      const label = toggle && toggle.closest('label');
-      return {
-        exists: Boolean(toggle),
-        type: toggle ? toggle.type : '',
-        checked: toggle ? toggle.checked : null,
-        inForm: Boolean(toggle && form.contains(toggle)),
-        label: label ? label.textContent.replace(/\\s+/g, ' ').trim() : '',
-        panel: Boolean(form && form.querySelector('[data-route-panel]')),
-        status: Boolean(form && form.querySelector('[data-route-status]')),
-        hint: (form && (form.querySelector('.route-panel .hint') || {}).textContent || '')
-      };
+      const btns = Array.from(form.querySelectorAll('[data-route-panel] .route-actions > *'));
+      return { labels: btns.map((el) => el.textContent.trim()), disabled: btns.map((el) => Boolean(el.disabled)), toggle: Boolean(form.querySelector('[data-route-toggle]')), status: Boolean(form.querySelector('[data-route-status]')) };
     })()`);
-    check('Evaluar: GPS route checkbox exists inside #eval-form with Spanish label', info.exists && info.type === 'checkbox' && info.inForm && info.checked === false && /Grabar ruta GPS de la pr\u00e1ctica/.test(info.label) && info.panel && info.status, info);
+    check('GPS: eval form shows exactly four route buttons even without points', JSON.stringify(info.labels) === JSON.stringify(['Iniciar grabación', 'Parar grabación', 'Abrir en gpx.studio', 'Abrir en Google Maps (aprox.)']) && JSON.stringify(info.disabled) === JSON.stringify([false, true, true, true]) && !info.toggle && info.status, info);
 
     info = await evaluate(`(() => {
-      const t = document.querySelector('[data-route-toggle]');
-      t.checked = true;
-      t.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('[data-action="start-route"]').click();
       const status = (document.querySelector('[data-route-status]') || {}).textContent || '';
       return {
         watchers: Object.keys(__gps.watchers).length,
@@ -1005,7 +993,7 @@ async function main() {
         watch: Boolean(routeWatch)
       };
     })()`);
-    check('GPS: checking starts watchPosition with high accuracy and recording status', info.watchers === 1 && info.highAcc && info.timeout > 0 && info.enabled && info.points === 0 && info.dirty && /Grabando ruta/.test(info.status) && info.watch, info);
+    check('GPS: start button begins watchPosition with high accuracy and waits for signal', info.watchers === 1 && info.highAcc && info.timeout > 0 && info.enabled && info.points === 0 && info.dirty && /Buscando se/.test(info.status) && info.watch, info);
 
     info = await evaluate(`(() => {
       const key = Object.keys(__gps.watchers)[0];
@@ -1013,8 +1001,7 @@ async function main() {
       const r = draft.route;
       const url = buildRouteGoogleUrl(r);
       const u = new URL(url);
-      const link = document.querySelector('[data-route-panel] a[data-route-open]');
-      const geo = document.querySelector('[data-route-panel] a[data-route-geo]');
+      const link = document.querySelector('[data-route-panel] a[data-route-google]');
       return {
         points: r.points.length,
         p: r.points[0],
@@ -1028,16 +1015,27 @@ async function main() {
         hrefMatch: Boolean(link && link.getAttribute('href') === url),
         target: link ? link.getAttribute('target') : '',
         rel: link ? (link.getAttribute('rel') || '') : '',
-        geoHref: geo ? geo.getAttribute('href') : '',
-        copyBtn: Boolean(document.querySelector('[data-route-panel] [data-action="copy-route-link"]')),
-        gpxBtn: Boolean(document.querySelector('[data-route-panel] [data-action="download-route-gpx"]')),
-        gpx: buildRouteGpx(r),
-        geo: buildRouteGeoUri(r)
+        hint: ((document.querySelector('[data-route-panel] .route-hint') || {}).textContent || ''),
+        buttons: document.querySelectorAll('[data-route-panel] .route-actions > *').length,
+        gpxStudio: Boolean(document.querySelector('[data-route-panel] a[data-route-gpxstudio]')),
+        gpx: buildRouteGpx(r)
       };
     })()`);
     check('GPS: first fix is stored sanitized and Google Maps link points origin to destination', info.points === 1 && info.p && info.p.lat === 28.1234 && info.p.lng === -15.436 && info.p.acc === 8.4 && info.p.t === 1700000000000 && info.dirty, { points: info.points, p: info.p, dirty: info.dirty });
-    check('GPS: route panel shows 1 punto with Google, copy, geo and GPX actions', /1 punto/.test(info.panelText) && info.hasRutaLink && info.origin === '28.123400,-15.436000' && info.destination === '28.123400,-15.436000' && info.waypoints === null && info.hrefMatch && info.target === '_blank' && /noopener/.test(info.rel) && /^geo:28\.123400,-15\.436000/.test(info.geoHref) && info.copyBtn && info.gpxBtn, { panelText: info.panelText.slice(0, 160), origin: info.origin, destination: info.destination, target: info.target, rel: info.rel, geoHref: info.geoHref, copyBtn: info.copyBtn, gpxBtn: info.gpxBtn });
+    check('GPS: route panel shows 1 punto, both map links and the approximation notice', /1 punto/.test(info.panelText) && info.hasRutaLink && info.origin === '28.123400,-15.436000' && info.waypoints === null && info.hrefMatch && info.target === '_blank' && /noopener/.test(info.rel) && info.buttons === 4 && info.gpxStudio && /aproxima/.test(info.hint), info);
     check('GPS: GPX builder emits valid trkpt for the recorded point', /<gpx /.test(info.gpx) && (info.gpx.match(/<trkpt /g) || []).length === 1 && /lat="28\.123400"/.test(info.gpx) && /lon="-15\.436000"/.test(info.gpx), info.gpx.slice(0, 200));
+    info = await evaluate(`(() => {
+      const opened = [];
+      window.AndroidApp = { openUrl: (u) => { opened.push(u); return true; } };
+      const hrefs = ['data-route-gpxstudio', 'data-route-google'].map((attr) => {
+        const a = document.querySelector('[data-route-panel] a[' + attr + ']');
+        a.click();
+        return a.getAttribute('href');
+      });
+      delete window.AndroidApp;
+      return { opened, hrefs, hash: location.hash, recording: routeWatch !== null };
+    })()`);
+    check('GPS: on Android both map links open through AndroidApp.openUrl without stopping the recording', info.opened.length === 2 && JSON.stringify(info.opened) === JSON.stringify(info.hrefs) && info.recording && info.hash.indexOf('#/evaluar/') === 0, info);
 
     info = await evaluate(`(() => {
       const key = Object.keys(__gps.watchers)[0];
@@ -1047,7 +1045,7 @@ async function main() {
       const url = buildRouteGoogleUrl(r);
       const u = new URL(url);
       const gpx = buildRouteGpx(r);
-      const link = document.querySelector('[data-route-panel] a[data-route-open]');
+      const link = document.querySelector('[data-route-panel] a[data-route-google]');
       return {
         points: r.points.length,
         times: r.points.map((p) => p.t),
@@ -1065,22 +1063,8 @@ async function main() {
     check('GPS: subsequent fixes accumulate and Google URL includes origin, waypoints and destination', info.points === 3 && info.origin === '28.123400,-15.436000' && info.destination === '28.124600,-15.435000' && info.waypoints === '28.124000,-15.435500' && info.hrefMatch && info.gpxCount === 3, { points: info.points, origin: info.origin, destination: info.destination, waypoints: info.waypoints, hrefMatch: info.hrefMatch, gpxCount: info.gpxCount });
     check('GPS: live panel shows 3 puntos and positive distance', /3 puntos/.test(info.panelText) && info.distance > 120 && info.distance < 220 && info.summary.indexOf('3 puntos') === 0 && /\d/.test(info.summary) && /Grabando ruta/.test(info.status), { panelText: info.panelText.slice(0, 200), summary: info.summary, distance: info.distance, status: info.status });
 
-    info = await evaluate(`(async () => {
-      window.__copied = '';
-      window.__clipErr = '';
-      try {
-        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } } });
-      } catch (err) { window.__clipErr = String(err); }
-      document.querySelector('[data-action="copy-route-link"]').click();
-      await new Promise((r) => setTimeout(r, 120));
-      return { copied: window.__copied, expected: buildRouteGoogleUrl(draft.route), clipErr: window.__clipErr, toast: (document.querySelector('#toast-root .toast') || {}).textContent || '' };
-    })()`);
-    check('GPS: Copiar enlace copies the Google Maps route URL to clipboard', info.copied && info.copied === info.expected && info.expected.indexOf('https://www.google.com/maps/dir/?api=1') === 0 && /Enlace copiado/.test(info.toast), { copied: info.copied, expected: info.expected, clipErr: info.clipErr, toast: info.toast });
-
     info = await evaluate(`(() => {
-      const t = document.querySelector('[data-route-toggle]');
-      t.checked = false;
-      t.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('[data-action="stop-route"]').click();
       return {
         watchers: Object.keys(__gps.watchers).length,
         cleared: __gps.cleared.length,
@@ -1089,16 +1073,13 @@ async function main() {
         enabled: draft.route ? Boolean(draft.route.enabled) : null,
         points: draft.route ? draft.route.points.length : 0,
         status: (document.querySelector('[data-route-status]') || {}).textContent || '',
-        stillHasLink: Boolean(document.querySelector('[data-route-panel] [data-route-open]')),
-        checked: t.checked
+        stillHasLink: Boolean(document.querySelector('[data-route-panel] a[data-route-google]'))
       };
     })()`);
-    check('GPS: unchecking stops watch but keeps recorded points paused with link available', info.watchers === 0 && info.cleared >= 1 && info.watch === false && info.hasRoute && info.enabled === false && info.points === 3 && /Ruta en pausa/.test(info.status) && info.stillHasLink && info.checked === false, info);
+    check('GPS: stop button stops watch but keeps recorded points paused with link available', info.watchers === 0 && info.cleared >= 1 && info.watch === false && info.hasRoute && info.enabled === false && info.points === 3 && /Grabación parada/.test(info.status) && info.stillHasLink, info);
 
     info = await evaluate(`(() => {
-      const t = document.querySelector('[data-route-toggle]');
-      t.checked = true;
-      t.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('[data-action="start-route"]').click();
       const key = Object.keys(__gps.watchers)[0];
       __gps.watchers[key].ok({ coords: { latitude: 28.1252, longitude: -15.4342, accuracy: 5 }, timestamp: 1700000016000 });
       return {
@@ -1109,27 +1090,12 @@ async function main() {
         last: draft.route && draft.route.points[draft.route.points.length - 1]
       };
     })()`);
-    check('GPS: re-checking resumes recording and appends to existing route', info.watchers === 1 && info.points === 4 && info.enabled && /Grabando ruta/.test(info.status) && info.last && info.last.lat === 28.1252, { watchers: info.watchers, points: info.points, enabled: info.enabled, last: info.last });
+    check('GPS: start again resumes recording and appends to existing route', info.watchers === 1 && info.points === 4 && info.enabled && /Grabando ruta/.test(info.status) && info.last && info.last.lat === 28.1252, { watchers: info.watchers, points: info.points, enabled: info.enabled, last: info.last });
 
-    const clearedBeforeClear = await evaluate('__gps.cleared.length');
-    info = await evaluate(`(() => {
-      document.querySelector('[data-action="clear-route"]').click();
-      const t = document.querySelector('[data-route-toggle]');
-      return {
-        watchers: Object.keys(__gps.watchers).length,
-        cleared: __gps.cleared.length,
-        hasRoute: Boolean(draft.route),
-        checked: t ? t.checked : null,
-        panelEmpty: !document.querySelector('[data-route-panel] [data-route-open]'),
-        status: (document.querySelector('[data-route-status]') || {}).textContent || ''
-      };
-    })()`);
-    check('GPS: Quitar ruta stops tracking and clears the recorded route', info.watchers === 0 && info.cleared > clearedBeforeClear && info.hasRoute === false && info.checked === false && info.panelEmpty && info.status.trim() === '', info);
+    await evaluate('draft.route = null; refreshRoutePanel();');
 
     info = await evaluate(`(() => {
-      const t = document.querySelector('[data-route-toggle]');
-      t.checked = true;
-      t.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('[data-action="start-route"]').click();
       const key = Object.keys(__gps.watchers)[0];
       const before = __gps.cleared.length;
       __gps.watchers[key].err({ code: 1, message: 'User denied Geolocation' });
@@ -1138,20 +1104,16 @@ async function main() {
         cleared: __gps.cleared.length - before,
         watch: Boolean(routeWatch),
         hasRoute: Boolean(draft.route),
-        checked: document.querySelector('[data-route-toggle]').checked,
         status: (document.querySelector('[data-route-status]') || {}).textContent || '',
         toast: (document.querySelector('#toast-root .toast') || {}).textContent || ''
       };
     })()`);
-    check('GPS: permission denied stops tracking, shows Spanish error and resets checkbox', info.watchers === 0 && info.cleared >= 1 && info.watch === false && info.hasRoute === false && info.checked === false && /Permiso de ubicaci\u00f3n denegado/.test(info.status) && /Permiso de ubicaci\u00f3n denegado/.test(info.toast), info);
+    check('GPS: permission denied stops tracking, shows Spanish error and returns to stopped', info.watchers === 0 && info.cleared >= 1 && info.watch === false && info.hasRoute === false && /Permiso de ubicaci\u00f3n denegado/.test(info.status) && /Permiso de ubicaci\u00f3n denegado/.test(info.toast), info);
 
     info = await evaluate(`(() => {
       Object.defineProperty(navigator, 'geolocation', { configurable: true, value: undefined });
-      const t = document.querySelector('[data-route-toggle]');
-      t.checked = true;
-      t.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('[data-action="start-route"]').click();
       const res = {
-        checked: t.checked,
         hasRoute: Boolean(draft.route),
         watch: Boolean(routeWatch),
         status: (document.querySelector('[data-route-status]') || {}).textContent || '',
@@ -1160,18 +1122,16 @@ async function main() {
       Object.defineProperty(navigator, 'geolocation', { configurable: true, value: window.__gpsMock });
       return res;
     })()`);
-    check('GPS: unsupported device shows Spanish message without crashing or starting a watch', info.checked === false && info.hasRoute === false && info.watch === false && /no permite|no disponible/i.test(info.status || info.toast), info);
+    check('GPS: unsupported device shows Spanish message without crashing or starting a watch', info.hasRoute === false && info.watch === false && /no permite|no disponible/i.test(info.status || info.toast), info);
 
     await evaluate(`(() => {
       draft = null; draftDirty = false; routeLive = { state: 'idle', message: '' };
       navigate('#/evaluar/demo-lucia');
       window.__beforeIds = state.evaluations.map((e) => e.id).concat();
     })()`);
-    await waitFor('Boolean(document.querySelector("#eval-form [data-route-toggle]"))', 3000, 'fresh eval form for GPS save');
+    await waitFor('Boolean(document.querySelector("#eval-form [data-action=start-route]"))', 3000, 'fresh eval form for GPS save');
     await evaluate(`(() => {
-      const t = document.querySelector('[data-route-toggle]');
-      t.checked = true;
-      t.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('[data-action="start-route"]').click();
       const key = Object.keys(__gps.watchers)[0];
       const w = __gps.watchers[key];
       w.ok({ coords: { latitude: 28.13, longitude: -15.44, accuracy: 9 }, timestamp: 1700000100000 });
@@ -1189,7 +1149,7 @@ async function main() {
       const route = saved.route || null;
       const url = route ? buildRouteGoogleUrl(route) : '';
       const item = Array.from(document.querySelectorAll('.history-item')).find((el) => el.querySelector('.history-route'));
-      const link = item ? item.querySelector('.history-route-link') : null;
+      const link = item ? item.querySelector('.history-route a[data-route-google]') : null;
       const u = url ? new URL(url) : null;
       return {
         found: Boolean(saved),
@@ -1218,13 +1178,12 @@ async function main() {
     info = await evaluate(`(() => ({
       points: draft.route ? draft.route.points.length : 0,
       enabled: draft.route ? Boolean(draft.route.enabled) : null,
-      checked: document.querySelector('[data-route-toggle]').checked,
       watchers: Object.keys(__gps.watchers).length,
       watch: Boolean(routeWatch),
       panelText: (document.querySelector('[data-route-panel]') || {}).textContent || '',
-      linkHref: ((document.querySelector('[data-route-panel] [data-route-open]') || {}).getAttribute ? document.querySelector('[data-route-panel] [data-route-open]').getAttribute('href') : '')
+      linkHref: ((document.querySelector('[data-route-panel] a[data-route-google]') || {}).getAttribute ? document.querySelector('[data-route-panel] a[data-route-google]').getAttribute('href') : '')
     }))()`);
-    check('GPS: editing saved evaluation loads route paused without restarting GPS', info.points === 3 && info.enabled === false && info.checked === false && info.watchers === 0 && info.watch === false && /3 puntos/.test(info.panelText) && info.linkHref.indexOf('https://www.google.com/maps/dir/?api=1') === 0, info);
+    check('GPS: editing saved evaluation loads route paused without restarting GPS', info.points === 3 && info.enabled === false && info.watchers === 0 && info.watch === false && /3 puntos/.test(info.panelText) && info.linkHref.indexOf('https://www.google.com/maps/dir/?api=1') === 0, info);
 
     info = await evaluate(`(() => {
       const base = { id: 's1', name: 'Test', phone: '', permit: 'B', startDate: '', notes: '', archived: false, createdAt: '2026-01-01T00:00:00.000Z' };
@@ -1257,11 +1216,9 @@ async function main() {
     check('GPS: demo data includes normalized sample routes with Google Maps links', info.withRoute >= 1 && info.withRoute <= info.total && info.urlOk && info.normalized, info);
 
     await evaluate('draft = null; draftDirty = false; routeLive = { state: "idle", message: "" }; navigate("#/evaluar/demo-lucia");');
-    await waitFor('Boolean(document.querySelector("#eval-form [data-route-toggle]"))', 3000, 'fresh form for cleanup tests');
+    await waitFor('Boolean(document.querySelector("#eval-form [data-action=start-route]"))', 3000, 'fresh form for cleanup tests');
     info = await evaluate(`(() => {
-      const t = document.querySelector('[data-route-toggle]');
-      t.checked = true;
-      t.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('[data-action="start-route"]').click();
       const key = Object.keys(__gps.watchers)[0];
       __gps.watchers[key].ok({ coords: { latitude: 28.14, longitude: -15.45, accuracy: 10 }, timestamp: 1700000200000 });
       const before = __gps.cleared.length;
@@ -1277,8 +1234,7 @@ async function main() {
     check('GPS: pagehide stops active tracking while keeping captured points', info.clearedDelta >= 1 && info.watchers === 0 && info.watch === false && info.points === 1 && info.enabled === false, info);
 
     info = await evaluate(`(() => {
-      const t = document.querySelector('[data-route-toggle]');
-      if (t) { t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); }
+      document.querySelector('[data-action="start-route"]').click();
       const key = Object.keys(__gps.watchers)[0];
       if (key) __gps.watchers[key].ok({ coords: { latitude: 28.141, longitude: -15.451, accuracy: 10 }, timestamp: 1700000204000 });
       const before = __gps.cleared.length;
@@ -1297,11 +1253,9 @@ async function main() {
 
     await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 667, deviceScaleFactor: 2, mobile: true });
     await evaluate('draft = null; draftDirty = false; navigate("#/evaluar/demo-lucia");');
-    await waitFor('Boolean(document.querySelector("#eval-form [data-route-toggle]"))', 3000, 'mobile eval form for GPS');
+    await waitFor('Boolean(document.querySelector("#eval-form [data-action=start-route]"))', 3000, 'mobile eval form for GPS');
     await evaluate(`(() => {
-      const t = document.querySelector('[data-route-toggle]');
-      t.checked = true;
-      t.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('[data-action="start-route"]').click();
       const key = Object.keys(__gps.watchers)[0];
       __gps.watchers[key].ok({ coords: { latitude: 28.15, longitude: -15.46, accuracy: 8 }, timestamp: 1700000300000 });
       __gps.watchers[key].ok({ coords: { latitude: 28.1508, longitude: -15.4592, accuracy: 8 }, timestamp: 1700000305000 });
@@ -1309,13 +1263,13 @@ async function main() {
     })()`);
     info = await evaluate(`(() => {
       const doc = document.documentElement;
-      const toggle = document.querySelector('[data-route-toggle]');
+      const toggle = document.querySelector('[data-action="start-route"]');
       const panel = document.querySelector('[data-route-panel]');
       const rects = panel ? Array.from(panel.querySelectorAll('a, button')).map((el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), w: Math.round(r.width), text: el.textContent.trim() }; }) : [];
       const tr = toggle ? toggle.getBoundingClientRect() : null;
-      return { innerW: window.innerWidth, scrollW: doc.scrollWidth, toggleVisible: Boolean(tr && tr.width > 0 && tr.height > 0 && tr.right <= window.innerWidth + 1), rects, actions: rects.length, panelVisible: Boolean(panel && panel.querySelector('[data-route-open]')) };
+      return { innerW: window.innerWidth, scrollW: doc.scrollWidth, toggleVisible: Boolean(tr && tr.width > 0 && tr.height > 0 && tr.right <= window.innerWidth + 1), rects, actions: rects.length, panelVisible: Boolean(panel && panel.querySelector('a[data-route-google]')) };
     })()`);
-    check('GPS: mobile 375px eval form with route panel has no horizontal overflow', info.scrollW <= info.innerW + 1 && info.toggleVisible && info.panelVisible && info.actions >= 5 && info.rects.every((r) => r.left >= 0 && r.right <= info.innerW + 1), { innerW: info.innerW, scrollW: info.scrollW, toggleVisible: info.toggleVisible, actions: info.actions, rects: info.rects });
+    check('GPS: mobile 375px eval form with route panel has no horizontal overflow', info.scrollW <= info.innerW + 1 && info.toggleVisible && info.panelVisible && info.actions === 4 && info.rects.every((r) => r.left >= 0 && r.right <= info.innerW + 1), { innerW: info.innerW, scrollW: info.scrollW, toggleVisible: info.toggleVisible, actions: info.actions, rects: info.rects });
     await send('Emulation.clearDeviceMetricsOverride');
     await evaluate(`(() => {
       discardUnsavedDrafts();
@@ -1328,22 +1282,24 @@ async function main() {
     // 27) GPS continuous sampling (5 s or 10 m), stationary duplicate filter and GPX Track export
     info = await evaluate(`(() => {
       if (typeof shouldAppendRoutePoint !== 'function' || typeof pickRouteWaypoints !== 'function') return { missing: true };
-      const mk = (lat, lng, t) => ({ lat, lng, acc: 5, t });
+      const mk = (lat, lng, t, acc) => ({ lat, lng, acc: acc === undefined ? 5 : acc, t });
       const first = mk(28.1, -15.4, 1000);
       const jitter = mk(28.10005, -15.40005, 5000);
       const moved = mk(28.1005, -15.4002, 9000);
       const rapid = mk(28.1012, -15.4008, 9400);
-      const stationary = mk(28.1012, -15.4008, 15000);
-      const slowEarly = mk(28.10125, -15.40085, 11200);
-      const slowLater = mk(28.10125, -15.40085, 14400);
+      const stationary = mk(28.1005, -15.4002, 15000);
+      const slowEarly = mk(28.10055, -15.40025, 11200);
+      const slowLater = mk(28.10055, -15.40025, 14400);
+      const lowAcc = mk(28.1015, -15.4015, 20000, 120);
       const samples = [
         shouldAppendRoutePoint([], first),
         shouldAppendRoutePoint([first], jitter),
         shouldAppendRoutePoint([first], moved),
         shouldAppendRoutePoint([first, moved], rapid),
-        shouldAppendRoutePoint([first, moved, rapid], stationary),
-        shouldAppendRoutePoint([first, moved, rapid], slowEarly),
-        shouldAppendRoutePoint([first, moved, rapid], slowLater)
+        shouldAppendRoutePoint([first, moved], stationary),
+        shouldAppendRoutePoint([first, moved], slowEarly),
+        shouldAppendRoutePoint([first, moved], slowLater),
+        shouldAppendRoutePoint([first, moved], lowAcc)
       ];
       const manyPoints = [{ lat: 28.1, lng: -15.4, acc: 5, t: 1000 }];
       for (let i = 1; i < 80; i += 1) {
@@ -1385,8 +1341,8 @@ async function main() {
         trackGpx
       };
     })()`);
-    check('GPS sampling accepts first point and 10 m movement, rejects stationary duplicates and accepts 5 s slow movement', !info.missing && JSON.stringify(info.samples) === JSON.stringify([true, false, true, true, false, false, true]), info.samples);
-    check('GPS Google URL caps unique waypoints while GPX keeps full unlimited track points', !info.missing && info.hasPointCap === false && info.maxWaypoints > 0 && info.maxWaypoints <= 23 && info.waypointCount > 0 && info.waypointCount <= info.maxWaypoints && info.dupCount === 0 && info.waypointOk && info.urlLen < 2500 && info.origin === '28.100000,-15.400000' && info.gpxCount === 80, info);
+    check('GPS sampling accepts first point and 10 m movement, rejects stationary duplicates, sub-10 m jitter, jumps and low accuracy', !info.missing && JSON.stringify(info.samples) === JSON.stringify([true, false, true, false, false, false, false, false]), info.samples);
+    check('GPS Google URL caps unique waypoints at Google Maps limit while GPX keeps full unlimited track points', !info.missing && info.hasPointCap === false && info.maxWaypoints > 0 && info.maxWaypoints <= 8 && info.waypointCount > 0 && info.waypointCount <= info.maxWaypoints && info.dupCount === 0 && info.waypointOk && info.urlLen < 1200 && info.origin === '28.100000,-15.400000' && info.gpxCount === 80, info);
     check('GPS GPX export is a single Track with timed trkpt and no wpt/rtept', !info.missing && info.trackOk, info.trackGpx);
 
     // 28) Examiner routes: independent GPS recording, collapsible date-grouped history and actions
@@ -1425,7 +1381,7 @@ async function main() {
         dateGroups: details ? details.querySelectorAll('[data-examiner-route-date]').length : 0
       };
     })()`);
-    check('Examiner detail panel has an independent GPS recording button and collapsed route history', info.hasBtn && /Grabar ruta GPS del examinador/.test(info.btnText) && info.panel && info.inDetail && info.draftNull && info.routes >= 2 && info.demoRoutes >= 1 && info.historyCollapsed && info.dateGroups >= 1, info);
+    check('Examiner detail panel has an independent GPS recording button and collapsed route history', info.hasBtn && /Iniciar grabación/.test(info.btnText) && info.panel && info.inDetail && info.draftNull && info.routes >= 2 && info.demoRoutes >= 1 && info.historyCollapsed && info.dateGroups >= 1, info);
 
     info = await evaluate(`(() => {
       const btn = document.querySelector('[data-action="start-examiner-route"]');
@@ -1447,10 +1403,10 @@ async function main() {
         simsDelta: state.simulations.length - before.sims,
         routesDelta: state.examinerRoutes.length - before.routes,
         stopBtn: Boolean(document.querySelector('[data-action="stop-examiner-route"]')),
-        startBtn: Boolean(document.querySelector('[data-action="start-examiner-route"]'))
+        startBtn: Boolean(document.querySelector('[data-action="start-examiner-route"]:not([disabled])'))
       };
     })()`);
-    check('Examiner GPS recording starts independent of evaluation draft, evaluations and simulations', !info.missing && info.watchers === 1 && info.highAcc && info.timeout > 0 && /Grabando ruta GPS del examinador/.test(info.status) && info.active && info.sessionExaminer === info.selected && info.draftUnchanged && info.evalsDelta === 0 && info.simsDelta === 0 && info.routesDelta === 0 && info.stopBtn && !info.startBtn, info);
+    check('Examiner GPS recording starts independent of evaluation draft, evaluations and simulations', !info.missing && info.watchers === 1 && info.highAcc && info.timeout > 0 && /Buscando se/.test(info.status) && info.active && info.sessionExaminer === info.selected && info.draftUnchanged && info.evalsDelta === 0 && info.simsDelta === 0 && info.routesDelta === 0 && info.stopBtn && !info.startBtn, info);
 
     info = await evaluate(`(() => {
       const key = Object.keys(__gps.watchers)[0];
@@ -1477,8 +1433,7 @@ async function main() {
       const details = document.querySelector('[data-examiner-routes]');
       const groups = details ? Array.from(details.querySelectorAll('[data-examiner-route-date]')).map((el) => ({ date: el.dataset.examinerRouteDate, rows: el.querySelectorAll('.examiner-route-row').length, text: el.textContent.replace(/\\s+/g, ' ').trim() })) : [];
       const row = newest ? document.querySelector('[data-examiner-route-id="' + newest.id + '"]') : null;
-      const google = row ? row.querySelector('[data-examiner-route-open]') : null;
-      const geo = row ? row.querySelector('[data-examiner-route-geo]') : null;
+      const google = row ? row.querySelector('a[data-route-google]') : null;
       const url = newest ? buildRouteGoogleUrl(newest.route) : '';
       return {
         missing: false,
@@ -1500,47 +1455,17 @@ async function main() {
         url,
         target: google ? google.getAttribute('target') : '',
         rel: google ? (google.getAttribute('rel') || '') : '',
-        geo: geo ? geo.getAttribute('href') : '',
         hrefMatch: Boolean(google && google.getAttribute('href') === url),
-        copy: Boolean(row && row.querySelector('[data-action="copy-examiner-route-link"]')),
-        gpx: Boolean(row && row.querySelector('[data-action="download-examiner-route-gpx"]')),
+        studio: Boolean(row && row.querySelector('a[data-route-gpxstudio]')),
         del: Boolean(row && row.querySelector('[data-action="delete-examiner-route"]')),
-        startBack: Boolean(document.querySelector('[data-action="start-examiner-route"]')),
+        startBack: Boolean(document.querySelector('[data-action="start-examiner-route"]:not([disabled])')),
         status: (document.querySelector('[data-examiner-route-status]') || {}).textContent || '',
         toast: (document.querySelector('#toast-root .toast') || {}).textContent || ''
       };
     })()`);
     const savedExaminerRouteId = savedRouteInfo.newestId || '';
     check('Examiner stop/save persists an independent sanitized route, stops GPS and restores start button', !savedRouteInfo.missing && savedRouteInfo.watchers === 0 && savedRouteInfo.cleared >= 1 && savedRouteInfo.sessionNull && savedRouteInfo.routesDelta === 1 && savedRouteInfo.evalsDelta === 0 && savedRouteInfo.simsDelta === 0 && savedRouteInfo.savedRoutes === savedRouteInfo.savedRoutes && savedRouteInfo.savedRoutes >= 1 && savedRouteInfo.newestOk && savedRouteInfo.startBack && savedRouteInfo.status.trim() === '' && /Ruta del examinador guardada/.test(savedRouteInfo.toast), savedRouteInfo);
-    check('Examiner route history is collapsed and grouped by date with Google, geo, copy, GPX and delete actions', savedRouteInfo.details && savedRouteInfo.open === false && /Historial de rutas/.test(savedRouteInfo.summary) && savedRouteInfo.groups.length >= 2 && savedRouteInfo.groups[0].date === todayRoute && savedRouteInfo.groups[0].rows >= 1 && savedRouteInfo.groups.some((g) => g.date === yesterdayRoute) && savedRouteInfo.row && savedRouteInfo.hrefMatch && savedRouteInfo.url.indexOf('https://www.google.com/maps/dir/?api=1') === 0 && savedRouteInfo.target === '_blank' && /noopener/.test(savedRouteInfo.rel) && /^geo:/.test(savedRouteInfo.geo) && savedRouteInfo.copy && savedRouteInfo.gpx && savedRouteInfo.del, savedRouteInfo);
-
-    info = await evaluate(`(async () => {
-      window.__copied = '';
-      try {
-        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } } });
-      } catch (err) {}
-      const row = state.examinerRoutes.find((r) => r.id === ${JSON.stringify(savedExaminerRouteId)});
-      const btn = document.querySelector('[data-action="copy-examiner-route-link"][data-id=' + JSON.stringify(${JSON.stringify(savedExaminerRouteId)}) + ']');
-      if (!row || !btn) return { missing: true };
-      const expected = buildRouteGoogleUrl(row.route);
-      btn.click();
-      await new Promise((r) => setTimeout(r, 150));
-      return { missing: false, copied: window.__copied, expected, toast: (document.querySelector('#toast-root .toast') || {}).textContent || '' };
-    })()`);
-    check('Examiner route copy button copies its Google Maps URL', !info.missing && info.copied && info.copied === info.expected && info.expected.indexOf('https://www.google.com/maps/dir/?api=1') === 0 && /Enlace copiado/.test(info.toast), info);
-
-    info = await evaluate(`(() => {
-      window.__gpxDownload = null;
-      const orig = downloadFile;
-      downloadFile = function (filename, content, mime) { window.__gpxDownload = { filename, content, mime }; };
-      const btn = document.querySelector('[data-action="download-examiner-route-gpx"][data-id=' + JSON.stringify(${JSON.stringify(savedExaminerRouteId)}) + ']');
-      if (!btn) { downloadFile = orig; return { missing: true }; }
-      btn.click();
-      downloadFile = orig;
-      const dl = window.__gpxDownload;
-      return { missing: false, dl, toast: (document.querySelector('#toast-root .toast') || {}).textContent || '' };
-    })()`);
-    check('Examiner route GPX action downloads the recorded route', !info.missing && info.dl && /\.gpx$/.test(info.dl.filename) && /<gpx /.test(info.dl.content) && (info.dl.content.match(/<trkpt /g) || []).length === 2 && /application\/gpx\+xml/.test(info.dl.mime || '') && /Ruta GPX descargada/.test(info.toast), info);
+    check('Examiner route history is collapsed and grouped by date with gpx.studio, Google and delete actions', savedRouteInfo.details && savedRouteInfo.open === false && /Historial de rutas/.test(savedRouteInfo.summary) && savedRouteInfo.groups.length >= 2 && savedRouteInfo.groups[0].date === todayRoute && savedRouteInfo.groups[0].rows >= 1 && savedRouteInfo.groups.some((g) => g.date === yesterdayRoute) && savedRouteInfo.row && savedRouteInfo.hrefMatch && savedRouteInfo.url.indexOf('https://www.google.com/maps/dir/?api=1') === 0 && savedRouteInfo.target === '_blank' && /noopener/.test(savedRouteInfo.rel) && savedRouteInfo.studio && savedRouteInfo.del, savedRouteInfo);
 
     await evaluate(`(() => {
       const newest = state.examinerRoutes.find((r) => r.id === ${JSON.stringify(savedExaminerRouteId)});

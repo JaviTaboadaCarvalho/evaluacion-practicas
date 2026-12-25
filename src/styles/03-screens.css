@@ -201,7 +201,7 @@
 .history-route { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; margin-top: 6px; font-size: 10.5px; font-weight: 600; color: var(--brand-2); line-height: 1.4; }
 .history-route .icon { width: 12px; height: 12px; flex: none; }
 .history-route > span { min-width: 0; overflow-wrap: anywhere; }
-.history-route-link { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 9px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-2); color: var(--brand-2); font-size: 10px; font-weight: 700; text-decoration: none; }
+.history-route-link { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 9px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-2); color: var(--brand-2); font-size: 10px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .history-route-link:hover { border-color: var(--brand-2); background: var(--brand-soft); }
 .history-actions { display: flex; gap: 4px; flex: none; }
 
@@ -602,9 +602,6 @@
 
 /* --------------------------- Ruta GPS ---------------------------- */
 
-.route-panel .route-toggle { width: 100%; max-width: 100%; justify-content: flex-start; background: var(--surface-2); }
-.route-panel .route-toggle span { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
-.route-panel .check-line input[type="checkbox"] { accent-color: var(--brand); }
 .route-status:empty, [data-route-panel]:empty { display: none; }
 .route-status { margin-top: 10px; }
 .route-status-badge { display: flex; align-items: flex-start; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text-2); font-size: 11.5px; font-weight: 620; line-height: 1.4; overflow-wrap: anywhere; }
@@ -620,6 +617,9 @@
 .route-summary-main span { font-size: 10.5px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
 .route-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .route-actions > * { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.route-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 9px; }
+.route-controls .btn:disabled, .route-actions .btn:disabled { opacity: 0.45; cursor: default; }
+.route-summary + .route-map { max-height: 260px; }
 .route-actions .btn { white-space: normal; line-height: 1.25; text-align: center; padding-left: 9px; padding-right: 9px; }
 .route-panel .hint { margin-top: 10px; line-height: 1.45; }
 

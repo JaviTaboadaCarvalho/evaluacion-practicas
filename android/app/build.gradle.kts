@@ -10,8 +10,8 @@ android {
         applicationId = "es.rumbo.practicas"
         minSdk = 24
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.5"
+        versionCode = 8
+        versionName = "1.8"
     }
 
     buildTypes {

@@ -38,10 +38,14 @@ public class RouteLocationService extends Service implements LocationListener {
     private static final long MIN_POINT_INTERVAL_MS = 5000L;
     private static final float MIN_POINT_DISTANCE_M = 10f;
     private static final float STATIONARY_DISTANCE_M = 2f;
+    private static final float MAX_ACCURACY_M = 30f;
+    private static final float MAX_SPEED_MPS = 35f;
+    private static final long MAX_LAST_KNOWN_AGE_MS = 10000L;
 
     private LocationManager locationManager;
     private PowerManager.WakeLock wakeLock;
     private boolean listening;
+    private String activeProvider;
     private Location lastSentLocation;
     private long lastSentTime;
 
@@ -120,19 +124,17 @@ public class RouteLocationService extends Service implements LocationListener {
             stopSelf();
             return;
         }
-        boolean any = false;
         lastSentLocation = null;
         lastSentTime = 0L;
+        activeProvider = null;
+        String provider = chooseProvider();
+        if (provider == null) {
+            sendError(2, "Ubicación no disponible en este momento. Comprueba que el GPS esté activado.");
+            stopSelf();
+            return;
+        }
         try {
-            /* GPS_PROVIDER es el proveedor de alta precisión; el filtro de envío aplica 5 s o 10 m. */
-            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, LOCATION_REQUEST_INTERVAL_MS, LOCATION_REQUEST_DISTANCE_M, this, Looper.getMainLooper());
-                any = true;
-            }
-            if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, LOCATION_REQUEST_INTERVAL_MS, LOCATION_REQUEST_DISTANCE_M, this, Looper.getMainLooper());
-                any = true;
-            }
+            requestProvider(provider);
         } catch (SecurityException e) {
             sendError(1, "Permiso de ubicación denegado. Activa el permiso y vuelve a intentarlo.");
             stopSelf();
@@ -142,7 +144,7 @@ public class RouteLocationService extends Service implements LocationListener {
             stopSelf();
             return;
         }
-        if (!any) {
+        if (activeProvider == null) {
             sendError(2, "Ubicación no disponible en este momento. Comprueba que el GPS esté activado.");
             stopSelf();
             return;
@@ -151,21 +153,47 @@ public class RouteLocationService extends Service implements LocationListener {
         sendLastKnown();
     }
 
-    private void sendLastKnown() {
-        if (locationManager == null) return;
+    /* Prefiere GPS (alta precisión) y usa la red solo como respaldo si el GPS no está disponible. */
+    private String chooseProvider() {
+        if (locationManager == null) return null;
         try {
-            Location best = null;
-            Location gps = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-            Location network = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
-            if (gps != null && network != null) {
-                best = gps.getTime() >= network.getTime() ? gps : network;
-            } else if (gps != null) {
-                best = gps;
-            } else {
-                best = network;
-            }
-            if (best != null && System.currentTimeMillis() - best.getTime() <= 120000L) {
-                sendUpdate(best);
+            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) return LocationManager.GPS_PROVIDER;
+            if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) return LocationManager.NETWORK_PROVIDER;
+        } catch (Exception e) {
+            return null;
+        }
+        return null;
+    }
+
+    /* Mantiene un único proveedor activo: nunca escucha GPS y red a la vez. */
+    private void requestProvider(String provider) {
+        if (locationManager == null || provider == null) return;
+        try {
+            locationManager.removeUpdates(this);
+        } catch (Exception e) {
+            /* Sin actualizaciones previas. */
+        }
+        activeProvider = null;
+        lastSentLocation = null;
+        lastSentTime = 0L;
+        locationManager.requestLocationUpdates(provider, LOCATION_REQUEST_INTERVAL_MS, LOCATION_REQUEST_DISTANCE_M, this, Looper.getMainLooper());
+        activeProvider = provider;
+    }
+
+    private boolean isFreshAccurate(Location location) {
+        if (location == null) return false;
+        if (location.getTime() <= 0L) return false;
+        if (System.currentTimeMillis() - location.getTime() > MAX_LAST_KNOWN_AGE_MS) return false;
+        if (!location.hasAccuracy() || location.getAccuracy() > MAX_ACCURACY_M) return false;
+        return true;
+    }
+
+    private void sendLastKnown() {
+        if (locationManager == null || activeProvider == null) return;
+        try {
+            Location last = locationManager.getLastKnownLocation(activeProvider);
+            if (isFreshAccurate(last)) {
+                sendUpdate(last);
             }
         } catch (SecurityException e) {
             /* Sin permiso: se esperarán las lecturas en directo. */
@@ -176,18 +204,22 @@ public class RouteLocationService extends Service implements LocationListener {
 
     private boolean shouldSendLocation(Location location) {
         if (location == null) return false;
+        if (activeProvider != null && location.getProvider() != null && !activeProvider.equals(location.getProvider())) return false;
         double lat = location.getLatitude();
         double lng = location.getLongitude();
         if (Double.isNaN(lat) || Double.isInfinite(lat) || Double.isNaN(lng) || Double.isInfinite(lng)) return false;
         if (Math.abs(lat) > 90d || Math.abs(lng) > 180d) return false;
+        if (!location.hasAccuracy() || location.getAccuracy() > MAX_ACCURACY_M) return false;
         long time = location.getTime() > 0 ? location.getTime() : System.currentTimeMillis();
         if (lastSentLocation == null) return true;
+        if (time <= lastSentTime) return false;
         float[] results = new float[1];
         Location.distanceBetween(lastSentLocation.getLatitude(), lastSentLocation.getLongitude(), lat, lng, results);
         float moved = results[0];
-        if (moved >= MIN_POINT_DISTANCE_M) return true;
-        if (moved < STATIONARY_DISTANCE_M) return false;
-        return time - lastSentTime >= MIN_POINT_INTERVAL_MS;
+        if (moved < MIN_POINT_DISTANCE_M) return false;
+        double seconds = (time - lastSentTime) / 1000.0d;
+        if (seconds > 0d && (moved / seconds) > MAX_SPEED_MPS) return false;
+        return true;
     }
 
     private void sendUpdate(Location location) {
@@ -215,15 +247,21 @@ public class RouteLocationService extends Service implements LocationListener {
 
     @Override
     public void onLocationChanged(Location location) {
+        if (location == null) return;
+        if (activeProvider == null || !activeProvider.equals(location.getProvider())) return;
         sendUpdate(location);
     }
 
     @Override
     public void onProviderEnabled(String provider) {
-        if (!listening) return;
-        if (locationManager != null) {
+        if (!listening || locationManager == null) return;
+        /* Si se activa el GPS, pasa a él y deja de escuchar la red. */
+        if (LocationManager.GPS_PROVIDER.equals(provider) && !LocationManager.GPS_PROVIDER.equals(activeProvider)) {
             try {
-                locationManager.requestLocationUpdates(provider, LOCATION_REQUEST_INTERVAL_MS, LOCATION_REQUEST_DISTANCE_M, this, Looper.getMainLooper());
+                requestProvider(LocationManager.GPS_PROVIDER);
+            } catch (SecurityException e) {
+                sendError(1, "Permiso de ubicación denegado. Activa el permiso y vuelve a intentarlo.");
+                stopSelf();
             } catch (Exception e) {
                 /* Proveedor no disponible. */
             }
@@ -233,14 +271,19 @@ public class RouteLocationService extends Service implements LocationListener {
     @Override
     public void onProviderDisabled(String provider) {
         if (!listening || locationManager == null) return;
-        boolean any = false;
-        try {
-            any = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
-                || locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
-        } catch (Exception e) {
-            any = false;
+        if (activeProvider != null && !activeProvider.equals(provider)) return;
+        String next = chooseProvider();
+        if (next == null) {
+            sendError(2, "Ubicación no disponible en este momento. Comprueba que el GPS esté activado.");
+            stopSelf();
+            return;
         }
-        if (!any) {
+        try {
+            requestProvider(next);
+        } catch (SecurityException e) {
+            sendError(1, "Permiso de ubicación denegado. Activa el permiso y vuelve a intentarlo.");
+            stopSelf();
+        } catch (Exception e) {
             sendError(2, "Ubicación no disponible en este momento. Comprueba que el GPS esté activado.");
             stopSelf();
         }
@@ -254,6 +297,7 @@ public class RouteLocationService extends Service implements LocationListener {
     @Override
     public void onDestroy() {
         listening = false;
+        activeProvider = null;
         if (locationManager != null) {
             try {
                 locationManager.removeUpdates(this);

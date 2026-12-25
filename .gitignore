@@ -1,0 +1,24 @@
+# Datos locales y copias de seguridad personales (NO subir)
+.tmp/
+.shots/
+
+# Dependencias y cachés
+node_modules/
+npm-debug.log*
+*.log
+
+# Salidas de compilación
+dist/
+android/build/
+android/.gradle/
+android/app/build/
+android/local.properties
+
+# Restos extraídos de APKs antiguos (referencia local)
+legacy-apk/
+
+# Claves y configuración de firma (NUNCA subir)
+*.keystore
+*.jks
+release.json
+keystore.properties
