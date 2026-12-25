@@ -99,7 +99,7 @@ function main() {
   }
   run('gh', ['release', 'create', version, APK, '--repo', SLUG, '--target', 'main', '--latest',
     '--title', 'Version ' + version,
-    '--notes', 'Fecha de nacimiento del alumno. El botón Informe lo envía por WhatsApp. Doble confirmación al borrar todos los datos. Mejoras de seguridad.']);
+    '--notes', 'El control por voz queda desactivado.']);
 
   const localCopy = path.join(ROOT, '..', 'evaluacion-practicas-repo');
   if (fs.existsSync(localCopy)) copyProject(ROOT, localCopy);

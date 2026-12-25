@@ -1,8 +1,8 @@
 /* ------------------------ Control por voz ---------------------- */
 
-// El control por voz funciona solo en la app de Android: pulsar el botón del
-// micrófono escucha una orden. En el navegador el botón no aparece.
-const VOICE_ENABLED = true;
+// Control por voz implementado pero desactivado. Con VOICE_ENABLED = true la app
+// de Android muestra el micrófono y escucha una orden; en el navegador no aparece.
+const VOICE_ENABLED = false;
 const VOICE_LOCALE = 'es-ES';
 
 const VOICE_STOPWORDS = [

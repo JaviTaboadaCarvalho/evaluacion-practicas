@@ -405,11 +405,8 @@
     await evaluate('state = demoState(); saveState(); navigate("#/inicio"); render();');
     check('Voice button is hidden without the Android bridge', await evaluate('!document.querySelector(".voice-fab")'));
     await evaluate('window.__voiceStarts = 0; window.AndroidVoice = { isAvailable: () => true, startListening: () => { window.__voiceStarts += 1; }, stopListening: () => {} }; render();');
-    await evaluate('document.querySelector(".voice-fab").click();');
-    check('Voice button starts listening', await evaluate('window.__voiceStarts === 1'));
-    await evaluate('window.rumboVoiceResult("ir a alumnos");');
-    await waitFor('location.hash === "#/alumnos"', 3000, 'voice navigation');
-    check('A dictated command navigates', await evaluate('location.hash === "#/alumnos"'));
+    check('Disabled voice control shows no button even with the Android bridge', await evaluate('!document.querySelector(".voice-fab") && voiceStartListening() === false && window.__voiceStarts === 0'));
+    check('Disabled voice control ignores dictated results', await evaluate('window.rumboVoiceResult("ir a alumnos") === false && location.hash === "#/inicio"'));
     await evaluate('delete window.AndroidVoice; render();');
 
     // 46d) Nota Examen (DGT)

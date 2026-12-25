@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3f66">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-qa8eraCgHVSCsBlpkNro0IJnfVd9t8vInowLvCts2xM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-sjsCBMCSfRvkG4L18sPxfso7Njv0Fqf0DdGUyIW5fXk='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <meta name="description" content="Evaluación Prácticas: gestiona tus alumnos de autoescuela, eval&uacute;a sus clases pr&aacute;cticas y descubre en qu&eacute; fallan para saber en qu&eacute; centrarte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -2648,8 +2648,8 @@ const APP_VERSION = 1;
 /* ------------------------- Utilidades ------------------------- */
 
 // Versión de la app (la sustituye scripts/build.js desde version.json).
-const APP_VERSION_NAME = '2.0';
-const APP_VERSION_CODE = Number('10');
+const APP_VERSION_NAME = '2.1';
+const APP_VERSION_CODE = Number('11');
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -8380,9 +8380,9 @@ function onPopState() {
 
 /* ------------------------ Control por voz ---------------------- */
 
-// El control por voz funciona solo en la app de Android: pulsar el botón del
-// micrófono escucha una orden. En el navegador el botón no aparece.
-const VOICE_ENABLED = true;
+// Control por voz implementado pero desactivado. Con VOICE_ENABLED = true la app
+// de Android muestra el micrófono y escucha una orden; en el navegador no aparece.
+const VOICE_ENABLED = false;
 const VOICE_LOCALE = 'es-ES';
 
 const VOICE_STOPWORDS = [
