@@ -134,6 +134,8 @@ function normalizeState(data) {
             phone: String(s.phone || '').slice(0, 40),
             email: String(s.email || '').trim().slice(0, 120),
             permit: String(s.permit || 'B').slice(0, 12),
+            dni: normalizeDni(s.dni),
+            birthDate: /^\d{4}-\d{2}-\d{2}$/.test(String(s.birthDate || '')) ? String(s.birthDate) : '',
             startDate: s.startDate ? String(s.startDate).slice(0, 10) : '',
             notes: String(s.notes || '').slice(0, 2000),
             archived: Boolean(s.archived),

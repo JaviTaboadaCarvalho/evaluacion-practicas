@@ -147,6 +147,30 @@ async function shareReportPng() {
   }
 }
 
+/* Envía el informe por WhatsApp sin pasos intermedios. Devuelve false si el
+   dispositivo no puede hacerlo y hay que mostrar la vista previa. */
+async function sendReportByWhatsApp(student) {
+  if (window.AndroidApp && typeof window.AndroidApp.shareWhatsApp === 'function') {
+    try {
+      const base64 = await blobToBase64(reportPngBlob);
+      const phone = whatsappHref(student.phone).replace('https://wa.me/', '');
+      if (window.AndroidApp.shareWhatsApp(reportPngName, base64, phone)) return true;
+      toast('No se pudo abrir WhatsApp en este móvil', 'error');
+    } catch (err) {
+      console.warn('No se pudo compartir por WhatsApp.', err);
+    }
+    return false;
+  }
+  try {
+    const file = new File([reportPngBlob], reportPngName, { type: 'image/png' });
+    if (typeof navigator.share !== 'function' || !navigator.canShare({ files: [file] })) return false;
+    await navigator.share({ files: [file], title: reportPngTitle });
+    return true;
+  } catch (err) {
+    return Boolean(err) && err.name === 'AbortError';
+  }
+}
+
 async function onProfilePng(btn, studentId) {
   const student = studentById(studentId);
   if (!student) {
@@ -167,6 +191,7 @@ async function onProfilePng(btn, studentId) {
     reportPngBlob = result.blob;
     reportPngName = 'informe-' + slugForFile(student.name) + '-' + todayISO() + '.png';
     reportPngTitle = 'Informe de ' + student.name;
+    if (await sendReportByWhatsApp(student)) return;
     let previewSrc = '';
     if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
       reportPreviewUrl = URL.createObjectURL(result.blob);
@@ -183,18 +208,19 @@ async function onProfilePng(btn, studentId) {
       canShare = false;
     }
     openModal(
-      '<div class="modal-head"><h2>Informe PNG</h2>' +
+      '<div class="modal-head"><h2>Informe</h2>' +
       '<button type="button" class="icon-btn" data-action="close-modal" aria-label="Cerrar">' + icon('x') + '</button></div>' +
       '<p class="panel-text">Vista previa de la ficha de <strong>' + esc(student.name) + '</strong> (' + result.width + ' × ' + result.height + ' px).</p>' +
       '<div class="report-preview-wrap"><img src="' + previewSrc + '" alt="Informe de ' + esc(student.name) + '"></div>' +
       '<div class="modal-actions">' +
       '<span class="spacer"></span>' +
       '<button type="button" class="btn ghost" data-action="close-modal">Cerrar</button>' +
+      (whatsappHref(student.phone) ? '<a class="btn ghost" href="' + whatsappHref(student.phone) + '" target="_blank" rel="noopener">' + icon('whatsapp') + 'Abrir chat</a>' : '') +
       '<button type="button" class="btn soft" data-action="download-report">' + icon('download') + 'Descargar PNG</button>' +
       (canShare ? '<button type="button" class="btn primary" data-action="share-report">' + icon('upload') + 'Compartir</button>' : '') +
       '</div>' +
       '<p class="hint">Archivo: ' + esc(reportPngName) + '</p>',
-      { label: 'Informe PNG de ' + student.name }
+      { label: 'Informe de ' + student.name }
     );
   } catch (err) {
     console.warn('No se pudo generar el informe PNG.', err);

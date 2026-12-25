@@ -197,3 +197,15 @@ body.modal-open { overflow: hidden; }
 }
 
   
+/* Botón del control por voz (solo app Android) */
+.voice-fab { position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: 56px; height: 56px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: var(--on-brand); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+.voice-fab svg { width: 26px; height: 26px; }
+/* Sube por encima de la barra de guardar de la evaluación. */
+.voice-fab.raised { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
+body.modal-open .voice-fab { display: none; }
+
+/* Datos para la consulta de notas en el navegador */
+.dgt-data { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 14px; }
+.dgt-data dt { color: var(--muted); }
+.dgt-data dd { margin: 0; font-weight: 700; user-select: all; }
+.profile-actions .btn:disabled { opacity: 0.55; cursor: default; box-shadow: none; }

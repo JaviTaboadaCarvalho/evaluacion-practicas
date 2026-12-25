@@ -240,6 +240,13 @@ async function onClearData() {
     danger: true
   });
   if (!ok) return;
+  const sure = await confirmDialog({
+    title: 'Confirma otra vez',
+    message: '¿Seguro que quieres borrar todos los datos de la app? Las copias de seguridad que hayas guardado no se borran.',
+    confirmText: 'Sí, borrar definitivamente',
+    danger: true
+  });
+  if (!sure) return;
   const previous = state;
   stopRouteTracking({ silent: true, refresh: false });
   routeLive = { state: 'idle', message: '' };
@@ -447,7 +454,13 @@ function onSaveStudent(form) {
     toast('La fecha de inicio no puede ser futura', 'error');
     return;
   }
+  const birthDate = String(fd.get('birthDate') || '').slice(0, 10);
+  if (birthDate && (!parseDate(birthDate) || relDays(birthDate) < 0)) {
+    toast('La fecha de nacimiento no puede ser futura', 'error');
+    return;
+  }
   const payload = {
+    birthDate,
     name: name.slice(0, 120),
     phone: String(fd.get('phone') || '').trim().slice(0, 40),
     email: String(fd.get('email') || '').trim().slice(0, 120),

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="es.rumbo.practicas"
-    android:versionCode="9"
-    android:versionName="1.9">
+    android:versionCode="10"
+    android:versionName="2.0">
 
     <uses-sdk
         android:minSdkVersion="24"
@@ -22,8 +22,17 @@
         android:name="android.hardware.location.gps"
         android:required="false" />
 
+    <!-- Android 11+: necesario para ver el servicio de reconocimiento de voz. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:hardwareAccelerated="true"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
@@ -41,6 +50,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".DgtNotesActivity"
+            android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:exported="false" />
 
         <service
             android:name=".RouteLocationService"

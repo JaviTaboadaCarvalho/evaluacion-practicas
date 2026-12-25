@@ -1,10 +1,8 @@
 /* ------------------------ Control por voz ---------------------- */
 
-// El control por voz está preparado solo para Android, pero desactivado en la
-// interfaz: no hay botón de micrófono ni ninguna llamada desde la UI. Para
-// activarlo más adelante basta con poner VOICE_ENABLED = true y añadir un botón
-// que invoque voiceStartListening().
-const VOICE_ENABLED = false;
+// El control por voz funciona solo en la app de Android: pulsar el botón del
+// micrófono escucha una orden. En el navegador el botón no aparece.
+const VOICE_ENABLED = true;
 const VOICE_LOCALE = 'es-ES';
 
 const VOICE_STOPWORDS = [
@@ -535,6 +533,12 @@ function voiceUnavailableMessage() {
   return '';
 }
 
+/** Botón flotante del micrófono; solo cuando existe el puente nativo. */
+function voiceButtonHtml(raised) {
+  if (!VOICE_ENABLED || !window.AndroidVoice) return '';
+  return '<button type="button" class="voice-fab' + (raised ? ' raised' : '') + '" data-action="voice-listen" aria-label="Control por voz" title="Control por voz">' + icon('mic') + '</button>';
+}
+
 /** Inicia una escucha puntual (pulsar para hablar) en Android. */
 function voiceStartListening() {
   const reason = voiceUnavailableMessage();
@@ -544,6 +548,7 @@ function voiceStartListening() {
   }
   try {
     window.AndroidVoice.startListening();
+    toast('Escuchando…');
     return true;
   } catch (err) {
     console.warn('No se pudo iniciar el control por voz.', err);

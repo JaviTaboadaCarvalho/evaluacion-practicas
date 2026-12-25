@@ -119,6 +119,16 @@ async function onClick(event) {
       closeModal(true);
       return;
     }
+    if (action === 'voice-listen') {
+      event.preventDefault();
+      voiceStartListening();
+      return;
+    }
+    if (action === 'exam-notes') {
+      event.preventDefault();
+      openExamNotesModal(id);
+      return;
+    }
     if (action === 'add-student') {
       event.preventDefault();
       openStudentModal(null);
@@ -375,6 +385,11 @@ function onChange(event) {
 }
 
 function onSubmit(event) {
+  if (event.target && event.target.id === 'dgt-form') {
+    event.preventDefault();
+    onExamNotesSubmit(event.target);
+    return;
+  }
   const form = event.target;
   if (form.id === 'eval-form') {
     event.preventDefault();

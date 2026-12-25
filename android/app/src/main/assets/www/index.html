@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3f66">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-yd0FaPpLfdqFw5oyAs93g7zRHoJVWuvrGmNxz/wHyDc='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-qa8eraCgHVSCsBlpkNro0IJnfVd9t8vInowLvCts2xM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <meta name="description" content="Evaluación Prácticas: gestiona tus alumnos de autoescuela, eval&uacute;a sus clases pr&aacute;cticas y descubre en qu&eacute; fallan para saber en qu&eacute; centrarte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1986,7 +1986,20 @@ body.modal-open { overflow: hidden; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-  </style>
+  
+/* Botón del control por voz (solo app Android) */
+.voice-fab { position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: 56px; height: 56px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: var(--on-brand); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+.voice-fab svg { width: 26px; height: 26px; }
+/* Sube por encima de la barra de guardar de la evaluación. */
+.voice-fab.raised { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
+body.modal-open .voice-fab { display: none; }
+
+/* Datos para la consulta de notas en el navegador */
+.dgt-data { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 14px; }
+.dgt-data dt { color: var(--muted); }
+.dgt-data dd { margin: 0; font-weight: 700; user-select: all; }
+.profile-actions .btn:disabled { opacity: 0.55; cursor: default; box-shadow: none; }
+</style>
 </head>
 <body class="splash-open">
   <div id="splash" class="splash">
@@ -2635,8 +2648,8 @@ const APP_VERSION = 1;
 /* ------------------------- Utilidades ------------------------- */
 
 // Versión de la app (la sustituye scripts/build.js desde version.json).
-const APP_VERSION_NAME = '1.9';
-const APP_VERSION_CODE = Number('9');
+const APP_VERSION_NAME = '2.0';
+const APP_VERSION_CODE = Number('10');
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -2947,7 +2960,6 @@ function downloadFile(filename, content, mime) {
 /* ------------------------ Actualizaciones ---------------------- */
 
 // Repositorio de GitHub desde el que se publican los APK (GitHub Releases).
-const UPDATE_REPO = 'JaviTaboadaCarvalho/evaluacion-practicas';
 const UPDATE_RELEASES_URL = 'https://github.com/JaviTaboadaCarvalho/evaluacion-practicas/releases/latest';
 
 // Estado de la última comprobación/descarga (se pinta en Ajustes).
@@ -3232,6 +3244,8 @@ function normalizeState(data) {
             phone: String(s.phone || '').slice(0, 40),
             email: String(s.email || '').trim().slice(0, 120),
             permit: String(s.permit || 'B').slice(0, 12),
+            dni: normalizeDni(s.dni),
+            birthDate: /^\d{4}-\d{2}-\d{2}$/.test(String(s.birthDate || '')) ? String(s.birthDate) : '',
             startDate: s.startDate ? String(s.startDate).slice(0, 10) : '',
             notes: String(s.notes || '').slice(0, 2000),
             archived: Boolean(s.archived),
@@ -4805,6 +4819,7 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
   archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9"/><path d="M10 13h4"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   check: '<path d="m5 12 5 5L20 7"/>',
@@ -5178,7 +5193,8 @@ function shell(content, route) {
     '<main class="view" id="view">' + content + '</main>' +
     '</div>' +
     '</div>' +
-    '<nav class="tabbar" aria-label="Navegación">' + tabs + '</nav>'
+    '<nav class="tabbar" aria-label="Navegación">' + tabs + '</nav>' +
+    voiceButtonHtml(content.indexOf('eval-dock') !== -1)
   );
 }
 
@@ -5462,6 +5478,7 @@ function viewStudent(id) {
     '<div class="profile-meta">' +
     (s.phone ? '<a class="meta-link" href="tel:' + esc(phoneDigits(s.phone)) + '">' + icon('phone') + esc(formatPhone(s.phone)) + '</a>' : '<span class="meta-link muted">' + icon('phone') + 'Sin teléfono</span>') +
     (s.email ? '<a class="meta-link" href="mailto:' + esc(s.email) + '">' + icon('message') + esc(s.email) + '</a>' : '') +
+    (s.birthDate ? '<span class="meta-link">' + icon('user') + 'Nacido el ' + esc(fmtDate(s.birthDate, 'full')) + '</span>' : '') +
     '<span class="meta-link">' + icon('calendar') + 'Desde ' + esc(s.startDate ? fmtDate(s.startDate, 'full') : '—') + '</span>' +
     '</div>' +
     (s.notes ? '<p class="profile-notes">' + esc(s.notes) + '</p>' : '') +
@@ -5469,8 +5486,9 @@ function viewStudent(id) {
     '<div class="profile-actions">' +
     (s.archived ? '' : '<a class="btn primary" href="#/evaluar/' + esc(s.id) + '">' + icon('plus') + 'Nueva evaluación</a>') +
     (s.archived ? '' : '<a class="btn soft" href="#/simulacion/nueva/' + esc(s.id) + '">' + icon('clipboard') + 'Simulación de examen</a>') +
+    examNotesButtonHtml(s.id) +
     (whatsappHref(s.phone) ? '<a class="btn ghost" href="' + whatsappHref(s.phone) + '" target="_blank" rel="noopener">' + icon('whatsapp') + 'WhatsApp</a>' : '') +
-    '<button type="button" class="btn ghost" data-action="profile-png" data-id="' + esc(s.id) + '" title="Generar un informe PNG de esta ficha">' + icon('download') + 'Informe PNG</button>' +
+    '<button type="button" class="btn ghost" data-action="profile-png" data-id="' + esc(s.id) + '" title="Enviar un informe de esta ficha por WhatsApp">' + icon('whatsapp') + 'Informe</button>' +
     '<button type="button" class="btn ghost" data-action="edit-student" data-id="' + esc(s.id) + '">' + icon('edit') + 'Editar</button>' +
     '</div>' +
     '</section>';
@@ -5672,6 +5690,146 @@ function notFoundView(message) {
    EVALUACIÓN PRÁCTICAS — Evaluaciones, ajustes y modales
    ============================================================ */
 
+/* ------------------------ Nota de examen (DGT) ------------------------ */
+
+// Desactivada mientras la web de la DGT no funcione. Para activarla: true.
+let dgtNotesEnabled = false;
+
+const DGT_NOTES_URL = 'https://sedeapl.dgt.gob.es/WEB_NOTP_CONSULTA/consultaNota.faces';
+
+function normalizeDni(value) {
+  return String(value == null ? '' : value).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9);
+}
+
+function isValidDni(value) {
+  return /^([0-9]{8}|[XYZ][0-9]{7})[A-Z]$/.test(value);
+}
+
+function dgtDate(iso) {
+  const parts = String(iso || '').split('-');
+  return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : '';
+}
+
+/**
+ * Se ejecuta DENTRO de la página de la DGT (la app Android la inyecta como
+ * texto): no puede usar nada del resto de la aplicación. Rellena los campos
+ * localizándolos por su etiqueta y devuelve cuántos ha rellenado. No envía.
+ */
+function dgtAutofill(data) {
+  const controls = Array.from(document.querySelectorAll('input, select'))
+    .filter((el) => ['hidden', 'submit', 'button', 'reset', 'image', 'checkbox', 'radio'].indexOf(el.type) === -1);
+  const used = [];
+  const describe = (el) => {
+    const labels = Array.from(el.labels || []).map((l) => l.textContent).join(' ');
+    return [labels, el.id, el.name, el.title, el.placeholder, el.getAttribute('aria-label')].join(' ').toLowerCase();
+  };
+  const find = (pattern, wanted) => controls.find((el) => used.indexOf(el) === -1 && (!wanted || el.tagName === wanted) && pattern.test(describe(el)));
+  const set = (el, value) => {
+    if (!el) return false;
+    el.value = value;
+    used.push(el);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  };
+  const dateValue = (el, iso, text) => (el && el.type === 'date' ? iso : text);
+  let filled = 0;
+  const birth = find(/nacim/, 'INPUT');
+  if (set(birth, dateValue(birth, data.birthDate, data.birthText))) filled += 1;
+  const exam = find(/examen/, 'INPUT');
+  if (set(exam, dateValue(exam, data.examDate, data.examText))) filled += 1;
+  if (set(find(/nif|nie|dni/, 'INPUT'), data.dni)) filled += 1;
+  const select = find(/clase|permiso/, 'SELECT');
+  if (select) {
+    const clean = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const target = clean(data.permit);
+    const options = Array.from(select.options);
+    const option = options.find((o) => clean(o.value) === target || clean(o.text) === target) ||
+      options.find((o) => clean(String(o.text).split(/[\s\-(]/)[0]) === target);
+    if (option && set(select, option.value)) filled += 1;
+  }
+  return filled;
+}
+
+function examNotesButtonHtml(id) {
+  return '<button type="button" class="btn soft" data-action="exam-notes" data-id="' + esc(id) + '"' +
+    (dgtNotesEnabled ? '' : ' disabled') + '>' + icon('search') + (dgtNotesEnabled ? 'Nota Examen' : 'Nota Examen (no disponible)') + '</button>';
+}
+
+function openExamNotesModal(id) {
+  const s = studentById(id);
+  if (!s || !dgtNotesEnabled) return;
+  openModal(
+    '<div class="modal-head"><h2>Nota Examen</h2>' +
+    '<button type="button" class="icon-btn" data-action="close-modal" aria-label="Cerrar">' + icon('x') + '</button></div>' +
+    '<p class="modal-message">Consulta en la DGT la nota de ' + esc(s.name) + '. Necesita conexión a internet.</p>' +
+    '<form id="dgt-form" data-id="' + esc(s.id) + '">' +
+    '<label class="field"><span>DNI / NIE *</span><input type="text" name="dni" required maxlength="12" autocomplete="off" placeholder="12345678Z" value="' + esc(s.dni || '') + '"></label>' +
+    '<label class="field"><span>Permiso que quiere ver</span><select name="permit">' +
+    permitOptions(s.permit).map((p) => '<option value="' + esc(p) + '"' + (s.permit === p ? ' selected' : '') + '>' + esc(p) + '</option>').join('') +
+    '</select></label>' +
+    '<div class="form-grid">' +
+    '<label class="field"><span>Fecha de nacimiento *</span><input type="date" name="birthDate" required max="' + todayISO() + '" value="' + esc(s.birthDate || '') + '"></label>' +
+    '<label class="field"><span>Fecha del examen *</span><input type="date" name="examDate" required max="' + todayISO() + '" value="' + todayISO() + '"></label>' +
+    '</div>' +
+    '<div class="modal-actions"><span class="spacer"></span>' +
+    '<button type="button" class="btn ghost" data-action="close-modal">Cancelar</button>' +
+    '<button type="submit" class="btn primary">Consultar en la DGT</button></div>' +
+    '</form>',
+    { label: 'Nota Examen' }
+  );
+}
+
+function onExamNotesSubmit(form) {
+  const s = studentById(form.dataset.id);
+  if (!s) return;
+  const fd = new FormData(form);
+  const dni = normalizeDni(fd.get('dni'));
+  if (!isValidDni(dni)) {
+    toast('Revisa el DNI / NIE: 8 números y una letra, o X/Y/Z, 7 números y una letra.', 'error');
+    return;
+  }
+  const birthDate = String(fd.get('birthDate') || '');
+  const examDate = String(fd.get('examDate') || '');
+  if (!birthDate || !examDate) {
+    toast('Indica la fecha de nacimiento y la del examen.', 'error');
+    return;
+  }
+  const previous = { dni: s.dni, birthDate: s.birthDate };
+  s.dni = dni;
+  s.birthDate = birthDate;
+  if (!commitState(() => { Object.assign(s, previous); })) return;
+  const data = {
+    dni,
+    permit: String(fd.get('permit') || s.permit),
+    birthDate,
+    birthText: dgtDate(birthDate),
+    examDate,
+    examText: dgtDate(examDate)
+  };
+  const summary = 'DNI ' + data.dni + ' · Permiso ' + data.permit + ' · Nacimiento ' + data.birthText + ' · Examen ' + data.examText;
+
+  if (window.AndroidApp && typeof window.AndroidApp.openDgtNotes === 'function') {
+    closeModal(false);
+    const script = '(' + dgtAutofill.toString() + ')(' + JSON.stringify(data) + ')';
+    if (!window.AndroidApp.openDgtNotes(DGT_NOTES_URL, script, summary)) toast('No se pudo abrir la web de la DGT.', 'error');
+    return;
+  }
+
+  // Un navegador no permite rellenar otra web: se muestran los datos para copiarlos.
+  openModal(
+    '<div class="modal-head"><h2>Datos para la DGT</h2>' +
+    '<button type="button" class="icon-btn" data-action="close-modal" aria-label="Cerrar">' + icon('x') + '</button></div>' +
+    '<p class="modal-message">En el navegador hay que escribirlos en la web de la DGT. En la app de Android se rellenan solos.</p>' +
+    '<dl class="dgt-data">' +
+    [['DNI / NIE', data.dni], ['Permiso', data.permit], ['Fecha de nacimiento', data.birthText], ['Fecha del examen', data.examText]]
+      .map((row) => '<dt>' + row[0] + '</dt><dd>' + esc(row[1]) + '</dd>').join('') +
+    '</dl>' +
+    '<div class="modal-actions"><span class="spacer"></span>' +
+    '<a class="btn primary" href="' + DGT_NOTES_URL + '" target="_blank" rel="noopener">Abrir web de la DGT</a></div>',
+    { label: 'Datos para la DGT' }
+  );
+}
 /* ----------------------- Elegir alumno ----------------------- */
 
 function filteredEvalStudents() {
@@ -6247,13 +6405,11 @@ function viewSettings() {
       '</section>' +
       '<section class="panel" id="update-panel">' +
       sectionHead('Actualizaciones', '', '', 'Se comprueba automáticamente al iniciar la app') +
-      '<p class="panel-text">Versión instalada: <strong>v' + esc(installedVersionName()) + '</strong> (código ' + esc(String(installedVersionCode())) + '). Las versiones nuevas se publican como APK en ' +
-      '<a href="' + UPDATE_RELEASES_URL + '" target="_blank" rel="noopener noreferrer">GitHub · ' + esc(UPDATE_REPO) + '</a>.</p>' +
+      '<p class="panel-text">Versión instalada: <strong>v' + esc(installedVersionName()) + '</strong></p>' +
       '<div class="btn-row">' +
       '<button type="button" class="btn primary" data-action="check-update"' + (isUpdateBusy() ? ' disabled' : '') + '>' + icon('refresh') + 'Buscar actualización</button>' +
       '</div>' +
       '<div id="update-status" class="update-status" aria-live="polite">' + updateStatusHtml() + '</div>' +
-      '<p class="hint">Si hay un APK más reciente en GitHub Releases, la app lo descarga y abre el instalador de Android. La instalación siempre la confirmas tú en el sistema.</p>' +
       '</section>' +
       '<section class="panel about">' +
       '<div class="about-logo">' + logoMark() + '</div>' +
@@ -6759,6 +6915,7 @@ function openStudentModal(id) {
     '</select></label>' +
     '</div>' +
     '<label class="field"><span>Email <em>(opcional)</em></span><input type="email" name="email" maxlength="120" placeholder="alumno@ejemplo.com" value="' + esc(s ? s.email : '') + '" autocomplete="off"></label>' +
+    '<label class="field"><span>Fecha de nacimiento <em>(opcional)</em></span><input type="date" name="birthDate" min="1900-01-01" max="' + todayISO() + '" value="' + esc(s ? s.birthDate || '' : '') + '"></label>' +
     '<label class="field"><span>Fecha de inicio</span><input type="date" name="startDate" max="' + todayISO() + '" value="' + esc(s ? s.startDate : todayISO()) + '"></label>' +
     '<label class="field"><span>Notas <em>(opcional)</em></span><textarea name="notes" rows="3" maxlength="2000" placeholder="Observaciones generales del alumno…">' + esc(s ? s.notes : '') + '</textarea></label>' +
     '<div class="modal-actions">' +
@@ -7124,6 +7281,30 @@ async function shareReportPng() {
   }
 }
 
+/* Envía el informe por WhatsApp sin pasos intermedios. Devuelve false si el
+   dispositivo no puede hacerlo y hay que mostrar la vista previa. */
+async function sendReportByWhatsApp(student) {
+  if (window.AndroidApp && typeof window.AndroidApp.shareWhatsApp === 'function') {
+    try {
+      const base64 = await blobToBase64(reportPngBlob);
+      const phone = whatsappHref(student.phone).replace('https://wa.me/', '');
+      if (window.AndroidApp.shareWhatsApp(reportPngName, base64, phone)) return true;
+      toast('No se pudo abrir WhatsApp en este móvil', 'error');
+    } catch (err) {
+      console.warn('No se pudo compartir por WhatsApp.', err);
+    }
+    return false;
+  }
+  try {
+    const file = new File([reportPngBlob], reportPngName, { type: 'image/png' });
+    if (typeof navigator.share !== 'function' || !navigator.canShare({ files: [file] })) return false;
+    await navigator.share({ files: [file], title: reportPngTitle });
+    return true;
+  } catch (err) {
+    return Boolean(err) && err.name === 'AbortError';
+  }
+}
+
 async function onProfilePng(btn, studentId) {
   const student = studentById(studentId);
   if (!student) {
@@ -7144,6 +7325,7 @@ async function onProfilePng(btn, studentId) {
     reportPngBlob = result.blob;
     reportPngName = 'informe-' + slugForFile(student.name) + '-' + todayISO() + '.png';
     reportPngTitle = 'Informe de ' + student.name;
+    if (await sendReportByWhatsApp(student)) return;
     let previewSrc = '';
     if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
       reportPreviewUrl = URL.createObjectURL(result.blob);
@@ -7160,18 +7342,19 @@ async function onProfilePng(btn, studentId) {
       canShare = false;
     }
     openModal(
-      '<div class="modal-head"><h2>Informe PNG</h2>' +
+      '<div class="modal-head"><h2>Informe</h2>' +
       '<button type="button" class="icon-btn" data-action="close-modal" aria-label="Cerrar">' + icon('x') + '</button></div>' +
       '<p class="panel-text">Vista previa de la ficha de <strong>' + esc(student.name) + '</strong> (' + result.width + ' × ' + result.height + ' px).</p>' +
       '<div class="report-preview-wrap"><img src="' + previewSrc + '" alt="Informe de ' + esc(student.name) + '"></div>' +
       '<div class="modal-actions">' +
       '<span class="spacer"></span>' +
       '<button type="button" class="btn ghost" data-action="close-modal">Cerrar</button>' +
+      (whatsappHref(student.phone) ? '<a class="btn ghost" href="' + whatsappHref(student.phone) + '" target="_blank" rel="noopener">' + icon('whatsapp') + 'Abrir chat</a>' : '') +
       '<button type="button" class="btn soft" data-action="download-report">' + icon('download') + 'Descargar PNG</button>' +
       (canShare ? '<button type="button" class="btn primary" data-action="share-report">' + icon('upload') + 'Compartir</button>' : '') +
       '</div>' +
       '<p class="hint">Archivo: ' + esc(reportPngName) + '</p>',
-      { label: 'Informe PNG de ' + student.name }
+      { label: 'Informe de ' + student.name }
     );
   } catch (err) {
     console.warn('No se pudo generar el informe PNG.', err);
@@ -7426,6 +7609,13 @@ async function onClearData() {
     danger: true
   });
   if (!ok) return;
+  const sure = await confirmDialog({
+    title: 'Confirma otra vez',
+    message: '¿Seguro que quieres borrar todos los datos de la app? Las copias de seguridad que hayas guardado no se borran.',
+    confirmText: 'Sí, borrar definitivamente',
+    danger: true
+  });
+  if (!sure) return;
   const previous = state;
   stopRouteTracking({ silent: true, refresh: false });
   routeLive = { state: 'idle', message: '' };
@@ -7633,7 +7823,13 @@ function onSaveStudent(form) {
     toast('La fecha de inicio no puede ser futura', 'error');
     return;
   }
+  const birthDate = String(fd.get('birthDate') || '').slice(0, 10);
+  if (birthDate && (!parseDate(birthDate) || relDays(birthDate) < 0)) {
+    toast('La fecha de nacimiento no puede ser futura', 'error');
+    return;
+  }
   const payload = {
+    birthDate,
     name: name.slice(0, 120),
     phone: String(fd.get('phone') || '').trim().slice(0, 40),
     email: String(fd.get('email') || '').trim().slice(0, 120),
@@ -7801,6 +7997,16 @@ async function onClick(event) {
     if (action === 'modal-confirm') {
       event.preventDefault();
       closeModal(true);
+      return;
+    }
+    if (action === 'voice-listen') {
+      event.preventDefault();
+      voiceStartListening();
+      return;
+    }
+    if (action === 'exam-notes') {
+      event.preventDefault();
+      openExamNotesModal(id);
       return;
     }
     if (action === 'add-student') {
@@ -8059,6 +8265,11 @@ function onChange(event) {
 }
 
 function onSubmit(event) {
+  if (event.target && event.target.id === 'dgt-form') {
+    event.preventDefault();
+    onExamNotesSubmit(event.target);
+    return;
+  }
   const form = event.target;
   if (form.id === 'eval-form') {
     event.preventDefault();
@@ -8169,11 +8380,9 @@ function onPopState() {
 
 /* ------------------------ Control por voz ---------------------- */
 
-// El control por voz está preparado solo para Android, pero desactivado en la
-// interfaz: no hay botón de micrófono ni ninguna llamada desde la UI. Para
-// activarlo más adelante basta con poner VOICE_ENABLED = true y añadir un botón
-// que invoque voiceStartListening().
-const VOICE_ENABLED = false;
+// El control por voz funciona solo en la app de Android: pulsar el botón del
+// micrófono escucha una orden. En el navegador el botón no aparece.
+const VOICE_ENABLED = true;
 const VOICE_LOCALE = 'es-ES';
 
 const VOICE_STOPWORDS = [
@@ -8704,6 +8913,12 @@ function voiceUnavailableMessage() {
   return '';
 }
 
+/** Botón flotante del micrófono; solo cuando existe el puente nativo. */
+function voiceButtonHtml(raised) {
+  if (!VOICE_ENABLED || !window.AndroidVoice) return '';
+  return '<button type="button" class="voice-fab' + (raised ? ' raised' : '') + '" data-action="voice-listen" aria-label="Control por voz" title="Control por voz">' + icon('mic') + '</button>';
+}
+
 /** Inicia una escucha puntual (pulsar para hablar) en Android. */
 function voiceStartListening() {
   const reason = voiceUnavailableMessage();
@@ -8713,6 +8928,7 @@ function voiceStartListening() {
   }
   try {
     window.AndroidVoice.startListening();
+    toast('Escuchando…');
     return true;
   } catch (err) {
     console.warn('No se pudo iniciar el control por voz.', err);

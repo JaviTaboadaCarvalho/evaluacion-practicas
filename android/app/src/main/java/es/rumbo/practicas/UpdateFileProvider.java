@@ -13,8 +13,8 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 
 /**
- * ContentProvider mínimo (sin AndroidX) para compartir el APK descargado con
- * el instalador del sistema mediante un content:// con permiso temporal.
+ * ContentProvider mínimo (sin AndroidX) para compartir el APK descargado (con
+ * el instalador del sistema) y el informe (con WhatsApp) mediante un content:// con permiso temporal.
  */
 public class UpdateFileProvider extends ContentProvider {
     public static final String AUTHORITY = "es.rumbo.practicas.updates";
@@ -75,6 +75,8 @@ public class UpdateFileProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
+        String name = uri == null ? null : uri.getLastPathSegment();
+        if (name != null && name.endsWith(".png")) return "image/png";
         return APK_MIME;
     }
 

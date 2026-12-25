@@ -192,7 +192,8 @@ function shell(content, route) {
     '<main class="view" id="view">' + content + '</main>' +
     '</div>' +
     '</div>' +
-    '<nav class="tabbar" aria-label="Navegación">' + tabs + '</nav>'
+    '<nav class="tabbar" aria-label="Navegación">' + tabs + '</nav>' +
+    voiceButtonHtml(content.indexOf('eval-dock') !== -1)
   );
 }
 

@@ -24,6 +24,7 @@ function viewStudent(id) {
     '<div class="profile-meta">' +
     (s.phone ? '<a class="meta-link" href="tel:' + esc(phoneDigits(s.phone)) + '">' + icon('phone') + esc(formatPhone(s.phone)) + '</a>' : '<span class="meta-link muted">' + icon('phone') + 'Sin teléfono</span>') +
     (s.email ? '<a class="meta-link" href="mailto:' + esc(s.email) + '">' + icon('message') + esc(s.email) + '</a>' : '') +
+    (s.birthDate ? '<span class="meta-link">' + icon('user') + 'Nacido el ' + esc(fmtDate(s.birthDate, 'full')) + '</span>' : '') +
     '<span class="meta-link">' + icon('calendar') + 'Desde ' + esc(s.startDate ? fmtDate(s.startDate, 'full') : '—') + '</span>' +
     '</div>' +
     (s.notes ? '<p class="profile-notes">' + esc(s.notes) + '</p>' : '') +
@@ -31,8 +32,9 @@ function viewStudent(id) {
     '<div class="profile-actions">' +
     (s.archived ? '' : '<a class="btn primary" href="#/evaluar/' + esc(s.id) + '">' + icon('plus') + 'Nueva evaluación</a>') +
     (s.archived ? '' : '<a class="btn soft" href="#/simulacion/nueva/' + esc(s.id) + '">' + icon('clipboard') + 'Simulación de examen</a>') +
+    examNotesButtonHtml(s.id) +
     (whatsappHref(s.phone) ? '<a class="btn ghost" href="' + whatsappHref(s.phone) + '" target="_blank" rel="noopener">' + icon('whatsapp') + 'WhatsApp</a>' : '') +
-    '<button type="button" class="btn ghost" data-action="profile-png" data-id="' + esc(s.id) + '" title="Generar un informe PNG de esta ficha">' + icon('download') + 'Informe PNG</button>' +
+    '<button type="button" class="btn ghost" data-action="profile-png" data-id="' + esc(s.id) + '" title="Enviar un informe de esta ficha por WhatsApp">' + icon('whatsapp') + 'Informe</button>' +
     '<button type="button" class="btn ghost" data-action="edit-student" data-id="' + esc(s.id) + '">' + icon('edit') + 'Editar</button>' +
     '</div>' +
     '</section>';

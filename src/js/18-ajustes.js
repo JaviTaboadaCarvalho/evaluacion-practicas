@@ -48,13 +48,11 @@ function viewSettings() {
       '</section>' +
       '<section class="panel" id="update-panel">' +
       sectionHead('Actualizaciones', '', '', 'Se comprueba automáticamente al iniciar la app') +
-      '<p class="panel-text">Versión instalada: <strong>v' + esc(installedVersionName()) + '</strong> (código ' + esc(String(installedVersionCode())) + '). Las versiones nuevas se publican como APK en ' +
-      '<a href="' + UPDATE_RELEASES_URL + '" target="_blank" rel="noopener noreferrer">GitHub · ' + esc(UPDATE_REPO) + '</a>.</p>' +
+      '<p class="panel-text">Versión instalada: <strong>v' + esc(installedVersionName()) + '</strong></p>' +
       '<div class="btn-row">' +
       '<button type="button" class="btn primary" data-action="check-update"' + (isUpdateBusy() ? ' disabled' : '') + '>' + icon('refresh') + 'Buscar actualización</button>' +
       '</div>' +
       '<div id="update-status" class="update-status" aria-live="polite">' + updateStatusHtml() + '</div>' +
-      '<p class="hint">Si hay un APK más reciente en GitHub Releases, la app lo descarga y abre el instalador de Android. La instalación siempre la confirmas tú en el sistema.</p>' +
       '</section>' +
       '<section class="panel about">' +
       '<div class="about-logo">' + logoMark() + '</div>' +

@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -37,6 +38,8 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -51,6 +54,7 @@ import java.util.ArrayList;
  *  - AndroidBackup.pickBackup()                -> lee una copia JSON vía SAF.
  *  - AndroidBackup.saveFile(filename, mime, base64) -> guarda GPX/PNG vía SAF.
  *  - AndroidApp.openUrl(url)                   -> abre un enlace https fuera de la app.
+ *  - AndroidApp.shareWhatsApp(filename, base64, phone) -> abre WhatsApp con el informe adjunto.
  *  - AndroidGps.start() / AndroidGps.stop()    -> grabación GPS en segundo plano.
  *  - AndroidUpdater.check(manual)              -> comprueba/descarga/instala APK de GitHub Releases.
  *  - AndroidVoice.isAvailable() / startListening() / stopListening() / destroy()
@@ -75,6 +79,7 @@ public class MainActivity extends Activity {
     private static final int REQ_VOICE_PERMISSION = 1007;
     private static final int MAX_BACKUP_BYTES = 8 * 1024 * 1024;
     private static final String VOICE_LOCALE = "es-ES";
+    private static final int MAX_REPORT_BASE64 = 30 * 1024 * 1024;
 
     private static final String[] LOCATION_PERMISSIONS = new String[]{
         Manifest.permission.ACCESS_FINE_LOCATION,
@@ -196,7 +201,8 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(true);
+        // file:///android_asset sigue cargando aunque el acceso a archivos esté desactivado.
+        settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
@@ -305,6 +311,19 @@ public class MainActivity extends Activity {
         }
         // Cualquier otro esquema se bloquea sin salir de la app.
         return true;
+    }
+
+    /** WhatsApp o WhatsApp Business, el que esté instalado. */
+    private String installedWhatsApp() {
+        for (String name : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+            try {
+                getPackageManager().getPackageInfo(name, 0);
+                return name;
+            } catch (PackageManager.NameNotFoundException e) {
+                /* Se prueba el siguiente. */
+            }
+        }
+        return null;
     }
 
     private boolean hasLocationPermission() {
@@ -922,6 +941,71 @@ public class MainActivity extends Activity {
 
     /** Abre enlaces web (gpx.studio, Google Maps) en la app externa del sistema. */
     private class AppBridge {
+        /** Abre la consulta de notas de la DGT con los datos del alumno. */
+        @JavascriptInterface
+        public boolean openDgtNotes(final String url, final String script, final String summary) {
+            if (url == null || !url.startsWith("https://" + DgtNotesActivity.FORM_HOST + "/")) return false;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent intent = new Intent(MainActivity.this, DgtNotesActivity.class);
+                    intent.putExtra(DgtNotesActivity.EXTRA_URL, url);
+                    intent.putExtra(DgtNotesActivity.EXTRA_SCRIPT, script);
+                    intent.putExtra(DgtNotesActivity.EXTRA_SUMMARY, summary);
+                    startActivity(intent);
+                }
+            });
+            return true;
+        }
+
+        /**
+         * Abre WhatsApp con la imagen adjunta, en el chat del teléfono indicado si
+         * lo hay. El usuario tiene que pulsar "enviar" en WhatsApp.
+         */
+        @JavascriptInterface
+        public boolean shareWhatsApp(final String filename, final String base64, final String phone) {
+            final String target = installedWhatsApp();
+            if (target == null || base64 == null || base64.length() > MAX_REPORT_BASE64) return false;
+            String safeName = sanitizeFileName(filename, "informe.png");
+            if (!safeName.endsWith(".png") || safeName.contains("..")) safeName = "informe.png";
+            File dir = new File(getCacheDir(), "updates");
+            if (!dir.isDirectory() && !dir.mkdirs()) return false;
+            // Solo se conserva el último informe en la caché.
+            File[] old = dir.listFiles();
+            if (old != null) {
+                for (File previous : old) {
+                    if (previous.getName().endsWith(".png")) previous.delete();
+                }
+            }
+            File image = new File(dir, safeName);
+            try (OutputStream out = new FileOutputStream(image)) {
+                out.write(Base64.decode(base64, Base64.DEFAULT));
+            } catch (Exception e) {
+                return false;
+            }
+            final Uri uri = UpdateFileProvider.uriForFile(image);
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent intent = new Intent(Intent.ACTION_SEND);
+                    intent.setPackage(target);
+                    intent.setType("image/png");
+                    intent.putExtra(Intent.EXTRA_STREAM, uri);
+                    intent.setClipData(ClipData.newRawUri("informe", uri));
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    if (phone != null && phone.matches("[0-9]{8,15}")) {
+                        intent.putExtra("jid", phone + "@s.whatsapp.net");
+                    }
+                    try {
+                        startActivity(intent);
+                    } catch (ActivityNotFoundException e) {
+                        Toast.makeText(MainActivity.this, "No se pudo abrir WhatsApp", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+            return true;
+        }
+
         @JavascriptInterface
         public boolean openUrl(final String url) {
             if (url == null || !url.startsWith("https://")) return false;

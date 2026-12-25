@@ -168,7 +168,28 @@ async function main() {
     await evaluate('draftDirty = false; draft = null; navigate("#/alumno/" + state.students[0].id);');
     await waitFor('document.querySelector("[data-action=\\"profile-png\\"]")', 3000, 'profile png button');
     info = await evaluate('({ buttons: Array.from(document.querySelectorAll(".profile-actions .btn")).map(b => b.textContent.trim()) })');
-    check('Profile has Informe PNG button', info.buttons.some((t) => /Informe PNG/.test(t)), info.buttons);
+    check('Profile has Informe button', info.buttons.some((t) => t === 'Informe'), info.buttons);
+
+    info = await evaluate(`(async () => {
+      const calls = [];
+      window.AndroidApp = { shareWhatsApp: (name, data, phone) => { calls.push({ name, size: data.length, phone }); return true; } };
+      const s = state.students[0];
+      const phone = s.phone; s.phone = '612 345 678';
+      await onProfilePng(null, s.id);
+      s.phone = phone; delete window.AndroidApp;
+      return { calls, modal: Boolean(document.querySelector('.report-preview-wrap')) };
+    })()`);
+    check('Informe goes straight to WhatsApp on Android', info.calls.length === 1 && info.calls[0].phone === '34612345678' && info.calls[0].size > 1000 && /\.png$/.test(info.calls[0].name) && !info.modal, info);
+
+    info = await evaluate(`(async () => {
+      const id = state.students[0].id;
+      openStudentModal(id);
+      document.querySelector('#student-form [name="birthDate"]').value = '2004-05-17';
+      onSaveStudent(document.querySelector('#student-form'));
+      await new Promise((r) => setTimeout(r, 300));
+      return { saved: JSON.parse(localStorage.getItem(STORAGE_KEY)).students.find((s) => s.id === id).birthDate, shown: document.querySelector('.profile-meta').textContent };
+    })()`);
+    check('Student form saves and shows the birth date', info.saved === '2004-05-17' && /Nacido el 17/.test(info.shown), info);
 
     // 5) Generate PNG via actual button click
     await evaluate('document.querySelector("[data-action=\\"profile-png\\"]").click();');
@@ -1633,6 +1654,9 @@ async function main() {
       return true;
     })()`);
     await waitFor('document.querySelector("[data-action=\\"modal-confirm\\"]")', 3000, 'clear data dialog');
+    await evaluate('document.querySelector("[data-action=\\"modal-confirm\\"]").click();');
+    await waitFor('document.querySelector(".modal-head h2") && document.querySelector(".modal-head h2").textContent === "Confirma otra vez"', 3000, 'second clear confirm');
+    await sleep(150);
     await evaluate('document.querySelector("[data-action=\\"modal-confirm\\"]").click();');
     await waitFor('window.__clearDone === true && state.students.length === 0 && state.examiners.length === 0', 4000, 'clear data done');
     info = await evaluate(`(() => {

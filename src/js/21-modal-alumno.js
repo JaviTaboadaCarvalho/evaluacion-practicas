@@ -16,6 +16,7 @@ function openStudentModal(id) {
     '</select></label>' +
     '</div>' +
     '<label class="field"><span>Email <em>(opcional)</em></span><input type="email" name="email" maxlength="120" placeholder="alumno@ejemplo.com" value="' + esc(s ? s.email : '') + '" autocomplete="off"></label>' +
+    '<label class="field"><span>Fecha de nacimiento <em>(opcional)</em></span><input type="date" name="birthDate" min="1900-01-01" max="' + todayISO() + '" value="' + esc(s ? s.birthDate || '' : '') + '"></label>' +
     '<label class="field"><span>Fecha de inicio</span><input type="date" name="startDate" max="' + todayISO() + '" value="' + esc(s ? s.startDate : todayISO()) + '"></label>' +
     '<label class="field"><span>Notas <em>(opcional)</em></span><textarea name="notes" rows="3" maxlength="2000" placeholder="Observaciones generales del alumno…">' + esc(s ? s.notes : '') + '</textarea></label>' +
     '<div class="modal-actions">' +

@@ -21,6 +21,7 @@
     "12-bienvenida.js",
     "13-alumnos.js",
     "14-ficha-alumno.js",
+    "14b-nota-examen.js",
     "15-elegir-alumno.js",
     "16-simulacion-de-examen.js",
     "17-formulario-eval.js",

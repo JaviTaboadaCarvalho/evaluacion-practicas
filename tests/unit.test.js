@@ -553,33 +553,20 @@ function loadVoiceContext() {
   return context;
 }
 
-test('voice control module is registered, disabled in the UI and keeps draft safety', () => {
+test('voice control module is registered, enabled and keeps draft safety', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8'));
   const index = manifest.js.indexOf('28-voz.js');
   assert.ok(index > 0, '28-voz.js debe estar registrado en src/manifest.json');
   assert.strictEqual(manifest.js[index + 1], '27-init.js', '28-voz.js debe ir justo antes de 27-init.js');
   const source = fs.readFileSync(path.join(ROOT, 'src', 'js', '28-voz.js'), 'utf8');
-  assert.ok(/const VOICE_ENABLED = false;/.test(source), 'el control por voz debe quedar desactivado');
+  assert.ok(/const VOICE_ENABLED = true;/.test(source), 'el control por voz debe estar activado');
   assert.ok(source.includes('window.rumboVoiceResult'));
   assert.ok(source.includes('window.rumboVoiceError'));
   assert.ok(source.includes('unsavedDraftMessage'), 'la navegación por voz debe respetar los borradores sin guardar');
   assert.ok(source.includes('discardUnsavedDrafts'));
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('const VOICE_ENABLED = false;'));
-  assert.ok(!/data-action="voice/.test(html), 'no debe haber botón visible de voz');
-  assert.ok(!/id="voice-/.test(html), 'no debe haber controles visibles de voz');
-});
-
-test('voice callbacks stay inert while VOICE_ENABLED is false', () => {
-  const context = loadVoiceContext();
-  const info = vm.runInContext(`(() => ({
-    enabled: VOICE_ENABLED,
-    result: window.rumboVoiceResult('ir al inicio'),
-    error: window.rumboVoiceError(1, 'Permiso denegado')
-  }))()`, context);
-  assert.strictEqual(info.enabled, false);
-  assert.strictEqual(info.result, false);
-  assert.strictEqual(info.error, false);
+  assert.ok(html.includes('const VOICE_ENABLED = true;'));
+  assert.ok(/data-action="voice-listen"/.test(html), 'debe existir el botón del micrófono');
 });
 
 test('voice parser navigates, picks students and marks places', () => {
@@ -693,7 +680,7 @@ test('voice parser dictates simulation faults and severities', () => {
   assert.strictEqual(info.unknown.ok, false);
 });
 
-test('Android voice bridge contract is present and disabled by default', () => {
+test('Android voice control is enabled and can reach the recognition service', () => {
   const java = fs.readFileSync(path.join(ROOT, 'android', 'app', 'src', 'main', 'java', 'es', 'rumbo', 'practicas', 'MainActivity.java'), 'utf8');
   ['AndroidVoice', 'SpeechRecognizer', 'EXTRA_PREFER_OFFLINE', 'RECORD_AUDIO', 'REQ_VOICE_PERMISSION',
     'rumboVoiceResult', 'rumboVoiceError', 'startListening', 'stopListening', 'destroy', 'isAvailable',
@@ -703,12 +690,15 @@ test('Android voice bridge contract is present and disabled by default', () => {
   assert.ok(/REQ_VOICE_PERMISSION\s*=\s*1007/.test(java));
   const manifest = fs.readFileSync(path.join(ROOT, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
   assert.ok(manifest.includes('android.permission.RECORD_AUDIO'));
+  assert.ok(manifest.includes('android.speech.RecognitionService'), 'falta <queries> del reconocimiento');
+  const voice = fs.readFileSync(path.join(ROOT, 'src', 'js', '28-voz.js'), 'utf8');
+  assert.ok(voice.includes('const VOICE_ENABLED = true;'));
 });
 
 test('version code is bumped past the previous 1.6 (code 6) APK', () => {
   const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   assert.ok(version.versionCode > 6, 'versionCode debe ser mayor que 6 para instalar sobre la 1.6');
-  assert.ok(version.versionName === '1.9', 'versionName debe ser 1.9');
+  assert.ok(version.versionName === '2.0', 'versionName debe ser 2.0');
 });
 
 test('release APK signing uses a dedicated keystore config instead of the debug key', () => {
@@ -781,6 +771,15 @@ test('Android back button asks for confirmation when pressed twice in a row', ()
   assert.ok(java.includes('BACK_DOUBLE_PRESS_MS'));
   assert.ok(java.includes('¿Cerrar la aplicación?'));
   assert.ok(java.includes('Pulsa atrás otra vez para salir'));
+});
+
+test('exam notes screen is private, limited to the DGT and exposes no bridge', () => {
+  const dir = path.join(__dirname, '..', 'android/app/src/main');
+  const java = fs.readFileSync(path.join(dir, 'java/es/rumbo/practicas/DgtNotesActivity.java'), 'utf8');
+  assert.ok(!java.includes('addJavascriptInterface'));
+  assert.ok(java.includes('.dgt.gob.es'));
+  const manifest = fs.readFileSync(path.join(dir, 'AndroidManifest.xml'), 'utf8');
+  assert.ok(/android:name=".DgtNotesActivity"[^>]*android:exported="false"/.test(manifest));
 });
 
 test('src manifest lists existing files and build is reproducible', () => {

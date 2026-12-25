@@ -99,7 +99,7 @@ function main() {
   }
   run('gh', ['release', 'create', version, APK, '--repo', SLUG, '--target', 'main', '--latest',
     '--title', 'Version ' + version,
-    '--notes', 'Archivar y eliminar alumno al final de su ficha. Pulsar atrás dos veces pide confirmación para cerrar la app.']);
+    '--notes', 'Fecha de nacimiento del alumno. El botón Informe lo envía por WhatsApp. Doble confirmación al borrar todos los datos. Mejoras de seguridad.']);
 
   const localCopy = path.join(ROOT, '..', 'evaluacion-practicas-repo');
   if (fs.existsSync(localCopy)) copyProject(ROOT, localCopy);

@@ -1,7 +1,6 @@
 /* ------------------------ Actualizaciones ---------------------- */
 
 // Repositorio de GitHub desde el que se publican los APK (GitHub Releases).
-const UPDATE_REPO = 'JaviTaboadaCarvalho/evaluacion-practicas';
 const UPDATE_RELEASES_URL = 'https://github.com/JaviTaboadaCarvalho/evaluacion-practicas/releases/latest';
 
 // Estado de la última comprobación/descarga (se pinta en Ajustes).

@@ -215,6 +215,19 @@
     info = await evaluate('({ examDraftNull: examDraft === null, examDirty: examDirty })');
     check('Loading demo data clears stale simulation draft', info.examDraftNull && info.examDirty === false, info);
 
+    for (const way of ['cancel', 'back']) {
+      await evaluate(`(() => { state = demoState(); saveState(); window.__clearKept = false; onClearData().then(() => { window.__clearKept = true; }); return true; })()`);
+      await waitFor('document.querySelector("[data-action=\\"modal-confirm\\"]")', 3000, 'first clear confirm');
+      await evaluate('document.querySelector("[data-action=\\"modal-confirm\\"]").click();');
+      await waitFor('document.querySelector(".modal-head h2") && document.querySelector(".modal-head h2").textContent === "Confirma otra vez"', 3000, 'second clear confirm');
+      await sleep(200);
+      await evaluate(way === 'back' ? 'history.back();' : 'document.querySelector("[data-action=\\"modal-cancel\\"]").click();');
+      await waitFor('window.__clearKept === true', 4000, 'clear cancelled with ' + way);
+      await sleep(150);
+      const kept = await evaluate('({ students: state.students.length, saved: JSON.parse(localStorage.getItem(STORAGE_KEY)).students.length, modal: Boolean(document.querySelector("[data-action=\\"modal-confirm\\"]")) })');
+      check('Second confirmation ' + way + ' keeps all data', kept.students > 0 && kept.saved === kept.students && !kept.modal, kept);
+    }
+
     await evaluate(`(() => {
       state = demoState(); saveState();
       examDraft = { studentId: 'demo-lucia', date: todayISO(), notes: '', faults: {}, isRealExam: false, examinerId: '' }; examDirty = true;
@@ -223,6 +236,9 @@
       return true;
     })()`);
     await waitFor('document.querySelector("[data-action=\\"modal-confirm\\"]")', 3000, 'clear confirm for stale exam draft');
+    await evaluate('document.querySelector("[data-action=\\"modal-confirm\\"]").click();');
+    await waitFor('document.querySelector(".modal-head h2") && document.querySelector(".modal-head h2").textContent === "Confirma otra vez"', 3000, 'second clear confirm');
+    await sleep(150);
     await evaluate('document.querySelector("[data-action=\\"modal-confirm\\"]").click();');
     await waitFor('window.__clearStale === true', 5000, 'clear stale draft done');
     info = await evaluate('({ examDraftNull: examDraft === null, examDirty: examDirty, students: state.students.length })');
@@ -384,6 +400,42 @@
     await waitFor('location.hash === "#/alumnos"', 4000, 'deleted from profile');
     info = await evaluate(`({ student: state.students.some((s) => s.id === '${doomedId}'), evals: state.evaluations.some((e) => e.studentId === '${doomedId}'), sims: state.simulations.some((e) => e.studentId === '${doomedId}') })`);
     check('Deleting from the profile removes the student, classes and simulations', !info.student && !info.evals && !info.sims, info);
+
+    // 46c) Control por voz: botón solo con puente nativo
+    await evaluate('state = demoState(); saveState(); navigate("#/inicio"); render();');
+    check('Voice button is hidden without the Android bridge', await evaluate('!document.querySelector(".voice-fab")'));
+    await evaluate('window.__voiceStarts = 0; window.AndroidVoice = { isAvailable: () => true, startListening: () => { window.__voiceStarts += 1; }, stopListening: () => {} }; render();');
+    await evaluate('document.querySelector(".voice-fab").click();');
+    check('Voice button starts listening', await evaluate('window.__voiceStarts === 1'));
+    await evaluate('window.rumboVoiceResult("ir a alumnos");');
+    await waitFor('location.hash === "#/alumnos"', 3000, 'voice navigation');
+    check('A dictated command navigates', await evaluate('location.hash === "#/alumnos"'));
+    await evaluate('delete window.AndroidVoice; render();');
+
+    // 46d) Nota Examen (DGT)
+    await evaluate('state = demoState(); saveState(); navigate("#/alumno/" + state.students[0].id); render();');
+    await waitFor('Boolean(document.querySelector("[data-action=exam-notes]"))', 3000, 'exam notes button');
+    check('Exam notes button is shown but not operative', await evaluate('document.querySelector("[data-action=exam-notes]").disabled && !isModalOpen()'));
+    await evaluate('dgtNotesEnabled = true; render();');
+    check('Exam notes button sits right after the simulation button', await evaluate('document.querySelector("[data-action=exam-notes]").previousElementSibling.textContent.trim() === "Simulación de examen"'));
+    await evaluate('window.__dgt = null; window.__realApp = window.AndroidApp; window.AndroidApp = { openDgtNotes: (url, script, summary) => { window.__dgt = { url, script, summary }; return true; } };');
+    await evaluate('document.querySelector("[data-action=exam-notes]").click();');
+    await waitFor('Boolean(document.querySelector("#dgt-form"))', 3000, 'exam notes form');
+    await evaluate('const f = document.querySelector("#dgt-form"); f.dni.value = "12345678-z"; f.birthDate.value = "2000-05-09"; f.examDate.value = "2026-12-01"; f.requestSubmit();');
+    await waitFor('Boolean(window.__dgt)', 3000, 'bridge called');
+    info = await evaluate('({ url: window.__dgt.url, summary: window.__dgt.summary, dni: state.students[0].dni, birth: state.students[0].birthDate, saved: normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY))).students[0].dni })');
+    check('Exam notes saves DNI and birth date and opens the DGT', info.url.indexOf('https://sedeapl.dgt.gob.es/') === 0 && info.dni === '12345678Z' && info.birth === '2000-05-09' && info.saved === '12345678Z' && /09\/05\/2000/.test(info.summary), info);
+    info = await evaluate(`(() => {
+      const box = document.createElement('div');
+      box.innerHTML = '<label for="a">NIF/NIE</label><input id="a"><label for="b">Fecha de examen</label><input id="b"><label for="c">Clase de permiso</label><select id="c"><option value="">-</option><option value="1">A2</option><option value="2">B</option></select><label for="d">Fecha de nacimiento</label><input id="d">';
+      document.body.appendChild(box);
+      const filled = eval(window.__dgt.script);
+      const out = { filled, a: box.querySelector('#a').value, b: box.querySelector('#b').value, c: box.querySelector('#c').value, d: box.querySelector('#d').value };
+      box.remove();
+      return out;
+    })()`);
+    check('DGT autofill script fills the four fields by their labels', info.filled === 4 && info.a === '12345678Z' && info.b === '01/12/2026' && info.c === '2' && info.d === '09/05/2000', info);
+    await evaluate('window.AndroidApp = window.__realApp; dgtNotesEnabled = false; render();');
 
     // 47) Places: add, duplicate, delete in-use cleans evaluations and draft
     await evaluate(`(() => {
@@ -881,7 +933,7 @@
       const afterSecond = window.__updateCalls.slice();
       return { initial: initial, during: during, afterSecond: afterSecond };
     })()`);
-    check('Settings shows update panel with version, repo link and manual button', info.initial.hasPanel === true && info.initial.appVersionName === __version.versionName && info.initial.appVersionCode === __version.versionCode && info.initial.text.includes('Versión instalada') && info.initial.text.includes(__version.versionName) && info.initial.text.includes('JaviTaboadaCarvalho/evaluacion-practicas') && info.initial.btnText.includes('Buscar actualización') && info.initial.btnDisabled === false && info.initial.link === 'https://github.com/JaviTaboadaCarvalho/evaluacion-practicas/releases/latest' && info.initial.about.includes('Versión ' + __version.versionName) && info.initial.sideFoot.includes('v' + __version.versionName), info.initial);
+    check('Settings shows update panel with version and manual button', info.initial.hasPanel === true && info.initial.appVersionName === __version.versionName && info.initial.appVersionCode === __version.versionCode && info.initial.text.includes('Versión instalada') && info.initial.text.includes(__version.versionName) && !info.initial.text.includes('(código') && !info.initial.text.includes('Si hay un APK') && info.initial.btnText.includes('Buscar actualización') && info.initial.btnDisabled === false && info.initial.link === '' && info.initial.about.includes('Versión ' + __version.versionName) && info.initial.sideFoot.includes('v' + __version.versionName), info.initial);
     check('Manual update check calls native bridge once and disables button while busy', info.during.calls.length === 1 && info.during.calls[0] === true && info.during.state === 'checking' && info.during.disabled === true && info.afterSecond.length === 1, { during: info.during, afterSecond: info.afterSecond });
 
     info = await evaluate(`(() => {
