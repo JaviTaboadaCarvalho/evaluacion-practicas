@@ -157,7 +157,11 @@ function viewStudent(id) {
       (s.archived ? '<div class="banner subtle">' + icon('archive') + '<div class="banner-text"><strong>Alumno archivado</strong><span>No aparece en el listado de activos ni en las alertas. Puedes restaurarlo desde Editar.</span></div></div>' : '') +
       placesBlock +
       '<div class="detail-grid">' + focusBlock + evolution + simBlock + '</div>' +
-      areas + history
+      areas + history +
+      '<div class="profile-danger">' +
+      '<button type="button" class="btn ghost" data-action="toggle-archive" data-id="' + esc(s.id) + '">' + icon('archive') + (s.archived ? 'Restaurar alumno' : 'Archivar alumno') + '</button>' +
+      '<button type="button" class="btn ghost danger-text" data-action="delete-student" data-id="' + esc(s.id) + '">' + icon('trash') + 'Eliminar alumno</button>' +
+      '</div>'
   };
 }
 

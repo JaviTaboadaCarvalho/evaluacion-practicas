@@ -708,7 +708,7 @@ test('Android voice bridge contract is present and disabled by default', () => {
 test('version code is bumped past the previous 1.6 (code 6) APK', () => {
   const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   assert.ok(version.versionCode > 6, 'versionCode debe ser mayor que 6 para instalar sobre la 1.6');
-  assert.ok(version.versionName === '1.8', 'versionName debe ser 1.8');
+  assert.ok(version.versionName === '1.9', 'versionName debe ser 1.9');
 });
 
 test('release APK signing uses a dedicated keystore config instead of the debug key', () => {
@@ -774,6 +774,13 @@ test('publishing copies only public files and never keys or build output', () =>
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('Android back button asks for confirmation when pressed twice in a row', () => {
+  const java = fs.readFileSync(path.join(__dirname, '..', 'android/app/src/main/java/es/rumbo/practicas/MainActivity.java'), 'utf8');
+  assert.ok(java.includes('BACK_DOUBLE_PRESS_MS'));
+  assert.ok(java.includes('¿Cerrar la aplicación?'));
+  assert.ok(java.includes('Pulsa atrás otra vez para salir'));
 });
 
 test('src manifest lists existing files and build is reproducible', () => {

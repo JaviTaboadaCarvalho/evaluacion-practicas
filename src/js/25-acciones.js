@@ -148,32 +148,35 @@ window.rumboBackupRead = function (status, filename, base64, message) {
   restoreBackupText(text).catch(toastBackupError);
 };
 
-async function onDeleteStudent(id) {
+async function onDeleteStudent(id, fromEditor) {
   const student = studentById(id);
   if (!student) return;
   const count = evaluationsFor(id).length;
   closeModal(false);
   const ok = await confirmDialog({
     title: 'Eliminar alumno',
-    message: 'Se eliminará la ficha de ' + student.name + (count ? ' y sus ' + plural(count, 'evaluación', 'evaluaciones') : '') + '. Esta acción no se puede deshacer.',
+    message: 'Se eliminará la ficha de ' + student.name + (count ? ' y sus ' + plural(count, 'evaluación', 'evaluaciones') : '') + (simulationsFor(id).length ? ' y sus ' + plural(simulationsFor(id).length, 'simulación', 'simulaciones') : '') + '. Esta acción no se puede deshacer.',
     confirmText: 'Eliminar alumno',
     danger: true
   });
   if (!ok) {
-    openStudentModal(id);
+    if (fromEditor) openStudentModal(id);
     return;
   }
   const previousStudents = state.students;
   const previousEvaluations = state.evaluations;
+  const previousSimulations = state.simulations;
   stopRouteTracking({ silent: true, refresh: false });
   routeLive = { state: 'idle', message: '' };
   cancelExaminerRouteSession({ refresh: false });
   examinerRouteLive = { state: 'idle', message: '' };
   state.students = state.students.filter((s) => s.id !== id);
   state.evaluations = state.evaluations.filter((e) => e.studentId !== id);
+  state.simulations = state.simulations.filter((e) => e.studentId !== id);
   if (!commitState(() => {
     state.students = previousStudents;
     state.evaluations = previousEvaluations;
+    state.simulations = previousSimulations;
   })) return;
   resetDrafts();
   navigate('#/alumnos');

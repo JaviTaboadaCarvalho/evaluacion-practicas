@@ -99,7 +99,7 @@ function main() {
   }
   run('gh', ['release', 'create', version, APK, '--repo', SLUG, '--target', 'main', '--latest',
     '--title', 'Version ' + version,
-    '--notes', 'Nueva grabación GPS con 4 botones: iniciar, parar, gpx.studio y Google Maps (aproximado).']);
+    '--notes', 'Archivar y eliminar alumno al final de su ficha. Pulsar atrás dos veces pide confirmación para cerrar la app.']);
 
   const localCopy = path.join(ROOT, '..', 'evaluacion-practicas-repo');
   if (fs.existsSync(localCopy)) copyProject(ROOT, localCopy);

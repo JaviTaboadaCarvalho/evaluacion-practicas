@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3f66">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-SMxpGQRx5T3gLxhNMbmeBH6goi0FCFuMVqvG/LJ1mG8='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-yd0FaPpLfdqFw5oyAs93g7zRHoJVWuvrGmNxz/wHyDc='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <meta name="description" content="Evaluación Prácticas: gestiona tus alumnos de autoescuela, eval&uacute;a sus clases pr&aacute;cticas y descubre en qu&eacute; fallan para saber en qu&eacute; centrarte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1784,6 +1784,10 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 }
 .report-preview-wrap img { display: block; width: 100%; height: auto; }
 
+
+/* Archivar / eliminar al final de la ficha */
+.profile-danger { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.profile-danger .btn { flex: 1 1 180px; justify-content: center; }
 /* ----------------------------- Modales -------------------------- */
 
 body.modal-open { overflow: hidden; }
@@ -2631,8 +2635,8 @@ const APP_VERSION = 1;
 /* ------------------------- Utilidades ------------------------- */
 
 // Versión de la app (la sustituye scripts/build.js desde version.json).
-const APP_VERSION_NAME = '1.8';
-const APP_VERSION_CODE = Number('8');
+const APP_VERSION_NAME = '1.9';
+const APP_VERSION_CODE = Number('9');
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -5591,7 +5595,11 @@ function viewStudent(id) {
       (s.archived ? '<div class="banner subtle">' + icon('archive') + '<div class="banner-text"><strong>Alumno archivado</strong><span>No aparece en el listado de activos ni en las alertas. Puedes restaurarlo desde Editar.</span></div></div>' : '') +
       placesBlock +
       '<div class="detail-grid">' + focusBlock + evolution + simBlock + '</div>' +
-      areas + history
+      areas + history +
+      '<div class="profile-danger">' +
+      '<button type="button" class="btn ghost" data-action="toggle-archive" data-id="' + esc(s.id) + '">' + icon('archive') + (s.archived ? 'Restaurar alumno' : 'Archivar alumno') + '</button>' +
+      '<button type="button" class="btn ghost danger-text" data-action="delete-student" data-id="' + esc(s.id) + '">' + icon('trash') + 'Eliminar alumno</button>' +
+      '</div>'
   };
 }
 
@@ -7326,32 +7334,35 @@ window.rumboBackupRead = function (status, filename, base64, message) {
   restoreBackupText(text).catch(toastBackupError);
 };
 
-async function onDeleteStudent(id) {
+async function onDeleteStudent(id, fromEditor) {
   const student = studentById(id);
   if (!student) return;
   const count = evaluationsFor(id).length;
   closeModal(false);
   const ok = await confirmDialog({
     title: 'Eliminar alumno',
-    message: 'Se eliminará la ficha de ' + student.name + (count ? ' y sus ' + plural(count, 'evaluación', 'evaluaciones') : '') + '. Esta acción no se puede deshacer.',
+    message: 'Se eliminará la ficha de ' + student.name + (count ? ' y sus ' + plural(count, 'evaluación', 'evaluaciones') : '') + (simulationsFor(id).length ? ' y sus ' + plural(simulationsFor(id).length, 'simulación', 'simulaciones') : '') + '. Esta acción no se puede deshacer.',
     confirmText: 'Eliminar alumno',
     danger: true
   });
   if (!ok) {
-    openStudentModal(id);
+    if (fromEditor) openStudentModal(id);
     return;
   }
   const previousStudents = state.students;
   const previousEvaluations = state.evaluations;
+  const previousSimulations = state.simulations;
   stopRouteTracking({ silent: true, refresh: false });
   routeLive = { state: 'idle', message: '' };
   cancelExaminerRouteSession({ refresh: false });
   examinerRouteLive = { state: 'idle', message: '' };
   state.students = state.students.filter((s) => s.id !== id);
   state.evaluations = state.evaluations.filter((e) => e.studentId !== id);
+  state.simulations = state.simulations.filter((e) => e.studentId !== id);
   if (!commitState(() => {
     state.students = previousStudents;
     state.evaluations = previousEvaluations;
+    state.simulations = previousSimulations;
   })) return;
   resetDrafts();
   navigate('#/alumnos');
@@ -7804,7 +7815,7 @@ async function onClick(event) {
     }
     if (action === 'delete-student') {
       event.preventDefault();
-      await onDeleteStudent(id);
+      await onDeleteStudent(id, Boolean(actionEl.closest('#student-form')));
       return;
     }
     if (action === 'toggle-archive') {

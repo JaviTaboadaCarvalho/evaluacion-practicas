@@ -842,3 +842,7 @@
 }
 .report-preview-wrap img { display: block; width: 100%; height: auto; }
 
+
+/* Archivar / eliminar al final de la ficha */
+.profile-danger { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.profile-danger .btn { flex: 1 1 180px; justify-content: center; }

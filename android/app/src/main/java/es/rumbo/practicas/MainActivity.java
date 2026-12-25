@@ -2,10 +2,12 @@ package es.rumbo.practicas;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
@@ -14,6 +16,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.OpenableColumns;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
@@ -86,6 +89,9 @@ public class MainActivity extends Activity {
     private String pendingGeoOrigin;
     private GeolocationPermissions.Callback pendingGeoCallback;
     private boolean pendingGpsStart;
+    /** Dos pulsaciones de "atrás" dentro de este margen piden cerrar la app. */
+    private static final long BACK_DOUBLE_PRESS_MS = 2000;
+    private long lastBackPressMs;
     private boolean receiverRegistered;
     private AppUpdater updater;
     private SpeechRecognizer speechRecognizer;
@@ -767,11 +773,33 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        long now = SystemClock.elapsedRealtime();
+        if (lastBackPressMs != 0 && now - lastBackPressMs <= BACK_DOUBLE_PRESS_MS) {
+            lastBackPressMs = 0;
+            confirmExit();
+            return;
+        }
+        lastBackPressMs = now;
         if (web != null && web.canGoBack()) {
             web.goBack();
         } else {
-            super.onBackPressed();
+            Toast.makeText(this, "Pulsa atrás otra vez para salir", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void confirmExit() {
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("¿Cerrar la aplicación?")
+                .setMessage("Se perderá lo que no hayas guardado y se detendrá la grabación GPS si está en marcha.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Cerrar", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        finish();
+                    }
+                })
+                .show();
     }
 
     @Override

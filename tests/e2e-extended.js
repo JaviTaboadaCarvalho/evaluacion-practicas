@@ -360,6 +360,31 @@
     })()`);
     check('Student filters and search cover active/archived/all, email and phone', info.active === 2 && info.archived === 1 && info.archivedNames[0] === 'Alumno Dos' && info.all === 3 && info.searchEmail === 1 && info.searchNames[0] === 'Alumno Dos' && info.searchPhone === 1 && info.searchPhoneNames[0] === 'Alumno Uno' && info.restored === 3, info);
 
+    // 46b) Botones de archivar y eliminar al final de la ficha
+    await evaluate('state = demoState(); saveState(); navigate("#/alumno/" + state.students[0].id);');
+    await waitFor('Boolean(document.querySelector("#view .profile-danger"))', 3000, 'profile end buttons');
+    info = await evaluate(`(() => {
+      const box = document.querySelector('#view .profile-danger');
+      return { last: box === document.querySelector('#view').lastElementChild, labels: Array.from(box.querySelectorAll('button')).map((b) => b.textContent.trim()) };
+    })()`);
+    check('Profile ends with archive and delete buttons', info.last && info.labels.join('|') === 'Archivar alumno|Eliminar alumno', info);
+    await evaluate('document.querySelector(".profile-danger [data-action=toggle-archive]").click();');
+    await waitFor('state.students[0].archived === true && /Restaurar alumno/.test(document.querySelector(".profile-danger").textContent)', 4000, 'archived from profile end');
+    await evaluate('document.querySelector(".profile-danger [data-action=delete-student]").click();');
+    await waitFor('Boolean(document.querySelector("[data-action=modal-cancel]"))', 3000, 'delete confirm from profile');
+    await evaluate('document.querySelector("[data-action=modal-cancel]").click();');
+    await sleep(300);
+    info = await evaluate('({ modal: isModalOpen(), hash: location.hash, id: state.students[0].id })');
+    check('Cancelling delete from the profile stays on the profile without opening the editor', info.modal === false && info.hash === '#/alumno/' + info.id, info);
+    const doomedId = info.id;
+    await evaluate('state.simulations.push({ id: "sim_doomed", studentId: state.students[0].id, date: "2026-12-01", faults: {} });');
+    await evaluate('document.querySelector(".profile-danger [data-action=delete-student]").click();');
+    await waitFor('Boolean(document.querySelector("[data-action=modal-confirm]"))', 3000, 'delete confirm again');
+    await evaluate('document.querySelector("[data-action=modal-confirm]").click();');
+    await waitFor('location.hash === "#/alumnos"', 4000, 'deleted from profile');
+    info = await evaluate(`({ student: state.students.some((s) => s.id === '${doomedId}'), evals: state.evaluations.some((e) => e.studentId === '${doomedId}'), sims: state.simulations.some((e) => e.studentId === '${doomedId}') })`);
+    check('Deleting from the profile removes the student, classes and simulations', !info.student && !info.evals && !info.sims, info);
+
     // 47) Places: add, duplicate, delete in-use cleans evaluations and draft
     await evaluate(`(() => {
       state = demoState(); saveState(); ui.studentSearch = ''; ui.studentFilter = 'active'; draft = null; draftDirty = false; clearExamDraft();

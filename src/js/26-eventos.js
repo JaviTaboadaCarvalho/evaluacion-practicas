@@ -131,7 +131,7 @@ async function onClick(event) {
     }
     if (action === 'delete-student') {
       event.preventDefault();
-      await onDeleteStudent(id);
+      await onDeleteStudent(id, Boolean(actionEl.closest('#student-form')));
       return;
     }
     if (action === 'toggle-archive') {
