@@ -2,6 +2,8 @@
 
 App offline para autoescuelas: evaluación de prácticas de conducir, asistencias por lugar, analítica de examinadores, rutas GPS, informes PNG y copias de seguridad. Funciona como web instalable (PWA) y como APK Android con WebView nativo.
 
+Cambios de cada versión: [CHANGELOG.md](CHANGELOG.md). Cómo publicar: [docs/publicar.md](docs/publicar.md).
+
 ## Estructura
 
 ```
@@ -9,7 +11,7 @@ src/                      Código fuente web (se concatena; no editar index.html
   index.template.html     Plantilla HTML con placeholders (@@STYLES@@, @@CSP@@, ...)
   manifest.json           Orden de módulos CSS y JS
   styles/                 Hojas de estilo por bloques (01-base ... 04-overlays)
-  js/                     Módulos JS (01 ... 27) + safety.js
+  js/                     Módulos JS (01 ... 28) + safety.js
 scripts/
   build.js                Genera index.html, sincroniza assets/www y sw.js; inyecta CSP y versión
   version.js              Lee y valida version.json (fuente única de versión)
@@ -18,7 +20,7 @@ scripts/
   make-e2e.js             Genera tests/e2e-full.js (suite base + extendida)
 version.json              Versión de la app: versionCode y versionName
 index.html                Salida generada (copia idéntica en assets/www/index.html)
-sw.js                     Service Worker (caché evaluacion-practicas-v11; copia en assets/www)
+sw.js                     Service Worker (caché evaluacion-practicas-v16; copia en assets/www)
 assets/www/               Copia web publicable (index.html + sw.js)
 android/                  Proyecto Android (Gradle + fuentes Java nativas)
   app/src/main/           AndroidManifest.xml, res/, assets/www/, java/es/rumbo/practicas/
@@ -138,6 +140,7 @@ Puentes JavaScript expuestos:
 | `AndroidBackup` | `saveBackup(filename, json)` | Guarda la copia JSON con el selector SAF (`ACTION_CREATE_DOCUMENT`). Devuelve `window.rumboBackupResult('ok' \| 'cancel')`. |
 | `AndroidBackup` | `saveFile(filename, mimeType, base64)` | Guarda GPX o PNG con el selector SAF. Devuelve `window.rumboFileResult('ok' \| 'cancel', filename)`. |
 | `AndroidGps` | `start()` / `stop()` | Arranca o detiene la grabación GPS en segundo plano. |
+| `AndroidStore` | `load()` / `save(json)` | Lee y escribe los datos en un archivo privado de la app (`estado.json`). |
 | `AndroidUpdater` | `getVersionName()`, `getVersionCode()`, `check(manual)` | Comprueba, descarga y lanza la instalación de un APK nuevo desde GitHub Releases. Devuelve el estado con `window.rumboUpdateStatus(estado, mensaje, progreso)`. |
 
 - **Importar copia:** `WebChromeClient.onShowFileChooser` abre `ACTION_GET_CONTENT` (`*/*`, `CATEGORY_OPENABLE`) y entrega el `Uri` al `ValueCallback` del `<input type="file">`.
@@ -156,5 +159,5 @@ Permisos declarados: `INTERNET`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION
 
 ## Notas
 
-- `sw.js` mantiene la caché `evaluacion-practicas-v11`; no cambiar sin subir versión (`npm run bump:sw`).
+- `sw.js` mantiene la caché `evaluacion-practicas-v16`; no cambiar sin subir versión (`npm run bump:sw`).
 - `legacy-apk/` conserva los archivos del APK original extraídos (manifest, dex, recursos, icono) solo como referencia; el proyecto Android actual está en `android/`.
