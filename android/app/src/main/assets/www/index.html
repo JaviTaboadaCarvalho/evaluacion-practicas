@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3f66">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-LKHFZs5dcSVY/3T9LedTxDCH22t2T1ozvBlkXMN5J70='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-MhYzeKQ52gepaiT5S9Aq6JbXuvxb16jCV3MxxmfTgiU='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <meta name="description" content="Evaluación Prácticas: gestiona tus alumnos de autoescuela, eval&uacute;a sus clases pr&aacute;cticas y descubre en qu&eacute; fallan para saber en qu&eacute; centrarte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -4674,6 +4674,46 @@ function routeRowLabel(row) {
   return [fmtRouteTime(row.route.startedAt), examiner ? examiner.name : '', row.studentName || ''].filter(Boolean).join(' · ');
 }
 
+/** Rutas revisadas para analizarlas fuera. Sin alumnos ni nombres de examinadores. */
+function examRoutesPayload() {
+  const routes = [];
+  state.examinerRoutes.forEach((row) => {
+    if (!row || !row.route || !row.reviewedAt) return;
+    const marks = examMarks(row);
+    if (!marks || marks.points.length < 2) return;
+    routes.push({
+      id: row.id,
+      examiner: row.examinerId,
+      date: row.date,
+      startT: marks.startT,
+      cutT: marks.cutT,
+      cutEstimated: marks.estimated,
+      destination: row.destination || '',
+      points: marks.points.map((p) => [p.lat, p.lng, p.t, p.acc])
+    });
+  });
+  return { app: 'evaluacion-practicas', type: 'rutas-examen', format: 1, routes };
+}
+
+function exportExamRoutes() {
+  const payload = examRoutesPayload();
+  if (!payload.routes.length) {
+    toast('No hay rutas revisadas para exportar', 'error');
+    return;
+  }
+  const saved = downloadFile('rutas-examen-' + todayISO() + '.json', JSON.stringify(payload), 'application/json');
+  if (!(saved && hasNativeFileSave())) toast(plural(payload.routes.length, 'ruta exportada', 'rutas exportadas'));
+}
+
+function exportRoutesPanelHtml() {
+  const count = examRoutesPayload().routes.length;
+  if (!count) return '';
+  return '<section class="panel" id="export-routes">' +
+    sectionHead('Exportar rutas', '', '', plural(count, 'ruta revisada', 'rutas revisadas')) +
+    '<div class="btn-row"><button type="button" class="btn ghost" data-action="export-exam-routes">Exportar rutas</button></div>' +
+    '<p class="hint">Incluye recorrido, horas, fin de la autónoma y destino. No lleva nombres de alumnos ni de examinadores.</p></section>';
+}
+
 function pendingRoutesPanelHtml() {
   const rows = pendingExamRoutes();
   if (!rows.length) return '';
@@ -7529,7 +7569,7 @@ function viewExaminadores() {
     title: 'Examinadores',
     html:
       pageHead('Examinadores', 'Gestiona quién evalúa los exámenes reales y descubre qué faltas penaliza más cada uno.', '') +
-      '<div id="pending-wrap">' + pendingRoutesPanelHtml() + '</div>' +
+      '<div id="pending-wrap">' + pendingRoutesPanelHtml() + exportRoutesPanelHtml() + '</div>' +
       '<section class="panel">' +
       sectionHead('Nuevo examinador', '', '', 'Se guardan en este dispositivo y se incluyen en tus copias de seguridad') +
       '<form id="examiners-form" class="places-form">' +
@@ -7649,7 +7689,7 @@ function paintExaminerAnalytics() {
   const wrap = $('#examiner-analytics');
   if (wrap) wrap.innerHTML = examinerAnalyticsHtml();
   const pending = $('#pending-wrap');
-  if (pending) pending.innerHTML = pendingRoutesPanelHtml();
+  if (pending) pending.innerHTML = pendingRoutesPanelHtml() + exportRoutesPanelHtml();
   paintRecordingPill();
 }
 
@@ -8855,6 +8895,11 @@ async function onClick(event) {
     if (action === 'next-examiner-exam') {
       event.preventDefault();
       nextExaminerExam();
+      return;
+    }
+    if (action === 'export-exam-routes') {
+      event.preventDefault();
+      exportExamRoutes();
       return;
     }
     if (action === 'adjust-route') {

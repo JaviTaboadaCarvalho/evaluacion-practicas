@@ -2230,6 +2230,15 @@ async function main() {
         return { before, estimated, moved, points, after: saved.route.points.length, destination: saved.destination, cut: saved.cutT - saved.route.startedAt, reviewed: Boolean(saved.reviewedAt), pending: pendingExamRoutes().length };
       })()`);
       check('Route review estimates minute 10, saves the correction and keeps the original points', info.estimated && info.before === 600000 && info.moved === 620000 && info.after === info.points && info.destination === 'Estación' && info.cut === 620000 && info.reviewed && info.pending === 0, info);
+      info = await evaluate(`(async () => {
+        state.examinerRoutes[0].studentName = 'Alumno Uno';
+        const text = JSON.stringify(examRoutesPayload());
+        const data = JSON.parse(text);
+        let rejected = false;
+        try { await restoreBackupText(text); } catch (err) { rejected = true; }
+        return { routes: data.routes.length, points: data.routes[0].points.length, destination: data.routes[0].destination, names: text.includes('Alumno Uno') || text.includes(state.examiners[0].name), rejected, button: Boolean(document.querySelector('[data-action="export-exam-routes"]')) };
+      })()`);
+      check('Route export has reviewed routes without names and cannot replace app data', info.routes === 1 && info.points === 151 && info.destination === 'Estación' && !info.names && info.rejected && info.button, info);
       await sleep(300);
       await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
       await evaluate('document.querySelector("#toast-root").innerHTML = ""; openRouteReview(state.examinerRoutes[0].id);');

@@ -36,6 +36,46 @@ function routeRowLabel(row) {
   return [fmtRouteTime(row.route.startedAt), examiner ? examiner.name : '', row.studentName || ''].filter(Boolean).join(' · ');
 }
 
+/** Rutas revisadas para analizarlas fuera. Sin alumnos ni nombres de examinadores. */
+function examRoutesPayload() {
+  const routes = [];
+  state.examinerRoutes.forEach((row) => {
+    if (!row || !row.route || !row.reviewedAt) return;
+    const marks = examMarks(row);
+    if (!marks || marks.points.length < 2) return;
+    routes.push({
+      id: row.id,
+      examiner: row.examinerId,
+      date: row.date,
+      startT: marks.startT,
+      cutT: marks.cutT,
+      cutEstimated: marks.estimated,
+      destination: row.destination || '',
+      points: marks.points.map((p) => [p.lat, p.lng, p.t, p.acc])
+    });
+  });
+  return { app: 'evaluacion-practicas', type: 'rutas-examen', format: 1, routes };
+}
+
+function exportExamRoutes() {
+  const payload = examRoutesPayload();
+  if (!payload.routes.length) {
+    toast('No hay rutas revisadas para exportar', 'error');
+    return;
+  }
+  const saved = downloadFile('rutas-examen-' + todayISO() + '.json', JSON.stringify(payload), 'application/json');
+  if (!(saved && hasNativeFileSave())) toast(plural(payload.routes.length, 'ruta exportada', 'rutas exportadas'));
+}
+
+function exportRoutesPanelHtml() {
+  const count = examRoutesPayload().routes.length;
+  if (!count) return '';
+  return '<section class="panel" id="export-routes">' +
+    sectionHead('Exportar rutas', '', '', plural(count, 'ruta revisada', 'rutas revisadas')) +
+    '<div class="btn-row"><button type="button" class="btn ghost" data-action="export-exam-routes">Exportar rutas</button></div>' +
+    '<p class="hint">Incluye recorrido, horas, fin de la autónoma y destino. No lleva nombres de alumnos ni de examinadores.</p></section>';
+}
+
 function pendingRoutesPanelHtml() {
   const rows = pendingExamRoutes();
   if (!rows.length) return '';

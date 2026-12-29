@@ -6,6 +6,7 @@
 - Copia automática en la carpeta que elijas y bloqueo de la app con huella, PIN o patrón.
 - Botón «Siguiente examen»: guarda la ruta y empieza otra sin parar el GPS.
 - Rutas de examen pendientes de revisar: mapa de OpenStreetMap, inicio del examen, fin de la conducción autónoma, destino y alumno. La ruta original no se modifica.
+- Botón «Exportar rutas»: un archivo con las rutas revisadas, sin nombres de alumnos ni de examinadores.
 
 ## 2.3.1
 

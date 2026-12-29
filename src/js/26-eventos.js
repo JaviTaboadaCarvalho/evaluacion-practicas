@@ -196,6 +196,11 @@ async function onClick(event) {
       nextExaminerExam();
       return;
     }
+    if (action === 'export-exam-routes') {
+      event.preventDefault();
+      exportExamRoutes();
+      return;
+    }
     if (action === 'adjust-route') {
       event.preventDefault();
       openRouteReview(id);
