@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3f66">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-VLu+a5FhLeHNSmXBjtY9nNAxQ8uicG10QP65EQdL3rs='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-I7sx6dQtCzVmEP1FoEsFZ10DjE6ZmNICDQyiM31gH0w='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <meta name="description" content="Evaluación Prácticas: gestiona tus alumnos de autoescuela, eval&uacute;a sus clases pr&aacute;cticas y descubre en qu&eacute; fallan para saber en qu&eacute; centrarte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1018,6 +1018,9 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
   color: var(--text-2);
   font-size: 12px;
   text-decoration: none;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .meta-link .icon { width: 15px; height: 15px; color: var(--muted); }
@@ -1187,22 +1190,22 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 
 .eval-student > div:not(.eval-focus) { flex: 1; min-width: 140px; display: flex; flex-direction: column; line-height: 1.3; }
 .eval-student strong { font-size: 13.5px; }
-.eval-student span { font-size: 11px; color: var(--muted); }
+.eval-student span:not(.avatar) { font-size: 11px; color: var(--muted); }
 
 .eval-focus {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 46%;
+  max-width: 100%;
   padding: 6px 10px;
-  border-radius: 999px;
+  border-radius: 14px;
   background: var(--amber-soft);
   color: var(--text-2);
   font-size: 10.5px;
 }
 
 .eval-focus .icon { width: 14px; height: 14px; color: var(--amber); flex: none; }
-.eval-focus span { color: var(--text-2); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eval-focus span:not(.avatar) { color: var(--text-2); font-size: 10.5px; min-width: 0; overflow-wrap: anywhere; }
 
 .form-panel { padding: 15px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -1872,24 +1875,29 @@ body.modal-open { overflow: hidden; }
 
 .recording-pill {
   position: fixed;
-  left: 50%;
+  left: 8px;
+  right: 8px;
+  margin: 0 auto;
   top: calc(10px + env(safe-area-inset-top));
-  transform: translateX(-50%);
   z-index: 90;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   width: max-content;
-  max-width: calc(100% - 20px);
-  padding: 8px 12px;
+  max-width: calc(100% - 16px);
+  padding: 7px 9px;
   border: 2px solid var(--red);
   border-radius: 14px;
   background: var(--surface, #fff);
   color: inherit;
   font-weight: 600;
 }
+
+/* Deja sitio arriba para que el aviso no tape la cabecera. */
+body.has-recording-pill { padding-top: 64px; }
+.recording-pill .btn { white-space: nowrap; }
 
 /* --------------------------- Responsive ------------------------- */
 
@@ -1952,7 +1960,7 @@ body.modal-open { overflow: hidden; }
   .eval-dock { bottom: calc(72px + env(safe-area-inset-bottom)); }
   .modal-backdrop { align-items: flex-end; padding: 0; }
   .modal, .modal.small { width: 100%; max-height: 92vh; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
-  .student-grid, .picker-grid { grid-template-columns: 1fr; }
+  .student-grid, .picker-grid { grid-template-columns: minmax(0, 1fr); }
   .form-grid { grid-template-columns: 1fr; }
   .welcome { padding: 24px; border-radius: 20px; }
   .feature-grid { grid-template-columns: 1fr; }
@@ -2669,8 +2677,8 @@ const APP_VERSION = 1;
 /* ------------------------- Utilidades ------------------------- */
 
 // Versión de la app (la sustituye scripts/build.js desde version.json).
-const APP_VERSION_NAME = '2.3';
-const APP_VERSION_CODE = Number('13');
+const APP_VERSION_NAME = '2.3.1';
+const APP_VERSION_CODE = Number('14');
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -4233,15 +4241,17 @@ function paintRecordingPill() {
   let pill = $('#recording-pill');
   if (!examinerRouteSession || $('[data-examiner-route-panel][data-examiner-id="' + examinerRouteSession.examinerId + '"]')) {
     if (pill) pill.remove();
+    document.body.classList.remove('has-recording-pill');
     return;
   }
+  document.body.classList.add('has-recording-pill');
   if (!pill) {
     pill = document.createElement('div');
     pill.id = 'recording-pill';
     pill.className = 'recording-pill';
     document.body.appendChild(pill);
   }
-  pill.innerHTML = '<span>Grabando ruta del examinador</span>' +
+  pill.innerHTML = '<span>Grabando ruta</span>' +
     '<button type="button" class="btn soft sm" data-action="show-examiner-route">Ver</button>' +
     '<button type="button" class="btn primary sm" data-action="stop-examiner-route">Parar y guardar</button>';
 }
@@ -4639,6 +4649,14 @@ function topWeaknesses(studentId, limit) {
       return b.falla - a.falla || b.weakness - a.weakness || qb - qa || a.skill.name.localeCompare(b.skill.name, 'es');
     })
     .slice(0, max);
+}
+
+/* Hay habilidades con el mismo nombre en varios apartados: se indica cuál es. */
+function skillLabel(skill) {
+  const same = CATEGORIES.filter((c) => c.skills.some((s) => s.name === skill.name));
+  if (same.length < 2) return skill.name;
+  const own = same.find((c) => c.skills.some((s) => s.id === skill.id));
+  return own ? skill.name + ' (' + own.name + ')' : skill.name;
 }
 
 function globalWeaknesses(limit) {
@@ -6471,7 +6489,7 @@ function viewEvalForm(studentId, evaluationId) {
       '<div class="eval-student">' +
       avatar(student.name, 'lg') +
       '<div><strong>' + esc(student.name) + '</strong><span>' + esc(student.permit) + ' · ' + plural(evaluationsFor(student.id).length, 'clase registrada', 'clases registradas') + '</span></div>' +
-      (weak.length ? '<div class="eval-focus">' + icon('target') + '<span>Foco de hoy: <strong>' + weak.map((w) => esc(w.skill.name)).join(' · ') + '</strong></span></div>' : '<span class="badge green">Primera evaluación</span>') +
+      (weak.length ? '<div class="eval-focus">' + icon('target') + '<span>Foco de hoy: <strong>' + weak.map((w) => esc(skillLabel(w.skill))).join(' · ') + '</strong></span></div>' : '<span class="badge green">Primera evaluación</span>') +
       '</div>' +
       '<form id="eval-form" novalidate>' +
       '<section class="panel form-panel">' +

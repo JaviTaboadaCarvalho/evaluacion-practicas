@@ -87,6 +87,14 @@ function topWeaknesses(studentId, limit) {
     .slice(0, max);
 }
 
+/* Hay habilidades con el mismo nombre en varios apartados: se indica cuál es. */
+function skillLabel(skill) {
+  const same = CATEGORIES.filter((c) => c.skills.some((s) => s.name === skill.name));
+  if (same.length < 2) return skill.name;
+  const own = same.find((c) => c.skills.some((s) => s.id === skill.id));
+  return own ? skill.name + ' (' + own.name + ')' : skill.name;
+}
+
 function globalWeaknesses(limit) {
   return skillStats(null)
     .filter((s) => s.falla > 0 || s.mejorable > 0)

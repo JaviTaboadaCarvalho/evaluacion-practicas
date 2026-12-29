@@ -41,15 +41,17 @@ function paintRecordingPill() {
   let pill = $('#recording-pill');
   if (!examinerRouteSession || $('[data-examiner-route-panel][data-examiner-id="' + examinerRouteSession.examinerId + '"]')) {
     if (pill) pill.remove();
+    document.body.classList.remove('has-recording-pill');
     return;
   }
+  document.body.classList.add('has-recording-pill');
   if (!pill) {
     pill = document.createElement('div');
     pill.id = 'recording-pill';
     pill.className = 'recording-pill';
     document.body.appendChild(pill);
   }
-  pill.innerHTML = '<span>Grabando ruta del examinador</span>' +
+  pill.innerHTML = '<span>Grabando ruta</span>' +
     '<button type="button" class="btn soft sm" data-action="show-examiner-route">Ver</button>' +
     '<button type="button" class="btn primary sm" data-action="stop-examiner-route">Parar y guardar</button>';
 }

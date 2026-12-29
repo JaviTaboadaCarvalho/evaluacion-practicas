@@ -82,24 +82,29 @@ body.modal-open { overflow: hidden; }
 
 .recording-pill {
   position: fixed;
-  left: 50%;
+  left: 8px;
+  right: 8px;
+  margin: 0 auto;
   top: calc(10px + env(safe-area-inset-top));
-  transform: translateX(-50%);
   z-index: 90;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   width: max-content;
-  max-width: calc(100% - 20px);
-  padding: 8px 12px;
+  max-width: calc(100% - 16px);
+  padding: 7px 9px;
   border: 2px solid var(--red);
   border-radius: 14px;
   background: var(--surface, #fff);
   color: inherit;
   font-weight: 600;
 }
+
+/* Deja sitio arriba para que el aviso no tape la cabecera. */
+body.has-recording-pill { padding-top: 64px; }
+.recording-pill .btn { white-space: nowrap; }
 
 /* --------------------------- Responsive ------------------------- */
 
@@ -162,7 +167,7 @@ body.modal-open { overflow: hidden; }
   .eval-dock { bottom: calc(72px + env(safe-area-inset-bottom)); }
   .modal-backdrop { align-items: flex-end; padding: 0; }
   .modal, .modal.small { width: 100%; max-height: 92vh; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
-  .student-grid, .picker-grid { grid-template-columns: 1fr; }
+  .student-grid, .picker-grid { grid-template-columns: minmax(0, 1fr); }
   .form-grid { grid-template-columns: 1fr; }
   .welcome { padding: 24px; border-radius: 20px; }
   .feature-grid { grid-template-columns: 1fr; }

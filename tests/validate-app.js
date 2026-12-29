@@ -87,7 +87,7 @@ const checks = {
   updaterAutoCheck: /setTimeout\(startAutoUpdateCheck/.test(html),
   updaterOffline: !/fetch\(/.test(html) && !/XMLHttpRequest/.test(html) && /connect-src 'none'/.test(html),
   updaterVersionInjected: !/@@APP_VERSION/.test(html) && /const APP_VERSION_NAME = '\d+\.\d+'/.test(html) && /const APP_VERSION_CODE = Number\('\d+'\)/.test(html),
-  sw: fs.readFileSync(path.join(root, 'sw.js'), 'utf8').includes("evaluacion-practicas-v17") && fs.readFileSync(path.join(root, 'assets', 'www', 'sw.js'), 'utf8').includes("evaluacion-practicas-v17")
+  sw: fs.readFileSync(path.join(root, 'sw.js'), 'utf8').includes("evaluacion-practicas-v18") && fs.readFileSync(path.join(root, 'assets', 'www', 'sw.js'), 'utf8').includes("evaluacion-practicas-v18")
 };
 console.log(JSON.stringify(checks, null, 2));
 if (!ok || Object.values(checks).some((v) => !v)) process.exit(1);

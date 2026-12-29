@@ -20,7 +20,7 @@ scripts/
   make-e2e.js             Genera tests/e2e-full.js (suite base + extendida)
 version.json              Versión de la app: versionCode y versionName
 index.html                Salida generada (copia idéntica en assets/www/index.html)
-sw.js                     Service Worker (caché evaluacion-practicas-v17; copia en assets/www)
+sw.js                     Service Worker (caché evaluacion-practicas-v18; copia en assets/www)
 assets/www/               Copia web publicable (index.html + sw.js)
 android/                  Proyecto Android (Gradle + fuentes Java nativas)
   app/src/main/           AndroidManifest.xml, res/, assets/www/, java/es/rumbo/practicas/
@@ -159,5 +159,5 @@ Permisos declarados: `INTERNET`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION
 
 ## Notas
 
-- `sw.js` mantiene la caché `evaluacion-practicas-v17`; no cambiar sin subir versión (`npm run bump:sw`).
+- `sw.js` mantiene la caché `evaluacion-practicas-v18`; no cambiar sin subir versión (`npm run bump:sw`).
 - `legacy-apk/` conserva los archivos del APK original extraídos (manifest, dex, recursos, icono) solo como referencia; el proyecto Android actual está en `android/`.
