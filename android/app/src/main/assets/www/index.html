@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3f66">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-KPGJj55PzP/rMe2YqqfX0XBZCqXetblWBwmPEgdNK8Q='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-VLu+a5FhLeHNSmXBjtY9nNAxQ8uicG10QP65EQdL3rs='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <meta name="description" content="Evaluación Prácticas: gestiona tus alumnos de autoescuela, eval&uacute;a sus clases pr&aacute;cticas y descubre en qu&eacute; fallan para saber en qu&eacute; centrarte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -2669,8 +2669,8 @@ const APP_VERSION = 1;
 /* ------------------------- Utilidades ------------------------- */
 
 // Versión de la app (la sustituye scripts/build.js desde version.json).
-const APP_VERSION_NAME = '2.2';
-const APP_VERSION_CODE = Number('12');
+const APP_VERSION_NAME = '2.3';
+const APP_VERSION_CODE = Number('13');
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -8593,7 +8593,7 @@ function onHashChange() {
 /** Un formulario abierto y sin tocar no se reutiliza otro día con la fecha antigua. */
 function dropUntouchedDrafts() {
   const hash = location.hash;
-  if (draft && !draftDirty && !draft.route && hash.indexOf('#/evalua') !== 0) draft = null;
+  if (draft && !draftDirty && hash.indexOf('#/evalua') !== 0) draft = null;
   if (examDraft && !examDirty && hash.indexOf('#/simulacion/nueva/') !== 0) clearExamDraft();
 }
 
@@ -8603,7 +8603,7 @@ const DRAFT_KEY = 'rumbo.v1.borrador';
 function persistDrafts() {
   try {
     const data = {};
-    if (draft && (draftDirty || (draft.route && draft.route.points && draft.route.points.length))) data.draft = draft;
+    if (draft && draftDirty) data.draft = draft;
     if (examDraft && examDirty) data.examDraft = examDraft;
     if (data.draft || data.examDraft) localStorage.setItem(DRAFT_KEY, serializeData(data));
     else localStorage.removeItem(DRAFT_KEY);
@@ -8612,13 +8612,26 @@ function persistDrafts() {
   }
 }
 
+/* La 2.2 guardaba como borrador una clase con ruta abierta sin cambios: se descarta. */
+function sameAsSaved(saved) {
+  const original = saved.id ? evaluationById(saved.id) : null;
+  if (!original) return false;
+  const summary = (e) => {
+    const route = e.route ? sanitizeRoute(e.route) : null;
+    return JSON.stringify([e.date, e.type, Number(e.duration), e.notes || '', String(e.kmInicio == null ? '' : e.kmInicio),
+      String(e.kmFin == null ? '' : e.kmFin), Object.keys(e.scores || {}).sort().map((k) => [k, e.scores[k]]),
+      (e.placeIds || []).slice().sort(), route ? route.points : null]);
+  };
+  return summary(saved) === summary(original);
+}
+
 /** Devuelve la pantalla a la que volver si había un borrador sin guardar. */
 function restoreDrafts() {
   try {
     const data = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
     if (!data) return '';
     const saved = data.draft;
-    if (saved && studentById(saved.studentId) && (!saved.id || evaluationById(saved.id))) {
+    if (saved && studentById(saved.studentId) && (!saved.id || evaluationById(saved.id)) && !sameAsSaved(saved)) {
       const route = saved.route ? sanitizeRoute(saved.route) : null;
       draft = Object.assign({}, saved, { route: route ? Object.assign(route, { enabled: false }) : null });
       draftDirty = true;

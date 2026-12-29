@@ -1,5 +1,10 @@
 # Cambios
 
+## 2.3
+
+- Abrir una clase con ruta GPS y salir sin cambiar nada ya no la marca como «sin guardar» ni hace perder una simulación a medias.
+- El aviso al cerrar la app explica que las evaluaciones y simulaciones a medias se recuperan.
+
 ## 2.2
 
 - En el móvil los datos se guardan en un archivo de la app, sin el límite de espacio anterior. Las rutas GPS ocupan mucho menos y no pierden puntos.
