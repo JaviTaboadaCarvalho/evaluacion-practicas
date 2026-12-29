@@ -275,6 +275,7 @@ function viewExaminadores() {
     title: 'Examinadores',
     html:
       pageHead('Examinadores', 'Gestiona quién evalúa los exámenes reales y descubre qué faltas penaliza más cada uno.', '') +
+      '<div id="pending-wrap">' + pendingRoutesPanelHtml() + '</div>' +
       '<section class="panel">' +
       sectionHead('Nuevo examinador', '', '', 'Se guardan en este dispositivo y se incluyen en tus copias de seguridad') +
       '<form id="examiners-form" class="places-form">' +
@@ -393,6 +394,8 @@ function paintExaminerAnalytics() {
   if (select) select.value = ui.examinerView || '';
   const wrap = $('#examiner-analytics');
   if (wrap) wrap.innerHTML = examinerAnalyticsHtml();
+  const pending = $('#pending-wrap');
+  if (pending) pending.innerHTML = pendingRoutesPanelHtml();
   paintRecordingPill();
 }
 

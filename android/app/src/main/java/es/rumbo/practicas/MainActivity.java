@@ -45,6 +45,11 @@ import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import java.io.FileInputStream;
+import java.io.ByteArrayInputStream;
+import java.net.URL;
+import java.net.HttpURLConnection;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -270,6 +275,11 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return handleUrl(url);
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return mapTile(request != null ? request.getUrl() : null);
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -835,6 +845,53 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (updater != null) updater.onHostResume();
+    }
+
+    /**
+     * Teselas de OpenStreetMap: su norma de uso exige identificar la app y guardar en caché,
+     * y una página file:// no envía Referer. Se ejecuta fuera del hilo principal.
+     */
+    private WebResourceResponse mapTile(Uri uri) {
+        if (uri == null || !"https".equals(uri.getScheme()) || !"tile.openstreetmap.org".equals(uri.getHost())) return null;
+        String path = uri.getPath();
+        if (path == null || !path.matches("/\\d{1,2}/\\d{1,7}/\\d{1,7}\\.png")) return null;
+        File dir = new File(getCacheDir(), "osm-tiles");
+        File cached = new File(dir, path.substring(1).replace('/', '_'));
+        boolean fresh = cached.isFile() && System.currentTimeMillis() - cached.lastModified() < 30L * 86400000L;
+        if (!fresh) {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL("https://tile.openstreetmap.org" + path).openConnection();
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setRequestProperty("User-Agent",
+                        "EvaluacionPracticas (+https://github.com/JaviTaboadaCarvalho/evaluacion-practicas)");
+                if (connection.getResponseCode() == 200) {
+                    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                    try (InputStream in = connection.getInputStream()) {
+                        byte[] buffer = new byte[8192];
+                        int read;
+                        while ((read = in.read(buffer)) != -1) bytes.write(buffer, 0, read);
+                    }
+                    if (dir.isDirectory() || dir.mkdirs()) {
+                        try (FileOutputStream out = new FileOutputStream(cached)) {
+                            bytes.writeTo(out);
+                        }
+                    }
+                    return new WebResourceResponse("image/png", null, new ByteArrayInputStream(bytes.toByteArray()));
+                }
+            } catch (IOException ignored) {
+                // Sin conexión: se usa la copia antigua si la hay.
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }
+        try {
+            if (cached.isFile()) return new WebResourceResponse("image/png", null, new FileInputStream(cached));
+        } catch (IOException ignored) {
+            // La caché se ha borrado entretanto.
+        }
+        return new WebResourceResponse("image/png", null, new ByteArrayInputStream(new byte[0]));
     }
 
     @Override

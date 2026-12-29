@@ -313,7 +313,12 @@ function normalizeState(data) {
         date,
         route,
         points: route.points.length,
-        createdAt
+        createdAt,
+        studentName: String(row.studentName || '').slice(0, 120),
+        destination: String(row.destination || '').slice(0, 200),
+        startT: validRouteTimestamp(row.startT),
+        cutT: validRouteTimestamp(row.cutT),
+        reviewedAt: typeof row.reviewedAt === 'string' ? row.reviewedAt.slice(0, 40) : null
       });
     });
   }

@@ -191,6 +191,16 @@ async function onClick(event) {
       finishExaminerRoute();
       return;
     }
+    if (action === 'next-examiner-exam') {
+      event.preventDefault();
+      nextExaminerExam();
+      return;
+    }
+    if (action === 'adjust-route') {
+      event.preventDefault();
+      openRouteReview(id);
+      return;
+    }
     if (action === 'delete-examiner-route') {
       event.preventDefault();
       await onDeleteExaminerRoute(id);

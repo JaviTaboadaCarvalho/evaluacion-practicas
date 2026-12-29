@@ -2,6 +2,8 @@
 
 /* La grabación en curso se copia al dispositivo por si el sistema cierra la app. */
 const EXAMINER_SESSION_KEY = 'rumbo.v1.ruta-examinador';
+/* Alumno escrito antes de empezar a grabar. */
+let nextExamStudent = '';
 
 function storeExaminerSession() {
   try {
@@ -23,7 +25,7 @@ function recoverExaminerSession() {
     const session = JSON.parse(raw);
     const route = sanitizeRoute(session.route);
     if (route && examinerById(session.examinerId)) {
-      const row = { id: uid('exr'), examinerId: session.examinerId, date: localISO(new Date(route.startedAt)), route, createdAt: new Date().toISOString() };
+      const row = { id: uid('exr'), examinerId: session.examinerId, date: localISO(new Date(route.startedAt)), route, studentName: String(session.studentName || '').trim().slice(0, 120), createdAt: new Date().toISOString() };
       state.examinerRoutes.push(row);
       if (!commitState(() => { state.examinerRoutes = state.examinerRoutes.filter((r) => r !== row); })) return false;
       localStorage.removeItem(EXAMINER_SESSION_KEY);
@@ -53,6 +55,7 @@ function paintRecordingPill() {
   }
   pill.innerHTML = '<span>Grabando ruta</span>' +
     '<button type="button" class="btn soft sm" data-action="show-examiner-route">Ver</button>' +
+    '<button type="button" class="btn soft sm" data-action="next-examiner-exam">Siguiente</button>' +
     '<button type="button" class="btn primary sm" data-action="stop-examiner-route">Parar y guardar</button>';
 }
 
@@ -138,6 +141,7 @@ function startExaminerRoute(examinerId) {
   if (examinerRouteSession) finishExaminerRoute();
   examinerRouteSession = {
     examinerId: examiner.id,
+    studentName: nextExamStudent,
     route: { points: [], startedAt: Date.now(), endedAt: null }
   };
   examinerRouteLive = { state: 'starting', message: 'Buscando señal GPS del examinador…' };
@@ -183,6 +187,7 @@ function finishExaminerRoute() {
       examinerId: examiner.id,
       date: todayISO(),
       route,
+      studentName: String(session.studentName || '').trim().slice(0, 120),
       createdAt: new Date().toISOString()
     };
     state.examinerRoutes.push(row);
@@ -193,6 +198,7 @@ function finishExaminerRoute() {
       /* La copia de la sesión se conserva para recuperarla al abrir la app. */
     }
   }
+  if (row) nextExamStudent = '';
   if (row || !route) storeExaminerSession();
   paintRecordingPill();
   if ($('#examiner-analytics')) paintExaminerAnalytics();
@@ -200,6 +206,33 @@ function finishExaminerRoute() {
   if (row) toast('Ruta del examinador guardada');
   else if (!route || !route.points.length) toast('No hay puntos GPS suficientes para guardar la ruta', 'error');
   else toast('No se pudo guardar la ruta GPS del examinador', 'error');
+}
+
+/** Guarda la ruta actual y empieza otra sin apagar el GPS. */
+function nextExaminerExam() {
+  const session = examinerRouteSession;
+  if (!session) return;
+  const route = sanitizeRoute(session.route);
+  if (!route || route.points.length < 2) {
+    toast('Todavía no hay recorrido que guardar', 'error');
+    return;
+  }
+  const row = {
+    id: uid('exr'),
+    examinerId: session.examinerId,
+    date: localISO(new Date(route.startedAt)),
+    route,
+    studentName: String(session.studentName || '').trim().slice(0, 120),
+    createdAt: new Date().toISOString()
+  };
+  state.examinerRoutes.push(row);
+  if (!commitState(() => { state.examinerRoutes = state.examinerRoutes.filter((r) => r !== row); })) return;
+  nextExamStudent = '';
+  examinerRouteSession = { examinerId: session.examinerId, studentName: '', route: { points: [], startedAt: Date.now(), endedAt: null } };
+  examinerRouteLive = { state: 'starting', message: 'Buscando señal GPS del examinador…' };
+  storeExaminerSession();
+  if ($('#examiner-analytics')) paintExaminerAnalytics();
+  toast('Ruta guardada. Grabando la siguiente');
 }
 
 function cancelExaminerRouteSession(opts) {
@@ -253,11 +286,16 @@ function examinerRoutePanelBodyHtml(examinerId) {
       stopAction: 'stop-examiner-route',
       linkRoute: latest ? latest.route : null
     }) +
+    (active ? '<button type="button" class="btn primary block" data-action="next-examiner-exam">Siguiente examen</button>' : '') +
     '<p class="hint route-hint">' + ROUTE_LINKS_HINT + '</p>';
 }
 
 function examinerRoutePanelHtml(examinerId) {
-  return '<div class="examiner-route-panel" data-examiner-route-panel data-examiner-id="' + esc(examinerId) + '">' +
+  const mine = examinerRouteSession && examinerRouteSession.examinerId === examinerId;
+  /* Fuera del panel que se repinta con cada punto GPS, para no perder lo que se está escribiendo. */
+  return '<label class="field"><span>Alumno de este examen (opcional)</span><input type="text" id="next-exam-student" maxlength="120" autocomplete="off" value="' +
+    esc(mine ? examinerRouteSession.studentName || '' : nextExamStudent) + '"></label>' +
+    '<div class="examiner-route-panel" data-examiner-route-panel data-examiner-id="' + esc(examinerId) + '">' +
     examinerRoutePanelBodyHtml(examinerId) +
     '</div>';
 }
@@ -274,8 +312,10 @@ function examinerRouteRowHtml(row) {
   return '<div class="examiner-route-row" data-examiner-route-id="' + esc(row.id) + '">' +
     '<div class="examiner-route-row-main"><strong>' + esc(formatRouteSummary(row.route)) + '</strong>' +
     (timeText ? '<span>' + esc(timeText) + '</span>' : '') +
+    (row.studentName || row.destination ? '<span>' + esc([row.studentName, row.destination ? 'Destino: ' + row.destination : ''].filter(Boolean).join(' · ')) + '</span>' : '') +
     '</div>' +
     '<div class="route-actions">' +
+    '<button type="button" class="btn soft sm" data-action="adjust-route" data-id="' + esc(row.id) + '">' + (row.reviewedAt ? 'Editar' : 'Revisar') + '</button>' +
     routeLinksHtml(row.route) +
     '<button type="button" class="btn ghost sm danger-text" data-action="delete-examiner-route" data-id="' + esc(row.id) + '">' + icon('trash') + 'Eliminar</button>' +
     '</div>' +

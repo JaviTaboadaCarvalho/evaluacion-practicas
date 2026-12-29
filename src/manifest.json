@@ -13,6 +13,7 @@
     "04-estado.js",
     "05-ruta-gps.js",
     "06-rutas-gps-de-examinadores.js",
+    "06b-revision-de-rutas.js",
     "07-estadisticas.js",
     "08-demo.js",
     "09-toasts.js",

@@ -2196,6 +2196,57 @@ async function main() {
     await evaluate(`(() => { state = demoState(); saveState(); navigate('#/inicio'); })()`);
     await sleep(200);
 
+    // Revisión de rutas de examen
+    {
+      await evaluate(`(() => {
+        state = demoState(); state.examinerRoutes = []; saveState();
+        ui.examinerView = state.examiners[0].id; navigate('#/examinadores');
+        return true;
+      })()`);
+      await waitFor('document.querySelector("#next-exam-student")', 4000, 'examiner view');
+      let info = await evaluate(`(() => {
+        const field = document.querySelector('#next-exam-student');
+        field.value = 'Alumno Uno'; field.dispatchEvent(new Event('input', { bubbles: true }));
+        const t0 = new Date('2026-05-04T09:00:00').getTime();
+        examinerRouteSession = { examinerId: ui.examinerView, studentName: nextExamStudent, route: { points: [], startedAt: t0, endedAt: null } };
+        for (let i = 0; i <= 150; i++) examinerRouteSession.route.points.push({ lat: 40.4 + Math.sin(i / 25) * 0.008 + i * 0.00005, lng: -3.7 + i * 0.00015, acc: 5, t: t0 + i * 10000 });
+        nextExaminerExam();
+        const row = state.examinerRoutes[0];
+        return { rows: state.examinerRoutes.length, student: row && row.studentName, recording: Boolean(examinerRouteSession), empty: examinerRouteSession.route.points.length, next: examinerRouteSession.studentName, pending: Boolean(document.querySelector('#pending-routes')) };
+      })()`);
+      check('Siguiente examen saves the route and keeps recording', info.rows === 1 && info.student === 'Alumno Uno' && info.recording && info.empty === 0 && info.next === '' && info.pending, info);
+      await evaluate('cancelExaminerRouteSession({ refresh: false }); document.querySelector(\'#pending-routes [data-action="adjust-route"]\').click();');
+      await waitFor('document.querySelector("#review-map-wrap svg")', 4000, 'route review');
+      info = await evaluate(`(() => {
+        const row = state.examinerRoutes[0];
+        const before = routeReview.cutT - routeReview.startT;
+        const estimated = routeReview.estimated;
+        document.querySelector('[data-review-nudge="15"]').click();
+        const moved = routeReview.cutT - routeReview.startT;
+        const points = row.route.points.length;
+        document.querySelector('#review-destination').value = 'Estación';
+        document.querySelector('[data-review-save="close"]').click();
+        const saved = normalizeState(JSON.parse(serializeData(backupPayload()))).examinerRoutes[0];
+        return { before, estimated, moved, points, after: saved.route.points.length, destination: saved.destination, cut: saved.cutT - saved.route.startedAt, reviewed: Boolean(saved.reviewedAt), pending: pendingExamRoutes().length };
+      })()`);
+      check('Route review estimates minute 10, saves the correction and keeps the original points', info.estimated && info.before === 600000 && info.moved === 620000 && info.after === info.points && info.destination === 'Estación' && info.cut === 620000 && info.reviewed && info.pending === 0, info);
+      await sleep(300);
+      await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
+      await evaluate('document.querySelector("#toast-root").innerHTML = ""; openRouteReview(state.examinerRoutes[0].id);');
+      await sleep(800);
+      let shot = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync('/tmp/review.png', Buffer.from(shot.data, 'base64'));
+      await evaluate('closeModal(false)');
+      await sleep(300);
+      await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
+      await evaluate('startExaminerRoute(state.examiners[0].id); navigate("#/inicio");');
+      await sleep(500);
+      shot = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync('/tmp/pill.png', Buffer.from(shot.data, 'base64'));
+      await evaluate('cancelExaminerRouteSession({ refresh: false })');
+      await send('Emulation.clearDeviceMetricsOverride');
+    }
+
 
     {
 
