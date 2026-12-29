@@ -1175,7 +1175,7 @@ async function main() {
       return {
         found: Boolean(saved),
         route,
-        storageRoute: storedSaved.route,
+        storageRoute: sanitizeRoute(storedSaved.route),
         clearedDelta: __gps.cleared.length - ${clearedBeforeSave},
         watchers: Object.keys(__gps.watchers).length,
         watch: Boolean(routeWatch),
@@ -1263,6 +1263,8 @@ async function main() {
       if (link) link.click();
       return { watchers: Object.keys(__gps.watchers).length, before };
     })()`);
+    await waitFor('document.querySelector("[data-action=\\"modal-confirm\\"]")', 3000, 'discard draft confirmation');
+    await evaluate('document.querySelector("[data-action=\\"modal-confirm\\"]").click();');
     await waitFor('location.hash === "#/alumno/demo-lucia" && !document.querySelector("#eval-form")', 4000, 'profile after discard-draft');
     info = await evaluate(`({ clearedDelta: __gps.cleared.length - ${info.before}, watchers: Object.keys(__gps.watchers).length, watch: Boolean(routeWatch), draftNull: draft === null && draftDirty === false })`);
     check('GPS: discard-draft link stops tracking and clears the draft', info.clearedDelta >= 1 && info.watchers === 0 && info.watch === false && info.draftNull, info);
@@ -1527,7 +1529,7 @@ async function main() {
       return p.then(() => {
         const payload = JSON.parse(window.__routesExported.content);
         const list = Array.isArray(payload.examinerRoutes) ? payload.examinerRoutes : [];
-        return { hasRoutes: Array.isArray(payload.examinerRoutes), count: list.length, stateCount: state.examinerRoutes.length, sample: list[0] ? { examinerId: list[0].examinerId, date: list[0].date, points: list[0].route && list[0].route.points.length } : null };
+        return { hasRoutes: Array.isArray(payload.examinerRoutes), count: list.length, stateCount: state.examinerRoutes.length, sample: list[0] ? { examinerId: list[0].examinerId, date: list[0].date, points: list[0].route && sanitizeRoute(list[0].route).points.length } : null };
       });
     })()`);
     check('Export backup payload includes examiner GPS routes', info.hasRoutes && info.count === info.stateCount && info.count === 3 && info.sample && info.sample.examinerId && info.sample.date && info.sample.points >= 2, info);
@@ -1596,7 +1598,9 @@ async function main() {
     })()`);
     await sleep(250);
     info = await evaluate(`({ watchers: Object.keys(__gps.watchers).length, sessionNull: typeof examinerRouteSession !== 'undefined' && examinerRouteSession === null, routesUnchanged: state.examinerRoutes.length === window.__cleanupBefore, hash: location.hash })`);
-    check('Navigating away cancels an active examiner GPS session without saving partial points', !info.hash || info.hash === '#/inicio' ? info.watchers === 0 && info.sessionNull && info.routesUnchanged : false, info);
+    const pill = await evaluate('Boolean(document.querySelector("#recording-pill"))');
+    check('Navigating away keeps the examiner GPS recording and shows a reminder', info.hash === '#/inicio' && info.watchers === 1 && !info.sessionNull && pill, info);
+    await evaluate('cancelExaminerRouteSession({ refresh: false })');
 
     await evaluate('ui.examinerView = state.examiners[0].id; navigate("#/examinadores");');
     await waitFor('Boolean(document.querySelector("[data-action=\\"start-examiner-route\\"]"))', 4000, 'examiner route pagehide view');
@@ -1610,8 +1614,8 @@ async function main() {
       window.dispatchEvent(new PageTransitionEvent('pagehide'));
       return true;
     })()`);
-    info = await evaluate(`({ watchers: Object.keys(__gps.watchers).length, cleared: __gps.cleared.length, sessionNull: typeof examinerRouteSession !== 'undefined' && examinerRouteSession === null, routesUnchanged: state.examinerRoutes.length === window.__pagehideBefore })`);
-    check('pagehide stops an active examiner GPS watch without persisting partial points', info.watchers === 0 && info.cleared >= 1 && info.sessionNull && info.routesUnchanged, info);
+    info = await evaluate(`({ watchers: Object.keys(__gps.watchers).length, cleared: __gps.cleared.length, sessionNull: typeof examinerRouteSession !== 'undefined' && examinerRouteSession === null, added: state.examinerRoutes.length - window.__pagehideBefore })`);
+    check('pagehide stops the examiner GPS watch and saves the recorded points', info.watchers === 0 && info.cleared >= 1 && info.sessionNull && info.added === 1, info);
 
     info = await evaluate(`(() => {
       const target = state.examiners[2];
@@ -1641,7 +1645,7 @@ async function main() {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
       return { martaRoutes: state.examinerRoutes.filter((r) => r.examinerId === ${JSON.stringify(deleteTargetId)}).length, martaSaved: (saved.examinerRoutes || []).filter((r) => r.examinerId === ${JSON.stringify(deleteTargetId)}).length, otherRoutes: state.examinerRoutes.filter((r) => r.examinerId !== ${JSON.stringify(deleteTargetId)}).length, watched: Object.keys(__gps.watchers).length, sessionNull: typeof examinerRouteSession !== 'undefined' && examinerRouteSession === null, cleared: __gps.cleared.length };
     })()`);
-    check('Deleting an examiner cancels their active GPS session and removes their routes only', info.martaRoutes === 0 && info.martaSaved === 0 && info.otherRoutes === 3 && info.watched === 0 && info.sessionNull && info.cleared >= 1, info);
+    check('Deleting an examiner cancels their active GPS session and removes their routes only', info.martaRoutes === 0 && info.martaSaved === 0 && info.otherRoutes === 4 && info.watched === 0 && info.sessionNull && info.cleared >= 1, info);
 
     await evaluate('ui.examinerView = state.examiners[0].id; render();');
     await waitFor('Boolean(document.querySelector("[data-action=\\"start-examiner-route\\"]"))', 3000, 'examiner view before clear');
@@ -2038,7 +2042,7 @@ async function main() {
     check('Señales Acústicas 14.2 allows Leve and Eliminatoria (no Deficiente)', info.rows['14.2'] && info.rows['14.2'].name === 'Señales Acústicas' && JSON.stringify(info.rows['14.2'].labels) === JSON.stringify(['Leve', 'Eliminatoria']) && JSON.stringify(info.map['14.2']) === JSON.stringify({ name: 'Señales Acústicas', sev: ['leve', 'eliminatoria'] }), info.rows['14.2']);
     check('Exam form and data contain no removed legacy fault names', !info.forbiddenInForm && !info.forbiddenInData, { forbiddenInForm: info.forbiddenInForm, forbiddenInData: info.forbiddenInData });
 
-    info = await evaluate(`(() => {
+    info = await evaluate(`(async () => {
       const btn142 = document.querySelector('[data-exam-fault="14.2"] [data-exam-mark="eliminatoria"] [data-exam-step="1"]');
       const btn114Def = document.querySelector('[data-exam-fault="11.5.4"] [data-exam-mark="deficiente"] [data-exam-step="1"]');
       const btn114Elim = document.querySelector('[data-exam-fault="11.5.4"] [data-exam-mark="eliminatoria"] [data-exam-step="1"]');
@@ -2050,6 +2054,9 @@ async function main() {
       };
       const clear = document.querySelector('[data-action="clear-exam"]');
       if (clear) clear.click();
+      const confirmClear = document.querySelector('[data-action="modal-confirm"]');
+      if (confirmClear) confirmClear.click();
+      await new Promise((done) => setTimeout(done, 300));
       const afterClear = { faults: Object.keys(examDraft.faults).length, preview: (document.querySelector('[data-exam-result]') || {}).textContent.trim() };
       if (btn114Def) btn114Def.click();
       const afterDef = { count: examDraft.faults['11.5.4'] ? examDraft.faults['11.5.4'].deficiente : null, preview: (document.querySelector('[data-exam-result]') || {}).textContent.trim() };
@@ -2063,6 +2070,70 @@ async function main() {
       examDraft = null; examDirty = false; draft = null; draftDirty = false; ui.studentSearch = '';
       state = demoState(); saveState(); navigate('#/inicio');
     })()`);
+    await sleep(200);
+
+    // Regresiones de la revisión 2.2
+    info = await evaluate(`(() => {
+      const points = [];
+      for (let i = 0; i < 2000; i += 1) points.push({ lat: Number((28.1 + i * 0.00012).toFixed(6)), lng: -15.4, acc: 6.5, t: 1700000000000 + i * 6000 });
+      state = demoState();
+      const base = state.evaluations[0];
+      for (let i = 0; i < 100; i += 1) state.evaluations.push(Object.assign({}, base, { id: 'big-' + i, route: { points, startedAt: points[0].t, endedAt: points[1999].t } }));
+      const saved = saveState();
+      const back = loadState().evaluations.find((e) => e.id === 'big-99');
+      const size = serializeData(state).length;
+      state = demoState(); saveState();
+      return { saved, size, same: JSON.stringify(back.route.points) === JSON.stringify(points) };
+    })()`);
+    check('100 classes with 2000-point routes fit in storage and round-trip exactly', info.saved && info.same && info.size < 4000000, info);
+
+    info = await evaluate(`(async () => {
+      let file = '';
+      window.AndroidStore = { load: () => file, save: (json) => { file = json; return true; } };
+      state = demoState();
+      const migratedFrom = Boolean(localStorage.getItem(STORAGE_KEY));
+      const saved = saveState();
+      const out = { migratedFrom, saved, inFile: file.length > 100, localGone: !localStorage.getItem(STORAGE_KEY), reload: loadState().students.length };
+      window.AndroidStore.save = () => false;
+      out.failed = saveState();
+      delete window.AndroidStore;
+      saveState();
+      return out;
+    })()`);
+    check('Android native store saves to file, drops the old browser copy and reports failures', info.saved && info.inFile && info.localGone && info.reload === 5 && info.failed === false, info);
+    events.splice(0, events.length, ...events.filter((e) => !(e.method === 'Runtime.consoleAPICalled' && /No se pudo guardar/.test(String(e.params.args[0] && e.params.args[0].value)))));
+
+    await evaluate(`(() => { draft = null; draftDirty = false; examDraft = null; examDirty = false; state = demoState(); saveState(); navigate('#/evaluar/demo-lucia'); })()`);
+    await waitFor('document.querySelector("#eval-form")', 4000, 'draft form');
+    await evaluate(`document.querySelector('[data-skill] [data-score="2"]').click();`);
+    info = await evaluate(`(() => {
+      const stored = localStorage.getItem('rumbo.v1.borrador') || '';
+      draft = null; draftDirty = false;
+      const hash = restoreDrafts();
+      const out = { stored: stored.length > 0, hash, scores: draft ? Object.keys(draft.scores).length : 0, dirty: draftDirty };
+      resetDrafts();
+      out.cleared = !localStorage.getItem('rumbo.v1.borrador');
+      return out;
+    })()`);
+    check('Unsaved evaluation draft is copied to storage and can be restored', info.stored && info.hash === '#/evaluar/demo-lucia' && info.scores === 1 && info.dirty && info.cleared, info);
+
+    info = await evaluate(`(async () => {
+      state = demoState();
+      state.students[0].notes = 'NOTA-PRIVADA';
+      state.students[0].phone = '612345678';
+      saveState();
+      navigate('#/alumno/' + state.students[0].id);
+      await new Promise((done) => setTimeout(done, 300));
+      let svg = '';
+      const original = window.loadReportImage;
+      window.loadReportImage = (markup) => { svg = markup; return original(markup); };
+      await generateProfilePng();
+      window.loadReportImage = original;
+      const body = svg.slice(svg.indexOf(']]></style>'));
+      return { length: body.length, leaks: ['NOTA-PRIVADA', '612 345 678', 'tel:', 'Eliminar alumno', '<button'].filter((x) => body.indexOf(x) !== -1) };
+    })()`);
+    check('Student report PNG has no private notes, contact data or buttons', info.length > 500 && info.leaks.length === 0, info);
+    await evaluate(`(() => { state = demoState(); saveState(); navigate('#/inicio'); })()`);
     await sleep(200);
 
     // Console errors check

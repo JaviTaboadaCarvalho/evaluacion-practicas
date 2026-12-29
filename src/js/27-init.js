@@ -6,9 +6,11 @@ window.addEventListener('hashchange', onHashChange);
 window.addEventListener('popstate', onPopState);
 window.addEventListener('pagehide', () => {
   stopRouteTracking({ silent: true });
-  cancelExaminerRouteSession({ refresh: false });
+  persistDrafts();
+  if (examinerRouteSession) finishExaminerRoute();
 });
 document.addEventListener('visibilitychange', () => {
+  persistDrafts();
   if (document.visibilityState === 'visible') resumeRouteTracking();
 });
 document.addEventListener('click', onClick);
@@ -16,6 +18,8 @@ document.addEventListener('input', onInput);
 document.addEventListener('change', onChange);
 document.addEventListener('submit', onSubmit);
 document.addEventListener('keydown', onKeydown);
+/* Van después de los manejadores anteriores para copiar el borrador ya actualizado. */
+['click', 'input', 'change'].forEach((type) => document.addEventListener(type, () => persistDrafts()));
 
 if (window.matchMedia) {
   const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -32,7 +36,13 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   });
 }
 
+const recoveredRoute = recoverExaminerSession();
+const recoveredDraft = restoreDrafts();
+if (recoveredDraft) history.replaceState(null, '', recoveredDraft);
+lastRenderedHash = location.hash;
 render();
+if (recoveredDraft) setTimeout(() => toast('Hemos recuperado lo que dejaste sin guardar'), 600);
+else if (recoveredRoute) setTimeout(() => toast('Ruta del examinador recuperada y guardada'), 600);
 const splashEl = $('#splash');
 if (splashEl) {
   setTimeout(() => splashEl.classList.add('is-hidden'), 2000);

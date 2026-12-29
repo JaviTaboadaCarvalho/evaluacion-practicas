@@ -19,8 +19,8 @@ const APK = path.join(ROOT, 'dist', 'evaluacion-practicas.apk');
 const CERT_SHA256 = '4bb4b99abdce9bc561869327df4efe15e2ad131657f04e4ce35a7404e5d53616';
 
 /* Lista cerrada de lo que se publica. Nada fuera de aquí sale del equipo. */
-const PUBLIC_FILES = ['.gitignore', 'README.md', 'index.html', 'package.json', 'sw.js', 'version.json', 'PUBLICAR.bat'];
-const PUBLIC_DIRS = ['android', 'assets', 'scripts', 'src', 'tests'];
+const PUBLIC_FILES = ['.gitignore', 'README.md', 'index.html', 'package.json', 'sw.js', 'version.json', 'PUBLICAR.bat', 'CHANGELOG.md'];
+const PUBLIC_DIRS = ['.github', 'android', 'assets', 'docs', 'scripts', 'src', 'tests'];
 const PRIVATE = /^(build|\.gradle|\.idea|\.tmp|\.shots|node_modules|local\.properties|release\.json|keystore\.properties|\.env.*)$|\.(keystore|jks|p12|pem|log|apk)$/i;
 
 function copyProject(from, to) {
@@ -69,9 +69,19 @@ function ok(command, args) {
   return spawnSync(command, args, { cwd: ROOT, stdio: 'ignore' }).status === 0;
 }
 
+/* Las notas de la Release salen del apartado de esa versión en CHANGELOG.md. */
+function releaseNotes(version) {
+  const file = path.join(ROOT, 'CHANGELOG.md');
+  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r/g, '') : '';
+  const section = text.split(/^## /m).find((part) => part.split('\n')[0].trim() === version);
+  if (!section) throw new Error('Añade en CHANGELOG.md el apartado "## ' + version + '" antes de publicar.');
+  return section.slice(section.indexOf('\n') + 1).trim();
+}
+
 function main() {
   const publish = !process.argv.includes('--sin-publicar');
   const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).versionName;
+  const notes = releaseNotes(version);
 
   if (publish) {
     if (!ok('git', ['--version'])) throw new Error('Falta Git. Instálalo con: winget install Git.Git');
@@ -99,7 +109,7 @@ function main() {
   }
   run('gh', ['release', 'create', version, APK, '--repo', SLUG, '--target', 'main', '--latest',
     '--title', 'Version ' + version,
-    '--notes', 'El control por voz queda desactivado.']);
+    '--notes', notes]);
 
   const localCopy = path.join(ROOT, '..', 'evaluacion-practicas-repo');
   if (fs.existsSync(localCopy)) copyProject(ROOT, localCopy);
@@ -115,4 +125,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { copyProject, certSha256, CERT_SHA256 };
+module.exports = { copyProject, certSha256, releaseNotes, CERT_SHA256 };

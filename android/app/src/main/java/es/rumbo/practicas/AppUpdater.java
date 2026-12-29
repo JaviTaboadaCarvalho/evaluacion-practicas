@@ -352,7 +352,7 @@ public class AppUpdater {
         try {
             conn = openFollowingRedirects(API_URL, "application/vnd.github+json", true);
             int code = conn.getResponseCode();
-            if (code == 404) throw new UpdateException("No hay ninguna versión publicada en GitHub todavía.");
+            if (code == 404) throw new UpdateException("No se encuentra ninguna versión en GitHub (no la habrá si el repositorio es privado).");
             if (code == 403 || code == 429) {
                 throw new UpdateException("GitHub ha limitado la comprobación de actualizaciones. Inténtalo de nuevo más tarde.");
             }

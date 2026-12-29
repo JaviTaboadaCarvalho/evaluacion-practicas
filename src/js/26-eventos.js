@@ -17,10 +17,9 @@ function syncExamField(target) {
 
 function discardUnsavedDrafts() {
   stopRouteTracking({ silent: true, refresh: false });
-  cancelExaminerRouteSession({ refresh: false });
   resetDrafts();
   routeLive = { state: 'idle', message: '' };
-  examinerRouteLive = { state: 'idle', message: '' };
+  persistDrafts();
 }
 
 async function onClick(event) {
@@ -217,6 +216,11 @@ async function onClick(event) {
       await onExport();
       return;
     }
+    if (action === 'export-recovery') {
+      event.preventDefault();
+      downloadFile('evaluacion-practicas-recuperacion-' + todayISO() + '.json', recoveryText(), 'application/json');
+      return;
+    }
     if (action === 'import') {
       event.preventDefault();
       onImportAction();
@@ -237,34 +241,58 @@ async function onClick(event) {
       checkForAppUpdate({ manual: true });
       return;
     }
+    if (action === 'show-examiner-route') {
+      event.preventDefault();
+      if (!examinerRouteSession) return;
+      ui.examinerView = examinerRouteSession.examinerId;
+      navigate('#/examinadores');
+      return;
+    }
     if (action === 'clear-eval') {
       event.preventDefault();
       if (!draft) return;
+      if (Object.keys(draft.scores).length && !(await confirmDialog({
+        title: 'Vaciar puntuaciones',
+        message: 'Se quitarán todas las habilidades marcadas en esta evaluación.',
+        confirmText: 'Vaciar',
+        danger: true
+      }))) return;
       draft.scores = {};
       draftDirty = true;
       $$('[data-skill]').forEach(paintScoreRow);
       updateEvalSummary();
+      persistDrafts();
       return;
     }
     if (action === 'clear-exam') {
       event.preventDefault();
       if (!examDraft) return;
+      if (Object.keys(examDraft.faults).length && !(await confirmDialog({
+        title: 'Vaciar faltas',
+        message: 'Se quitarán todas las faltas marcadas en esta simulación.',
+        confirmText: 'Vaciar',
+        danger: true
+      }))) return;
       examDraft.faults = {};
       examDirty = true;
       $$('[data-exam-fault]').forEach(paintExamRow);
       updateExamSummary();
+      persistDrafts();
       return;
     }
-    if (action === 'discard-draft') {
+    if (action === 'discard-draft' || action === 'discard-exam') {
       event.preventDefault();
       const href = actionEl.getAttribute('href');
+      const message = unsavedDraftMessage();
+      if (message && !(await confirmDialog({
+        title: action === 'discard-exam' ? 'Descartar simulación' : 'Descartar evaluación',
+        message,
+        confirmText: 'Descartar',
+        danger: true
+      }))) return;
       discardUnsavedDrafts();
       if (href) navigate(href);
       else render();
-      return;
-    }
-    if (action === 'discard-exam') {
-      clearExamDraft();
       return;
     }
     if (action === 'start-route') {
@@ -284,10 +312,6 @@ async function onClick(event) {
   if (link && unsavedMessage) {
     const href = link.getAttribute('href');
     if (href === location.hash) return;
-    if (link.dataset.action === 'discard-draft' || link.dataset.action === 'discard-exam') {
-      discardUnsavedDrafts();
-      return;
-    }
     event.preventDefault();
     const ok = await confirmDialog({
       title: 'Salir sin guardar',
@@ -473,12 +497,59 @@ function onHashChange() {
     });
     return;
   }
-  cancelExaminerRouteSession();
+  dropUntouchedDrafts();
   if (routeWatch !== null && routeWatch !== undefined) {
     stopRouteTracking({ silent: true, refresh: false });
     routeLive = { state: 'idle', message: '' };
   }
   render();
+}
+
+/** Un formulario abierto y sin tocar no se reutiliza otro día con la fecha antigua. */
+function dropUntouchedDrafts() {
+  const hash = location.hash;
+  if (draft && !draftDirty && !draft.route && hash.indexOf('#/evalua') !== 0) draft = null;
+  if (examDraft && !examDirty && hash.indexOf('#/simulacion/nueva/') !== 0) clearExamDraft();
+}
+
+/* Los borradores sin guardar se copian al dispositivo para sobrevivir a un cierre de la app. */
+const DRAFT_KEY = 'rumbo.v1.borrador';
+
+function persistDrafts() {
+  try {
+    const data = {};
+    if (draft && (draftDirty || (draft.route && draft.route.points && draft.route.points.length))) data.draft = draft;
+    if (examDraft && examDirty) data.examDraft = examDraft;
+    if (data.draft || data.examDraft) localStorage.setItem(DRAFT_KEY, serializeData(data));
+    else localStorage.removeItem(DRAFT_KEY);
+  } catch (err) {
+    /* Sin espacio: el borrador sigue en memoria. */
+  }
+}
+
+/** Devuelve la pantalla a la que volver si había un borrador sin guardar. */
+function restoreDrafts() {
+  try {
+    const data = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (!data) return '';
+    const saved = data.draft;
+    if (saved && studentById(saved.studentId) && (!saved.id || evaluationById(saved.id))) {
+      const route = saved.route ? sanitizeRoute(saved.route) : null;
+      draft = Object.assign({}, saved, { route: route ? Object.assign(route, { enabled: false }) : null });
+      draftDirty = true;
+      return saved.id ? '#/evaluacion/' + saved.id + '/editar' : '#/evaluar/' + saved.studentId;
+    }
+    const exam = data.examDraft;
+    if (exam && studentById(exam.studentId)) {
+      examDraft = exam;
+      examDirty = true;
+      return '#/simulacion/nueva/' + exam.studentId;
+    }
+    localStorage.removeItem(DRAFT_KEY);
+  } catch (err) {
+    console.warn('No se pudo recuperar el borrador.', err);
+  }
+  return '';
 }
 
 function onPopState() {

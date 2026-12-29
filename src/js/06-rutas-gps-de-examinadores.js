@@ -1,5 +1,59 @@
 /* ------------------- Rutas GPS de examinadores ------------------- */
 
+/* La grabación en curso se copia al dispositivo por si el sistema cierra la app. */
+const EXAMINER_SESSION_KEY = 'rumbo.v1.ruta-examinador';
+
+function storeExaminerSession() {
+  try {
+    if (examinerRouteSession && examinerRouteSession.route.points.length) {
+      localStorage.setItem(EXAMINER_SESSION_KEY, serializeData(examinerRouteSession));
+    } else {
+      localStorage.removeItem(EXAMINER_SESSION_KEY);
+    }
+  } catch (err) {
+    /* Sin espacio: la ruta sigue en memoria y se guarda al parar. */
+  }
+}
+
+/** Si la app se cerró mientras grababa, guarda lo recorrido en el historial del examinador. */
+function recoverExaminerSession() {
+  try {
+    const raw = localStorage.getItem(EXAMINER_SESSION_KEY);
+    if (!raw) return false;
+    const session = JSON.parse(raw);
+    const route = sanitizeRoute(session.route);
+    if (route && examinerById(session.examinerId)) {
+      const row = { id: uid('exr'), examinerId: session.examinerId, date: localISO(new Date(route.startedAt)), route, createdAt: new Date().toISOString() };
+      state.examinerRoutes.push(row);
+      if (!commitState(() => { state.examinerRoutes = state.examinerRoutes.filter((r) => r !== row); })) return false;
+      localStorage.removeItem(EXAMINER_SESSION_KEY);
+      return true;
+    }
+    localStorage.removeItem(EXAMINER_SESSION_KEY);
+  } catch (err) {
+    console.warn('No se pudo recuperar la ruta del examinador.', err);
+  }
+  return false;
+}
+
+/** Aviso flotante para no olvidar una grabación al cambiar de pantalla. */
+function paintRecordingPill() {
+  let pill = $('#recording-pill');
+  if (!examinerRouteSession || $('[data-examiner-route-panel][data-examiner-id="' + examinerRouteSession.examinerId + '"]')) {
+    if (pill) pill.remove();
+    return;
+  }
+  if (!pill) {
+    pill = document.createElement('div');
+    pill.id = 'recording-pill';
+    pill.className = 'recording-pill';
+    document.body.appendChild(pill);
+  }
+  pill.innerHTML = '<span>Grabando ruta del examinador</span>' +
+    '<button type="button" class="btn soft sm" data-action="show-examiner-route">Ver</button>' +
+    '<button type="button" class="btn primary sm" data-action="stop-examiner-route">Parar y guardar</button>';
+}
+
 function stopExaminerRoutePolling() {
   if (examinerRoutePollTimer !== null && examinerRoutePollTimer !== undefined) {
     clearInterval(examinerRoutePollTimer);
@@ -42,12 +96,15 @@ function addExaminerRoutePoint(position) {
   };
   if (!shouldAppendRoutePoint(route.points, point)) return;
   route.points.push(point);
+  storeExaminerSession();
   examinerRouteLive = { state: 'recording', message: 'Grabando ruta GPS del examinador' };
   refreshExaminerRoutePanel();
 }
 
 function handleExaminerRouteError(err) {
   const code = err && Number(err.code);
+  /* Un fallo de GPS a mitad de recorrido no debe borrar lo ya grabado. */
+  if (examinerRouteSession && examinerRouteSession.route.points.length) finishExaminerRoute();
   stopExaminerRouteWatch();
   examinerRouteSession = null;
   const messages = {
@@ -76,7 +133,7 @@ function startExaminerRoute(examinerId) {
     return false;
   }
   if (examinerRouteSession && examinerRouteSession.examinerId === examiner.id) return true;
-  if (examinerRouteSession) cancelExaminerRouteSession({ refresh: false });
+  if (examinerRouteSession) finishExaminerRoute();
   examinerRouteSession = {
     examinerId: examiner.id,
     route: { points: [], startedAt: Date.now(), endedAt: null }
@@ -131,9 +188,11 @@ function finishExaminerRoute() {
       state.examinerRoutes = state.examinerRoutes.filter((r) => r !== row);
       row = null;
     })) {
-      /* row ya es null tras la reversión */
+      /* La copia de la sesión se conserva para recuperarla al abrir la app. */
     }
   }
+  if (row || !route) storeExaminerSession();
+  paintRecordingPill();
   if ($('#examiner-analytics')) paintExaminerAnalytics();
   else refreshExaminerRoutePanel();
   if (row) toast('Ruta del examinador guardada');
@@ -146,6 +205,8 @@ function cancelExaminerRouteSession(opts) {
   stopExaminerRouteWatch();
   examinerRouteSession = null;
   examinerRouteLive = { state: 'idle', message: '' };
+  storeExaminerSession();
+  paintRecordingPill();
   if (options.refresh !== false) refreshExaminerRoutePanel();
 }
 

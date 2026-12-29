@@ -1,0 +1,40 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Clave de pruebas (no sirve para publicar)
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Android Debug"
+      - name: Las páginas generadas están al día
+        run: node scripts/build.js && git diff --exit-code
+      - run: node tests/unit.test.js
+      - run: node tests/validate-app.js
+      - run: node tests/check-copies.js
+      - name: Pruebas en navegador
+        run: |
+          printf '#!/bin/sh\nexec google-chrome --no-sandbox "$@"\n' > /tmp/chrome.sh
+          chmod +x /tmp/chrome.sh
+          node scripts/make-e2e.js
+          EDGE_PATH=/tmp/chrome.sh node tests/e2e-full.js
+      - name: El APK compila
+        run: node scripts/build-apk.js
