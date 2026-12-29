@@ -813,7 +813,7 @@ public class MainActivity extends Activity {
         if (isFinishing()) return;
         new AlertDialog.Builder(this)
                 .setTitle("¿Cerrar la aplicación?")
-                .setMessage("Se perderá lo que no hayas guardado y se detendrá la grabación GPS si está en marcha.")
+                .setMessage("Las evaluaciones y simulaciones a medias se recuperan al volver a abrir. Si estás grabando una ruta GPS, se detendrá.")
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton("Cerrar", new DialogInterface.OnClickListener() {
                     @Override

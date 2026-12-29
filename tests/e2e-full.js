@@ -2117,6 +2117,21 @@ async function main() {
     })()`);
     check('Unsaved evaluation draft is copied to storage and can be restored', info.stored && info.hash === '#/evaluar/demo-lucia' && info.scores === 1 && info.dirty && info.cleared, info);
 
+    info = await evaluate(`(() => {
+      const e = state.evaluations[0];
+      e.route = { points: [{ lat: 40, lng: -3, acc: 5, t: 1700000000000 }, { lat: 40.001, lng: -3, acc: 5, t: 1700000060000 }] };
+      draft = null; ensureDraft(e.studentId, e.id); persistDrafts();
+      const out = { untouched: !localStorage.getItem('rumbo.v1.borrador') };
+      /* Borrador falso dejado por la 2.2: se descarta y no tapa la simulación a medias. */
+      localStorage.setItem('rumbo.v1.borrador', serializeData({ draft, examDraft: { studentId: e.studentId, date: todayISO(), notes: '', faults: {} } }));
+      draft = null;
+      out.hash = restoreDrafts();
+      out.noDraft = draft === null;
+      resetDrafts();
+      return out;
+    })()`);
+    check('Untouched class with a route is not treated as an unsaved draft', info.untouched && info.noDraft && info.hash.indexOf('#/simulacion/nueva/') === 0, info);
+
     info = await evaluate(`(async () => {
       state = demoState();
       state.students[0].notes = 'NOTA-PRIVADA';

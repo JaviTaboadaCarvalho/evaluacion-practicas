@@ -508,7 +508,7 @@ function onHashChange() {
 /** Un formulario abierto y sin tocar no se reutiliza otro día con la fecha antigua. */
 function dropUntouchedDrafts() {
   const hash = location.hash;
-  if (draft && !draftDirty && !draft.route && hash.indexOf('#/evalua') !== 0) draft = null;
+  if (draft && !draftDirty && hash.indexOf('#/evalua') !== 0) draft = null;
   if (examDraft && !examDirty && hash.indexOf('#/simulacion/nueva/') !== 0) clearExamDraft();
 }
 
@@ -518,7 +518,7 @@ const DRAFT_KEY = 'rumbo.v1.borrador';
 function persistDrafts() {
   try {
     const data = {};
-    if (draft && (draftDirty || (draft.route && draft.route.points && draft.route.points.length))) data.draft = draft;
+    if (draft && draftDirty) data.draft = draft;
     if (examDraft && examDirty) data.examDraft = examDraft;
     if (data.draft || data.examDraft) localStorage.setItem(DRAFT_KEY, serializeData(data));
     else localStorage.removeItem(DRAFT_KEY);
@@ -527,13 +527,26 @@ function persistDrafts() {
   }
 }
 
+/* La 2.2 guardaba como borrador una clase con ruta abierta sin cambios: se descarta. */
+function sameAsSaved(saved) {
+  const original = saved.id ? evaluationById(saved.id) : null;
+  if (!original) return false;
+  const summary = (e) => {
+    const route = e.route ? sanitizeRoute(e.route) : null;
+    return JSON.stringify([e.date, e.type, Number(e.duration), e.notes || '', String(e.kmInicio == null ? '' : e.kmInicio),
+      String(e.kmFin == null ? '' : e.kmFin), Object.keys(e.scores || {}).sort().map((k) => [k, e.scores[k]]),
+      (e.placeIds || []).slice().sort(), route ? route.points : null]);
+  };
+  return summary(saved) === summary(original);
+}
+
 /** Devuelve la pantalla a la que volver si había un borrador sin guardar. */
 function restoreDrafts() {
   try {
     const data = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
     if (!data) return '';
     const saved = data.draft;
-    if (saved && studentById(saved.studentId) && (!saved.id || evaluationById(saved.id))) {
+    if (saved && studentById(saved.studentId) && (!saved.id || evaluationById(saved.id)) && !sameAsSaved(saved)) {
       const route = saved.route ? sanitizeRoute(saved.route) : null;
       draft = Object.assign({}, saved, { route: route ? Object.assign(route, { enabled: false }) : null });
       draftDirty = true;
