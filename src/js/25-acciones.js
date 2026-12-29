@@ -14,7 +14,7 @@ async function onExport() {
     examinerRoutes: state.examinerRoutes
   };
   const filename = 'evaluacion-practicas-copia-' + todayISO() + '.json';
-  const json = JSON.stringify(payload, null, 2);
+  const json = serializeData(payload);
 
   // En la app Android, el puente nativo abre el selector de archivos del sistema.
   if (window.AndroidBackup && typeof window.AndroidBackup.saveBackup === 'function') {
@@ -168,8 +168,6 @@ async function onDeleteStudent(id, fromEditor) {
   const previousSimulations = state.simulations;
   stopRouteTracking({ silent: true, refresh: false });
   routeLive = { state: 'idle', message: '' };
-  cancelExaminerRouteSession({ refresh: false });
-  examinerRouteLive = { state: 'idle', message: '' };
   state.students = state.students.filter((s) => s.id !== id);
   state.evaluations = state.evaluations.filter((e) => e.studentId !== id);
   state.simulations = state.simulations.filter((e) => e.studentId !== id);
@@ -196,8 +194,6 @@ async function onDeleteEvaluation(id) {
   if (!ok) return;
   stopRouteTracking({ silent: true, refresh: false });
   routeLive = { state: 'idle', message: '' };
-  cancelExaminerRouteSession({ refresh: false });
-  examinerRouteLive = { state: 'idle', message: '' };
   const previous = state.evaluations;
   state.evaluations = state.evaluations.filter((e) => e.id !== id);
   if (!commitState(() => { state.evaluations = previous; })) return;
@@ -332,6 +328,7 @@ function onSaveSimulation() {
   state.simulations.push(simulation);
   if (!commitState(() => { state.simulations = state.simulations.filter((e) => e !== simulation); })) return;
   clearExamDraft();
+  persistDrafts();
   navigate('#/simulacion/resultado/' + simulation.id);
   toast('Simulación guardada: ' + examResultLabel(simulation.result));
 }
@@ -347,8 +344,6 @@ async function onDeleteSimulation(id) {
     danger: true
   });
   if (!ok) return;
-  cancelExaminerRouteSession({ refresh: false });
-  examinerRouteLive = { state: 'idle', message: '' };
   const previous = state.simulations;
   state.simulations = state.simulations.filter((e) => e.id !== id);
   if (!commitState(() => { state.simulations = previous; })) return;
@@ -387,6 +382,10 @@ function onSaveEvaluation() {
   const duration = clamp(Number(draft.duration) || 45, 5, 300);
   const kmInicio = sanitizeKmValue(draft.kmInicio);
   const kmFin = sanitizeKmValue(draft.kmFin);
+  if (kmInicio !== '' && kmFin !== '' && kmFin < kmInicio) {
+    toast('El km final no puede ser menor que el inicial', 'error');
+    return;
+  }
   const notes = String(draft.notes || '').trim().slice(0, 4000);
   const type = TYPES[draft.type] ? draft.type : 'circulacion';
   const validPlaceIds = new Set(state.places.map((p) => p.id));

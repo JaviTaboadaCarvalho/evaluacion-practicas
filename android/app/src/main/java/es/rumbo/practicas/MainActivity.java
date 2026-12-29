@@ -1,5 +1,7 @@
 package es.rumbo.practicas;
 
+import android.util.AtomicFile;
+import java.io.FileNotFoundException;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -77,7 +79,7 @@ public class MainActivity extends Activity {
     private static final int REQ_SAVE_FILE = 1004;
     private static final int REQ_PICK_BACKUP = 1006;
     private static final int REQ_VOICE_PERMISSION = 1007;
-    private static final int MAX_BACKUP_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_BACKUP_BYTES = 32 * 1024 * 1024;
     private static final String VOICE_LOCALE = "es-ES";
     private static final int MAX_REPORT_BASE64 = 30 * 1024 * 1024;
 
@@ -230,6 +232,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new AppBridge(), "AndroidApp");
         web.addJavascriptInterface(new UpdaterBridge(), "AndroidUpdater");
         web.addJavascriptInterface(new VoiceBridge(), "AndroidVoice");
+        web.addJavascriptInterface(new StoreBridge(), "AndroidStore");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -842,6 +845,39 @@ public class MainActivity extends Activity {
             web = null;
         }
         super.onDestroy();
+    }
+
+    /** Datos de la app en un archivo privado: sin el límite de espacio de localStorage. */
+    private class StoreBridge {
+        private final AtomicFile file = new AtomicFile(new File(getFilesDir(), "estado.json"));
+
+        /** Devuelve "" si todavía no hay datos y null si no se pueden leer. */
+        @JavascriptInterface
+        public synchronized String load() {
+            try {
+                return new String(file.readFully(), StandardCharsets.UTF_8);
+            } catch (FileNotFoundException e) {
+                return "";
+            } catch (IOException e) {
+                return null;
+            }
+        }
+
+        /** Escritura atómica: si falla, se conserva la versión anterior. */
+        @JavascriptInterface
+        public synchronized boolean save(String json) {
+            if (json == null) return false;
+            FileOutputStream out = null;
+            try {
+                out = file.startWrite();
+                out.write(json.getBytes(StandardCharsets.UTF_8));
+                file.finishWrite(out);
+                return true;
+            } catch (IOException e) {
+                if (out != null) file.failWrite(out);
+                return false;
+            }
+        }
     }
 
     private class BackupBridge {

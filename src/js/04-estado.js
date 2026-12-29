@@ -86,7 +86,61 @@ function sanitizeRoutePoint(raw) {
   };
 }
 
+/* Las rutas se guardan comprimidas (diferencias en base 36): mismos puntos en una quinta parte del espacio. */
+function encodeRoutePoints(points) {
+  let lat = 0;
+  let lng = 0;
+  let t = 0;
+  return points.map((p) => {
+    const nextLat = Math.round(p.lat * 1e6);
+    const nextLng = Math.round(p.lng * 1e6);
+    const row = [(nextLat - lat).toString(36), (nextLng - lng).toString(36),
+      p.acc == null ? '' : Math.round(p.acc * 10).toString(36),
+      p.t == null ? '' : (p.t - t).toString(36)].join(',');
+    lat = nextLat;
+    lng = nextLng;
+    if (p.t != null) t = p.t;
+    return row;
+  }).join(';');
+}
+
+function decodeRoutePoints(text) {
+  let lat = 0;
+  let lng = 0;
+  let t = 0;
+  const points = [];
+  String(text || '').split(';').forEach((row) => {
+    const parts = row.split(',');
+    if (parts.length !== 4) return;
+    lat += parseInt(parts[0], 36);
+    lng += parseInt(parts[1], 36);
+    if (parts[3] !== '') t += parseInt(parts[3], 36);
+    points.push({
+      lat: lat / 1e6,
+      lng: lng / 1e6,
+      acc: parts[2] === '' ? null : parseInt(parts[2], 36) / 10,
+      t: parts[3] === '' ? null : t
+    });
+  });
+  return points;
+}
+
+function packRoute(route) {
+  if (!route || !Array.isArray(route.points)) return route;
+  const packed = Object.assign({}, route, { p: encodeRoutePoints(route.points) });
+  delete packed.points;
+  return packed;
+}
+
+/** Texto JSON para guardar o exportar, con las rutas comprimidas. */
+function serializeData(data) {
+  return JSON.stringify(data, (key, value) => (key === 'route' && value ? packRoute(value) : value));
+}
+
 function sanitizeRoute(raw) {
+  if (raw && typeof raw === 'object' && typeof raw.p === 'string') {
+    raw = Object.assign({}, raw, { points: decodeRoutePoints(raw.p) });
+  }
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.points)) return null;
   const points = [];
   for (let i = 0; i < raw.points.length; i += 1) {
@@ -274,6 +328,7 @@ function normalizeState(data) {
 }
 
 let startupWarning = '';
+let storageBlocked = false;
 let state = loadState();
 let draft = null;
 let draftDirty = false;
@@ -293,10 +348,28 @@ let lastRouteKey = '';
 let lastRenderedHash = location.hash || '#/inicio';
 let ui = { studentSearch: '', studentFilter: 'active', evalSearch: '', examinerView: '' };
 
+/* En Android los datos van a un archivo privado de la app, sin el límite de espacio del navegador. */
+function hasNativeStore() {
+  return Boolean(window.AndroidStore && typeof window.AndroidStore.load === 'function' && typeof window.AndroidStore.save === 'function');
+}
+
+function readStoredState() {
+  if (hasNativeStore()) {
+    const stored = window.AndroidStore.load();
+    if (stored === null || stored === undefined) {
+      /* El archivo existe pero no se puede leer: no se sobrescribe. */
+      storageBlocked = true;
+      throw new Error('No se pudo leer el archivo de datos');
+    }
+    if (stored) return String(stored);
+  }
+  return localStorage.getItem(STORAGE_KEY);
+}
+
 function loadState() {
   let raw = null;
   try {
-    raw = localStorage.getItem(STORAGE_KEY);
+    raw = readStoredState();
     if (!raw) return freshState();
     return normalizeState(JSON.parse(raw));
   } catch (err) {
@@ -304,9 +377,11 @@ function loadState() {
     try {
       if (raw && !localStorage.getItem(RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, raw);
       startupWarning = raw
-        ? 'No se pudo leer el estado guardado. Se conservó una copia del texto en el dispositivo.'
+        ? 'No se pudo leer el estado guardado. Se conservó una copia: puedes exportarla en Ajustes.'
         : 'No se pudo acceder al almacenamiento del dispositivo.';
     } catch (inner) {
+      /* Sin copia de recuperación posible, no se pisa el original. */
+      storageBlocked = true;
       startupWarning = 'No se pudo acceder al almacenamiento del dispositivo.';
     }
     return freshState();
@@ -315,7 +390,15 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (storageBlocked) throw new Error('Almacenamiento bloqueado para no perder datos');
+    const json = serializeData(state);
+    if (hasNativeStore()) {
+      if (window.AndroidStore.save(json) !== true) throw new Error('No se pudo escribir el archivo de datos');
+      /* La copia antigua del navegador ya no hace falta. */
+      localStorage.removeItem(STORAGE_KEY);
+    } else {
+      localStorage.setItem(STORAGE_KEY, json);
+    }
     return true;
   } catch (err) {
     console.error('No se pudo guardar.', err);
@@ -339,6 +422,7 @@ function resetDrafts() {
   draft = null;
   draftDirty = false;
   clearExamDraft();
+  persistDrafts();
 }
 
 function studentById(id) {

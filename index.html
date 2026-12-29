@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3f66">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-sjsCBMCSfRvkG4L18sPxfso7Njv0Fqf0DdGUyIW5fXk='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-KPGJj55PzP/rMe2YqqfX0XBZCqXetblWBwmPEgdNK8Q='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <meta name="description" content="Evaluación Prácticas: gestiona tus alumnos de autoescuela, eval&uacute;a sus clases pr&aacute;cticas y descubre en qu&eacute; fallan para saber en qu&eacute; centrarte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1870,6 +1870,27 @@ body.modal-open { overflow: hidden; }
 .toast.out { opacity: 0; transform: translateY(8px); transition: 0.25s ease; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
+.recording-pill {
+  position: fixed;
+  left: 50%;
+  top: calc(10px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 8px 12px;
+  border: 2px solid var(--red);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font-weight: 600;
+}
+
 /* --------------------------- Responsive ------------------------- */
 
 :focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
@@ -2648,8 +2669,8 @@ const APP_VERSION = 1;
 /* ------------------------- Utilidades ------------------------- */
 
 // Versión de la app (la sustituye scripts/build.js desde version.json).
-const APP_VERSION_NAME = '2.1';
-const APP_VERSION_CODE = Number('11');
+const APP_VERSION_NAME = '2.2';
+const APP_VERSION_CODE = Number('12');
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -3196,7 +3217,61 @@ function sanitizeRoutePoint(raw) {
   };
 }
 
+/* Las rutas se guardan comprimidas (diferencias en base 36): mismos puntos en una quinta parte del espacio. */
+function encodeRoutePoints(points) {
+  let lat = 0;
+  let lng = 0;
+  let t = 0;
+  return points.map((p) => {
+    const nextLat = Math.round(p.lat * 1e6);
+    const nextLng = Math.round(p.lng * 1e6);
+    const row = [(nextLat - lat).toString(36), (nextLng - lng).toString(36),
+      p.acc == null ? '' : Math.round(p.acc * 10).toString(36),
+      p.t == null ? '' : (p.t - t).toString(36)].join(',');
+    lat = nextLat;
+    lng = nextLng;
+    if (p.t != null) t = p.t;
+    return row;
+  }).join(';');
+}
+
+function decodeRoutePoints(text) {
+  let lat = 0;
+  let lng = 0;
+  let t = 0;
+  const points = [];
+  String(text || '').split(';').forEach((row) => {
+    const parts = row.split(',');
+    if (parts.length !== 4) return;
+    lat += parseInt(parts[0], 36);
+    lng += parseInt(parts[1], 36);
+    if (parts[3] !== '') t += parseInt(parts[3], 36);
+    points.push({
+      lat: lat / 1e6,
+      lng: lng / 1e6,
+      acc: parts[2] === '' ? null : parseInt(parts[2], 36) / 10,
+      t: parts[3] === '' ? null : t
+    });
+  });
+  return points;
+}
+
+function packRoute(route) {
+  if (!route || !Array.isArray(route.points)) return route;
+  const packed = Object.assign({}, route, { p: encodeRoutePoints(route.points) });
+  delete packed.points;
+  return packed;
+}
+
+/** Texto JSON para guardar o exportar, con las rutas comprimidas. */
+function serializeData(data) {
+  return JSON.stringify(data, (key, value) => (key === 'route' && value ? packRoute(value) : value));
+}
+
 function sanitizeRoute(raw) {
+  if (raw && typeof raw === 'object' && typeof raw.p === 'string') {
+    raw = Object.assign({}, raw, { points: decodeRoutePoints(raw.p) });
+  }
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.points)) return null;
   const points = [];
   for (let i = 0; i < raw.points.length; i += 1) {
@@ -3384,6 +3459,7 @@ function normalizeState(data) {
 }
 
 let startupWarning = '';
+let storageBlocked = false;
 let state = loadState();
 let draft = null;
 let draftDirty = false;
@@ -3403,10 +3479,28 @@ let lastRouteKey = '';
 let lastRenderedHash = location.hash || '#/inicio';
 let ui = { studentSearch: '', studentFilter: 'active', evalSearch: '', examinerView: '' };
 
+/* En Android los datos van a un archivo privado de la app, sin el límite de espacio del navegador. */
+function hasNativeStore() {
+  return Boolean(window.AndroidStore && typeof window.AndroidStore.load === 'function' && typeof window.AndroidStore.save === 'function');
+}
+
+function readStoredState() {
+  if (hasNativeStore()) {
+    const stored = window.AndroidStore.load();
+    if (stored === null || stored === undefined) {
+      /* El archivo existe pero no se puede leer: no se sobrescribe. */
+      storageBlocked = true;
+      throw new Error('No se pudo leer el archivo de datos');
+    }
+    if (stored) return String(stored);
+  }
+  return localStorage.getItem(STORAGE_KEY);
+}
+
 function loadState() {
   let raw = null;
   try {
-    raw = localStorage.getItem(STORAGE_KEY);
+    raw = readStoredState();
     if (!raw) return freshState();
     return normalizeState(JSON.parse(raw));
   } catch (err) {
@@ -3414,9 +3508,11 @@ function loadState() {
     try {
       if (raw && !localStorage.getItem(RECOVERY_KEY)) localStorage.setItem(RECOVERY_KEY, raw);
       startupWarning = raw
-        ? 'No se pudo leer el estado guardado. Se conservó una copia del texto en el dispositivo.'
+        ? 'No se pudo leer el estado guardado. Se conservó una copia: puedes exportarla en Ajustes.'
         : 'No se pudo acceder al almacenamiento del dispositivo.';
     } catch (inner) {
+      /* Sin copia de recuperación posible, no se pisa el original. */
+      storageBlocked = true;
       startupWarning = 'No se pudo acceder al almacenamiento del dispositivo.';
     }
     return freshState();
@@ -3425,7 +3521,15 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (storageBlocked) throw new Error('Almacenamiento bloqueado para no perder datos');
+    const json = serializeData(state);
+    if (hasNativeStore()) {
+      if (window.AndroidStore.save(json) !== true) throw new Error('No se pudo escribir el archivo de datos');
+      /* La copia antigua del navegador ya no hace falta. */
+      localStorage.removeItem(STORAGE_KEY);
+    } else {
+      localStorage.setItem(STORAGE_KEY, json);
+    }
     return true;
   } catch (err) {
     console.error('No se pudo guardar.', err);
@@ -3449,6 +3553,7 @@ function resetDrafts() {
   draft = null;
   draftDirty = false;
   clearExamDraft();
+  persistDrafts();
 }
 
 function studentById(id) {
@@ -3699,10 +3804,26 @@ function routeLinkHtml(url, attr, cls, ic, label) {
 }
 
 /* Los dos visores externos: gpx.studio (recorrido real) y Google Maps (aproximación). */
+/* Generar el GPX de cada ruta en cada repintado es caro: se recuerda el resultado. */
+const routeLinkCache = new Map();
+
+function routeUrls(route) {
+  if (!route) return { studio: '', google: '' };
+  const points = routePointsOf(route);
+  const key = points.length ? JSON.stringify([points.length, route.startedAt, points[0], points[points.length - 1]]) : '';
+  let urls = routeLinkCache.get(key);
+  if (!urls) {
+    urls = { studio: buildRouteGpxStudioUrl(route), google: buildRouteGoogleUrl(route) };
+    if (routeLinkCache.size > 200) routeLinkCache.clear();
+    if (key) routeLinkCache.set(key, urls);
+  }
+  return urls;
+}
+
 function routeLinksHtml(route, cls) {
   const className = cls || 'btn soft sm';
-  return routeLinkHtml(route ? buildRouteGpxStudioUrl(route) : '', 'data-route-gpxstudio', className, 'route', 'Abrir en gpx.studio') +
-    routeLinkHtml(route ? buildRouteGoogleUrl(route) : '', 'data-route-google', className, 'mapPin', 'Abrir en Google Maps (aprox.)');
+  return routeLinkHtml(routeUrls(route).studio, 'data-route-gpxstudio', className, 'route', 'Abrir en gpx.studio') +
+    routeLinkHtml(routeUrls(route).google, 'data-route-google', className, 'mapPin', 'Abrir en Google Maps (aprox.)');
 }
 
 /* Barra única de 4 botones, compartida por evaluaciones y examinadores. */
@@ -3911,6 +4032,7 @@ function addRoutePoint(position) {
   route.enabled = true;
   route.endedAt = null;
   draftDirty = true;
+  if (typeof persistDrafts === 'function') persistDrafts();
   routeLive = { state: 'recording', message: 'Grabando ruta GPS en segundo plano' };
   refreshRoutePanel();
 }
@@ -4070,6 +4192,60 @@ function startRouteTracking() {
 
 /* ------------------- Rutas GPS de examinadores ------------------- */
 
+/* La grabación en curso se copia al dispositivo por si el sistema cierra la app. */
+const EXAMINER_SESSION_KEY = 'rumbo.v1.ruta-examinador';
+
+function storeExaminerSession() {
+  try {
+    if (examinerRouteSession && examinerRouteSession.route.points.length) {
+      localStorage.setItem(EXAMINER_SESSION_KEY, serializeData(examinerRouteSession));
+    } else {
+      localStorage.removeItem(EXAMINER_SESSION_KEY);
+    }
+  } catch (err) {
+    /* Sin espacio: la ruta sigue en memoria y se guarda al parar. */
+  }
+}
+
+/** Si la app se cerró mientras grababa, guarda lo recorrido en el historial del examinador. */
+function recoverExaminerSession() {
+  try {
+    const raw = localStorage.getItem(EXAMINER_SESSION_KEY);
+    if (!raw) return false;
+    const session = JSON.parse(raw);
+    const route = sanitizeRoute(session.route);
+    if (route && examinerById(session.examinerId)) {
+      const row = { id: uid('exr'), examinerId: session.examinerId, date: localISO(new Date(route.startedAt)), route, createdAt: new Date().toISOString() };
+      state.examinerRoutes.push(row);
+      if (!commitState(() => { state.examinerRoutes = state.examinerRoutes.filter((r) => r !== row); })) return false;
+      localStorage.removeItem(EXAMINER_SESSION_KEY);
+      return true;
+    }
+    localStorage.removeItem(EXAMINER_SESSION_KEY);
+  } catch (err) {
+    console.warn('No se pudo recuperar la ruta del examinador.', err);
+  }
+  return false;
+}
+
+/** Aviso flotante para no olvidar una grabación al cambiar de pantalla. */
+function paintRecordingPill() {
+  let pill = $('#recording-pill');
+  if (!examinerRouteSession || $('[data-examiner-route-panel][data-examiner-id="' + examinerRouteSession.examinerId + '"]')) {
+    if (pill) pill.remove();
+    return;
+  }
+  if (!pill) {
+    pill = document.createElement('div');
+    pill.id = 'recording-pill';
+    pill.className = 'recording-pill';
+    document.body.appendChild(pill);
+  }
+  pill.innerHTML = '<span>Grabando ruta del examinador</span>' +
+    '<button type="button" class="btn soft sm" data-action="show-examiner-route">Ver</button>' +
+    '<button type="button" class="btn primary sm" data-action="stop-examiner-route">Parar y guardar</button>';
+}
+
 function stopExaminerRoutePolling() {
   if (examinerRoutePollTimer !== null && examinerRoutePollTimer !== undefined) {
     clearInterval(examinerRoutePollTimer);
@@ -4112,12 +4288,15 @@ function addExaminerRoutePoint(position) {
   };
   if (!shouldAppendRoutePoint(route.points, point)) return;
   route.points.push(point);
+  storeExaminerSession();
   examinerRouteLive = { state: 'recording', message: 'Grabando ruta GPS del examinador' };
   refreshExaminerRoutePanel();
 }
 
 function handleExaminerRouteError(err) {
   const code = err && Number(err.code);
+  /* Un fallo de GPS a mitad de recorrido no debe borrar lo ya grabado. */
+  if (examinerRouteSession && examinerRouteSession.route.points.length) finishExaminerRoute();
   stopExaminerRouteWatch();
   examinerRouteSession = null;
   const messages = {
@@ -4146,7 +4325,7 @@ function startExaminerRoute(examinerId) {
     return false;
   }
   if (examinerRouteSession && examinerRouteSession.examinerId === examiner.id) return true;
-  if (examinerRouteSession) cancelExaminerRouteSession({ refresh: false });
+  if (examinerRouteSession) finishExaminerRoute();
   examinerRouteSession = {
     examinerId: examiner.id,
     route: { points: [], startedAt: Date.now(), endedAt: null }
@@ -4201,9 +4380,11 @@ function finishExaminerRoute() {
       state.examinerRoutes = state.examinerRoutes.filter((r) => r !== row);
       row = null;
     })) {
-      /* row ya es null tras la reversión */
+      /* La copia de la sesión se conserva para recuperarla al abrir la app. */
     }
   }
+  if (row || !route) storeExaminerSession();
+  paintRecordingPill();
   if ($('#examiner-analytics')) paintExaminerAnalytics();
   else refreshExaminerRoutePanel();
   if (row) toast('Ruta del examinador guardada');
@@ -4216,6 +4397,8 @@ function cancelExaminerRouteSession(opts) {
   stopExaminerRouteWatch();
   examinerRouteSession = null;
   examinerRouteLive = { state: 'idle', message: '' };
+  storeExaminerSession();
+  paintRecordingPill();
   if (options.refresh !== false) refreshExaminerRoutePanel();
 }
 
@@ -5478,7 +5661,7 @@ function viewStudent(id) {
     '<div class="profile-meta">' +
     (s.phone ? '<a class="meta-link" href="tel:' + esc(phoneDigits(s.phone)) + '">' + icon('phone') + esc(formatPhone(s.phone)) + '</a>' : '<span class="meta-link muted">' + icon('phone') + 'Sin teléfono</span>') +
     (s.email ? '<a class="meta-link" href="mailto:' + esc(s.email) + '">' + icon('message') + esc(s.email) + '</a>' : '') +
-    (s.birthDate ? '<span class="meta-link">' + icon('user') + 'Nacido el ' + esc(fmtDate(s.birthDate, 'full')) + '</span>' : '') +
+    (s.birthDate ? '<span class="meta-link private-data">' + icon('user') + 'Nacido el ' + esc(fmtDate(s.birthDate, 'full')) + '</span>' : '') +
     '<span class="meta-link">' + icon('calendar') + 'Desde ' + esc(s.startDate ? fmtDate(s.startDate, 'full') : '—') + '</span>' +
     '</div>' +
     (s.notes ? '<p class="profile-notes">' + esc(s.notes) + '</p>' : '') +
@@ -6357,6 +6540,14 @@ function skillRow(skill) {
 
 /* ---------------------------- Ajustes ------------------------- */
 
+function recoveryText() {
+  try {
+    return localStorage.getItem(RECOVERY_KEY) || '';
+  } catch (err) {
+    return '';
+  }
+}
+
 function viewSettings() {
   const lastBackup = state.settings.lastBackupAt;
   const totalStudents = state.students.length;
@@ -6394,6 +6585,8 @@ function viewSettings() {
       '<input type="file" id="import-file" accept=".json,application/json" hidden>' +
       '</div>' +
       '<p class="hint">La copia incluye alumnos, evaluaciones, simulaciones, lugares, examinadores, ajustes y rutas GPS. Restaurarla sustituye los datos actuales.</p>' +
+      (recoveryText() ? '<p class="hint">Hay una copia de recuperación de unos datos que no se pudieron leer.</p>' +
+        '<div class="btn-row"><button type="button" class="btn ghost" data-action="export-recovery">' + icon('download') + 'Exportar copia de recuperación</button></div>' : '') +
       '</section>' +
       '<section class="panel">' +
       sectionHead('Datos de ejemplo', '', '', 'Para probar la app sin riesgo') +
@@ -6895,6 +7088,7 @@ function paintExaminerAnalytics() {
   if (select) select.value = ui.examinerView || '';
   const wrap = $('#examiner-analytics');
   if (wrap) wrap.innerHTML = examinerAnalyticsHtml();
+  paintRecordingPill();
 }
 
 /* ------------------------ Modal alumno ------------------------- */
@@ -7019,6 +7213,7 @@ function render() {
   }
 
   updateEvalSummary();
+  paintRecordingPill();
   lastRenderedHash = location.hash || '#/inicio';
 }
 
@@ -7200,19 +7395,30 @@ function blobToDataUrl(blob) {
   });
 }
 
+/* El informe se envía al alumno: fuera notas internas, datos de contacto y botones. */
+const REPORT_HIDDEN = '.back-link, .profile-actions, .profile-danger, .profile-notes, .history-notes, .history-actions, ' +
+  '.route-actions, .history-route-link, .focus-actions, .text-link, .private-data, a.meta-link, .meta-link.muted, button';
+
 async function generateProfilePng() {
   const viewEl = $('#view');
   if (!viewEl) throw new Error('No se encontró la ficha del alumno');
   const rect = viewEl.getBoundingClientRect();
   const viewWidth = Math.max(280, Math.round(rect.width));
-  const viewHeight = Math.max(200, Math.ceil(Math.max(viewEl.scrollHeight, rect.height)));
+  const clone = viewEl.cloneNode(true);
+  clone.removeAttribute('id');
+  $$(REPORT_HIDDEN, clone).forEach((node) => node.remove());
+  /* Se mide la copia ya recortada, fuera de la pantalla y con el mismo ancho. */
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:-20000px;top:0;width:' + viewWidth + 'px';
+  host.appendChild(clone);
+  viewEl.parentNode.appendChild(host);
+  const viewHeight = Math.max(200, Math.ceil(Math.max(clone.scrollHeight, clone.getBoundingClientRect().height)));
+  host.remove();
   const pad = 18;
   const W = viewWidth + pad * 2;
   const H = viewHeight + pad * 2 + 4;
 
   const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-  const clone = viewEl.cloneNode(true);
-  clone.removeAttribute('id');
   const bodyXml = new XMLSerializer().serializeToString(clone);
   const css = buildReportCss();
 
@@ -7383,7 +7589,7 @@ async function onExport() {
     examinerRoutes: state.examinerRoutes
   };
   const filename = 'evaluacion-practicas-copia-' + todayISO() + '.json';
-  const json = JSON.stringify(payload, null, 2);
+  const json = serializeData(payload);
 
   // En la app Android, el puente nativo abre el selector de archivos del sistema.
   if (window.AndroidBackup && typeof window.AndroidBackup.saveBackup === 'function') {
@@ -7537,8 +7743,6 @@ async function onDeleteStudent(id, fromEditor) {
   const previousSimulations = state.simulations;
   stopRouteTracking({ silent: true, refresh: false });
   routeLive = { state: 'idle', message: '' };
-  cancelExaminerRouteSession({ refresh: false });
-  examinerRouteLive = { state: 'idle', message: '' };
   state.students = state.students.filter((s) => s.id !== id);
   state.evaluations = state.evaluations.filter((e) => e.studentId !== id);
   state.simulations = state.simulations.filter((e) => e.studentId !== id);
@@ -7565,8 +7769,6 @@ async function onDeleteEvaluation(id) {
   if (!ok) return;
   stopRouteTracking({ silent: true, refresh: false });
   routeLive = { state: 'idle', message: '' };
-  cancelExaminerRouteSession({ refresh: false });
-  examinerRouteLive = { state: 'idle', message: '' };
   const previous = state.evaluations;
   state.evaluations = state.evaluations.filter((e) => e.id !== id);
   if (!commitState(() => { state.evaluations = previous; })) return;
@@ -7701,6 +7903,7 @@ function onSaveSimulation() {
   state.simulations.push(simulation);
   if (!commitState(() => { state.simulations = state.simulations.filter((e) => e !== simulation); })) return;
   clearExamDraft();
+  persistDrafts();
   navigate('#/simulacion/resultado/' + simulation.id);
   toast('Simulación guardada: ' + examResultLabel(simulation.result));
 }
@@ -7716,8 +7919,6 @@ async function onDeleteSimulation(id) {
     danger: true
   });
   if (!ok) return;
-  cancelExaminerRouteSession({ refresh: false });
-  examinerRouteLive = { state: 'idle', message: '' };
   const previous = state.simulations;
   state.simulations = state.simulations.filter((e) => e.id !== id);
   if (!commitState(() => { state.simulations = previous; })) return;
@@ -7756,6 +7957,10 @@ function onSaveEvaluation() {
   const duration = clamp(Number(draft.duration) || 45, 5, 300);
   const kmInicio = sanitizeKmValue(draft.kmInicio);
   const kmFin = sanitizeKmValue(draft.kmFin);
+  if (kmInicio !== '' && kmFin !== '' && kmFin < kmInicio) {
+    toast('El km final no puede ser menor que el inicial', 'error');
+    return;
+  }
   const notes = String(draft.notes || '').trim().slice(0, 4000);
   const type = TYPES[draft.type] ? draft.type : 'circulacion';
   const validPlaceIds = new Set(state.places.map((p) => p.id));
@@ -7897,10 +8102,9 @@ function syncExamField(target) {
 
 function discardUnsavedDrafts() {
   stopRouteTracking({ silent: true, refresh: false });
-  cancelExaminerRouteSession({ refresh: false });
   resetDrafts();
   routeLive = { state: 'idle', message: '' };
-  examinerRouteLive = { state: 'idle', message: '' };
+  persistDrafts();
 }
 
 async function onClick(event) {
@@ -8097,6 +8301,11 @@ async function onClick(event) {
       await onExport();
       return;
     }
+    if (action === 'export-recovery') {
+      event.preventDefault();
+      downloadFile('evaluacion-practicas-recuperacion-' + todayISO() + '.json', recoveryText(), 'application/json');
+      return;
+    }
     if (action === 'import') {
       event.preventDefault();
       onImportAction();
@@ -8117,34 +8326,58 @@ async function onClick(event) {
       checkForAppUpdate({ manual: true });
       return;
     }
+    if (action === 'show-examiner-route') {
+      event.preventDefault();
+      if (!examinerRouteSession) return;
+      ui.examinerView = examinerRouteSession.examinerId;
+      navigate('#/examinadores');
+      return;
+    }
     if (action === 'clear-eval') {
       event.preventDefault();
       if (!draft) return;
+      if (Object.keys(draft.scores).length && !(await confirmDialog({
+        title: 'Vaciar puntuaciones',
+        message: 'Se quitarán todas las habilidades marcadas en esta evaluación.',
+        confirmText: 'Vaciar',
+        danger: true
+      }))) return;
       draft.scores = {};
       draftDirty = true;
       $$('[data-skill]').forEach(paintScoreRow);
       updateEvalSummary();
+      persistDrafts();
       return;
     }
     if (action === 'clear-exam') {
       event.preventDefault();
       if (!examDraft) return;
+      if (Object.keys(examDraft.faults).length && !(await confirmDialog({
+        title: 'Vaciar faltas',
+        message: 'Se quitarán todas las faltas marcadas en esta simulación.',
+        confirmText: 'Vaciar',
+        danger: true
+      }))) return;
       examDraft.faults = {};
       examDirty = true;
       $$('[data-exam-fault]').forEach(paintExamRow);
       updateExamSummary();
+      persistDrafts();
       return;
     }
-    if (action === 'discard-draft') {
+    if (action === 'discard-draft' || action === 'discard-exam') {
       event.preventDefault();
       const href = actionEl.getAttribute('href');
+      const message = unsavedDraftMessage();
+      if (message && !(await confirmDialog({
+        title: action === 'discard-exam' ? 'Descartar simulación' : 'Descartar evaluación',
+        message,
+        confirmText: 'Descartar',
+        danger: true
+      }))) return;
       discardUnsavedDrafts();
       if (href) navigate(href);
       else render();
-      return;
-    }
-    if (action === 'discard-exam') {
-      clearExamDraft();
       return;
     }
     if (action === 'start-route') {
@@ -8164,10 +8397,6 @@ async function onClick(event) {
   if (link && unsavedMessage) {
     const href = link.getAttribute('href');
     if (href === location.hash) return;
-    if (link.dataset.action === 'discard-draft' || link.dataset.action === 'discard-exam') {
-      discardUnsavedDrafts();
-      return;
-    }
     event.preventDefault();
     const ok = await confirmDialog({
       title: 'Salir sin guardar',
@@ -8353,12 +8582,59 @@ function onHashChange() {
     });
     return;
   }
-  cancelExaminerRouteSession();
+  dropUntouchedDrafts();
   if (routeWatch !== null && routeWatch !== undefined) {
     stopRouteTracking({ silent: true, refresh: false });
     routeLive = { state: 'idle', message: '' };
   }
   render();
+}
+
+/** Un formulario abierto y sin tocar no se reutiliza otro día con la fecha antigua. */
+function dropUntouchedDrafts() {
+  const hash = location.hash;
+  if (draft && !draftDirty && !draft.route && hash.indexOf('#/evalua') !== 0) draft = null;
+  if (examDraft && !examDirty && hash.indexOf('#/simulacion/nueva/') !== 0) clearExamDraft();
+}
+
+/* Los borradores sin guardar se copian al dispositivo para sobrevivir a un cierre de la app. */
+const DRAFT_KEY = 'rumbo.v1.borrador';
+
+function persistDrafts() {
+  try {
+    const data = {};
+    if (draft && (draftDirty || (draft.route && draft.route.points && draft.route.points.length))) data.draft = draft;
+    if (examDraft && examDirty) data.examDraft = examDraft;
+    if (data.draft || data.examDraft) localStorage.setItem(DRAFT_KEY, serializeData(data));
+    else localStorage.removeItem(DRAFT_KEY);
+  } catch (err) {
+    /* Sin espacio: el borrador sigue en memoria. */
+  }
+}
+
+/** Devuelve la pantalla a la que volver si había un borrador sin guardar. */
+function restoreDrafts() {
+  try {
+    const data = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (!data) return '';
+    const saved = data.draft;
+    if (saved && studentById(saved.studentId) && (!saved.id || evaluationById(saved.id))) {
+      const route = saved.route ? sanitizeRoute(saved.route) : null;
+      draft = Object.assign({}, saved, { route: route ? Object.assign(route, { enabled: false }) : null });
+      draftDirty = true;
+      return saved.id ? '#/evaluacion/' + saved.id + '/editar' : '#/evaluar/' + saved.studentId;
+    }
+    const exam = data.examDraft;
+    if (exam && studentById(exam.studentId)) {
+      examDraft = exam;
+      examDirty = true;
+      return '#/simulacion/nueva/' + exam.studentId;
+    }
+    localStorage.removeItem(DRAFT_KEY);
+  } catch (err) {
+    console.warn('No se pudo recuperar el borrador.', err);
+  }
+  return '';
 }
 
 function onPopState() {
@@ -8966,9 +9242,11 @@ window.addEventListener('hashchange', onHashChange);
 window.addEventListener('popstate', onPopState);
 window.addEventListener('pagehide', () => {
   stopRouteTracking({ silent: true });
-  cancelExaminerRouteSession({ refresh: false });
+  persistDrafts();
+  if (examinerRouteSession) finishExaminerRoute();
 });
 document.addEventListener('visibilitychange', () => {
+  persistDrafts();
   if (document.visibilityState === 'visible') resumeRouteTracking();
 });
 document.addEventListener('click', onClick);
@@ -8976,6 +9254,8 @@ document.addEventListener('input', onInput);
 document.addEventListener('change', onChange);
 document.addEventListener('submit', onSubmit);
 document.addEventListener('keydown', onKeydown);
+/* Van después de los manejadores anteriores para copiar el borrador ya actualizado. */
+['click', 'input', 'change'].forEach((type) => document.addEventListener(type, () => persistDrafts()));
 
 if (window.matchMedia) {
   const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -8992,7 +9272,13 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   });
 }
 
+const recoveredRoute = recoverExaminerSession();
+const recoveredDraft = restoreDrafts();
+if (recoveredDraft) history.replaceState(null, '', recoveredDraft);
+lastRenderedHash = location.hash;
 render();
+if (recoveredDraft) setTimeout(() => toast('Hemos recuperado lo que dejaste sin guardar'), 600);
+else if (recoveredRoute) setTimeout(() => toast('Ruta del examinador recuperada y guardada'), 600);
 const splashEl = $('#splash');
 if (splashEl) {
   setTimeout(() => splashEl.classList.add('is-hidden'), 2000);

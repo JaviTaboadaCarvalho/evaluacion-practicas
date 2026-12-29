@@ -393,5 +393,6 @@ function paintExaminerAnalytics() {
   if (select) select.value = ui.examinerView || '';
   const wrap = $('#examiner-analytics');
   if (wrap) wrap.innerHTML = examinerAnalyticsHtml();
+  paintRecordingPill();
 }
 

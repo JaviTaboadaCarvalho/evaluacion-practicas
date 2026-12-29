@@ -1,5 +1,13 @@
 /* ---------------------------- Ajustes ------------------------- */
 
+function recoveryText() {
+  try {
+    return localStorage.getItem(RECOVERY_KEY) || '';
+  } catch (err) {
+    return '';
+  }
+}
+
 function viewSettings() {
   const lastBackup = state.settings.lastBackupAt;
   const totalStudents = state.students.length;
@@ -37,6 +45,8 @@ function viewSettings() {
       '<input type="file" id="import-file" accept=".json,application/json" hidden>' +
       '</div>' +
       '<p class="hint">La copia incluye alumnos, evaluaciones, simulaciones, lugares, examinadores, ajustes y rutas GPS. Restaurarla sustituye los datos actuales.</p>' +
+      (recoveryText() ? '<p class="hint">Hay una copia de recuperación de unos datos que no se pudieron leer.</p>' +
+        '<div class="btn-row"><button type="button" class="btn ghost" data-action="export-recovery">' + icon('download') + 'Exportar copia de recuperación</button></div>' : '') +
       '</section>' +
       '<section class="panel">' +
       sectionHead('Datos de ejemplo', '', '', 'Para probar la app sin riesgo') +

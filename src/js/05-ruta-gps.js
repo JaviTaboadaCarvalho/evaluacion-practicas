@@ -230,10 +230,26 @@ function routeLinkHtml(url, attr, cls, ic, label) {
 }
 
 /* Los dos visores externos: gpx.studio (recorrido real) y Google Maps (aproximación). */
+/* Generar el GPX de cada ruta en cada repintado es caro: se recuerda el resultado. */
+const routeLinkCache = new Map();
+
+function routeUrls(route) {
+  if (!route) return { studio: '', google: '' };
+  const points = routePointsOf(route);
+  const key = points.length ? JSON.stringify([points.length, route.startedAt, points[0], points[points.length - 1]]) : '';
+  let urls = routeLinkCache.get(key);
+  if (!urls) {
+    urls = { studio: buildRouteGpxStudioUrl(route), google: buildRouteGoogleUrl(route) };
+    if (routeLinkCache.size > 200) routeLinkCache.clear();
+    if (key) routeLinkCache.set(key, urls);
+  }
+  return urls;
+}
+
 function routeLinksHtml(route, cls) {
   const className = cls || 'btn soft sm';
-  return routeLinkHtml(route ? buildRouteGpxStudioUrl(route) : '', 'data-route-gpxstudio', className, 'route', 'Abrir en gpx.studio') +
-    routeLinkHtml(route ? buildRouteGoogleUrl(route) : '', 'data-route-google', className, 'mapPin', 'Abrir en Google Maps (aprox.)');
+  return routeLinkHtml(routeUrls(route).studio, 'data-route-gpxstudio', className, 'route', 'Abrir en gpx.studio') +
+    routeLinkHtml(routeUrls(route).google, 'data-route-google', className, 'mapPin', 'Abrir en Google Maps (aprox.)');
 }
 
 /* Barra única de 4 botones, compartida por evaluaciones y examinadores. */
@@ -442,6 +458,7 @@ function addRoutePoint(position) {
   route.enabled = true;
   route.endedAt = null;
   draftDirty = true;
+  if (typeof persistDrafts === 'function') persistDrafts();
   routeLive = { state: 'recording', message: 'Grabando ruta GPS en segundo plano' };
   refreshRoutePanel();
 }

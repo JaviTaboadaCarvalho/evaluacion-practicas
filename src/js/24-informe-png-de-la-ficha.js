@@ -66,19 +66,30 @@ function blobToDataUrl(blob) {
   });
 }
 
+/* El informe se envía al alumno: fuera notas internas, datos de contacto y botones. */
+const REPORT_HIDDEN = '.back-link, .profile-actions, .profile-danger, .profile-notes, .history-notes, .history-actions, ' +
+  '.route-actions, .history-route-link, .focus-actions, .text-link, .private-data, a.meta-link, .meta-link.muted, button';
+
 async function generateProfilePng() {
   const viewEl = $('#view');
   if (!viewEl) throw new Error('No se encontró la ficha del alumno');
   const rect = viewEl.getBoundingClientRect();
   const viewWidth = Math.max(280, Math.round(rect.width));
-  const viewHeight = Math.max(200, Math.ceil(Math.max(viewEl.scrollHeight, rect.height)));
+  const clone = viewEl.cloneNode(true);
+  clone.removeAttribute('id');
+  $$(REPORT_HIDDEN, clone).forEach((node) => node.remove());
+  /* Se mide la copia ya recortada, fuera de la pantalla y con el mismo ancho. */
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:-20000px;top:0;width:' + viewWidth + 'px';
+  host.appendChild(clone);
+  viewEl.parentNode.appendChild(host);
+  const viewHeight = Math.max(200, Math.ceil(Math.max(clone.scrollHeight, clone.getBoundingClientRect().height)));
+  host.remove();
   const pad = 18;
   const W = viewWidth + pad * 2;
   const H = viewHeight + pad * 2 + 4;
 
   const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-  const clone = viewEl.cloneNode(true);
-  clone.removeAttribute('id');
   const bodyXml = new XMLSerializer().serializeToString(clone);
   const css = buildReportCss();
 

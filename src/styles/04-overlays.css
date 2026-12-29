@@ -80,6 +80,27 @@ body.modal-open { overflow: hidden; }
 .toast.out { opacity: 0; transform: translateY(8px); transition: 0.25s ease; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
+.recording-pill {
+  position: fixed;
+  left: 50%;
+  top: calc(10px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 8px 12px;
+  border: 2px solid var(--red);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font-weight: 600;
+}
+
 /* --------------------------- Responsive ------------------------- */
 
 :focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }

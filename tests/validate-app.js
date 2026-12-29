@@ -64,7 +64,7 @@ const checks = {
   examinerRoutesUi: /function examinerRoutePanelHtml/.test(html) && /data-examiner-route-panel/.test(html) && /data-examiner-routes/.test(html),
   examinerRoutesRecording: /startAction: 'start-examiner-route'/.test(html) && /stopAction: 'stop-examiner-route'/.test(html) && /function startExaminerRoute/.test(html) && /function finishExaminerRoute/.test(html),
   examinerRoutesHistory: /function examinerRoutesHistoryHtml/.test(html) && /data-examiner-route-date/.test(html) && /data-action="delete-examiner-route"/.test(html),
-  examinerRoutesCleanup: /function cancelExaminerRouteSession/.test(html) && /cancelExaminerRouteSession\(\)/.test(html) && /function onDeleteExaminer[\s\S]*?state\.examinerRoutes/.test(html),
+  examinerRoutesCleanup: /function cancelExaminerRouteSession/.test(html) && /cancelExaminerRouteSession\(\{ refresh: false \}\)/.test(html) && /function onDeleteExaminer[\s\S]*?state\.examinerRoutes/.test(html),
   studentEmailField: /id="student-form"[\s\S]*?name="email"[\s\S]*?value="' \+ esc\(s \? s\.email : ''\)/.test(html) && /email: String\(s\.email \|\| ''\)\.trim\(\)\.slice\(0, 120\)/.test(html) && /email: String\(fd\.get\('email'\) \|\| ''\)/.test(html),
   classTypeNoExam: !/examen:\s*\{\s*label:\s*'Examen simulado'/.test(html) && /const TYPES = \{[\s\S]*?circulacion[\s\S]*?maniobras[\s\S]*?\};/.test(html) && !/examen/.test((html.match(/const TYPES = \{[\s\S]*?\n\};/) || [''])[0]) && /type: TYPES\[e\.type\] \? e\.type : 'circulacion'/.test(html),
   kmFields: /data-eval-field="kmInicio"/.test(html) && /data-eval-field="kmFin"/.test(html) && /<span>km Inicio<\/span>/.test(html) && /<span>km fin<\/span>/.test(html) && /function sanitizeKmValue/.test(html) && /kmInicio: sanitizeKmValue\(e\.kmInicio\)/.test(html) && /kmFin: sanitizeKmValue\(e\.kmFin\)/.test(html) && /Object\.assign\(evaluation, \{ date, type, duration, notes, scores, placeIds, route, kmInicio, kmFin \}\)/.test(html),
@@ -87,7 +87,7 @@ const checks = {
   updaterAutoCheck: /setTimeout\(startAutoUpdateCheck/.test(html),
   updaterOffline: !/fetch\(/.test(html) && !/XMLHttpRequest/.test(html) && /connect-src 'none'/.test(html),
   updaterVersionInjected: !/@@APP_VERSION/.test(html) && /const APP_VERSION_NAME = '\d+\.\d+'/.test(html) && /const APP_VERSION_CODE = Number\('\d+'\)/.test(html),
-  sw: fs.readFileSync(path.join(root, 'sw.js'), 'utf8').includes("evaluacion-practicas-v15") && fs.readFileSync(path.join(root, 'assets', 'www', 'sw.js'), 'utf8').includes("evaluacion-practicas-v15")
+  sw: fs.readFileSync(path.join(root, 'sw.js'), 'utf8').includes("evaluacion-practicas-v16") && fs.readFileSync(path.join(root, 'assets', 'www', 'sw.js'), 'utf8').includes("evaluacion-practicas-v16")
 };
 console.log(JSON.stringify(checks, null, 2));
 if (!ok || Object.values(checks).some((v) => !v)) process.exit(1);

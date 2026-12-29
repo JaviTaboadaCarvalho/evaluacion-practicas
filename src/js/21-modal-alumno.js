@@ -120,6 +120,7 @@ function render() {
   }
 
   updateEvalSummary();
+  paintRecordingPill();
   lastRenderedHash = location.hash || '#/inicio';
 }
 
