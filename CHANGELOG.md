@@ -1,5 +1,12 @@
 # Cambios
 
+## 2.3.1
+
+- Las iniciales del alumno se leen bien al evaluar y al simular.
+- El aviso de grabación de ruta ocupa una línea y ya no tapa la cabecera.
+- «Foco de hoy» indica el apartado cuando dos habilidades se llaman igual.
+- Un correo muy largo y la lista de «Evaluar» ya no se salen de la pantalla en móviles estrechos.
+
 ## 2.3
 
 - Abrir una clase con ruta GPS y salir sin cambiar nada ya no la marca como «sin guardar» ni hace perder una simulación a medias.

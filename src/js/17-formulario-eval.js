@@ -75,7 +75,7 @@ function viewEvalForm(studentId, evaluationId) {
       '<div class="eval-student">' +
       avatar(student.name, 'lg') +
       '<div><strong>' + esc(student.name) + '</strong><span>' + esc(student.permit) + ' · ' + plural(evaluationsFor(student.id).length, 'clase registrada', 'clases registradas') + '</span></div>' +
-      (weak.length ? '<div class="eval-focus">' + icon('target') + '<span>Foco de hoy: <strong>' + weak.map((w) => esc(w.skill.name)).join(' · ') + '</strong></span></div>' : '<span class="badge green">Primera evaluación</span>') +
+      (weak.length ? '<div class="eval-focus">' + icon('target') + '<span>Foco de hoy: <strong>' + weak.map((w) => esc(skillLabel(w.skill))).join(' · ') + '</strong></span></div>' : '<span class="badge green">Primera evaluación</span>') +
       '</div>' +
       '<form id="eval-form" novalidate>' +
       '<section class="panel form-panel">' +

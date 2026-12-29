@@ -40,7 +40,7 @@ const checks = {
   placeAttendance: /function studentPlaceStats/.test(html) && /class="panel place-counts-panel"/.test(html),
   placesCollapsible: /<details class="panel place-counts-panel">[\s\S]{0,700}?<summary[\s\S]{0,500}?<h2>Lugares<\/h2>[\s\S]{0,500}?chevronDown/.test(html) && /\.place-counts-summary/.test(html) && /\.place-counts-panel\[open\] \.place-counts-chev/.test(html),
   placesAscending: /function studentPlaceStats[\s\S]{0,700}?\.sort\(\(a, b\) => a\.count - b\.count \|\| a\.place\.name\.localeCompare\(b\.place\.name, 'es'\)\)/.test(html),
-  weaknessesByFaults: /function topWeaknesses[\s\S]{0,600}?\.sort\(\(a, b\) => b\.falla - a\.falla/.test(html) && /function globalWeaknesses[\s\S]{0,500}?\.sort\(\(a, b\) => b\.falla - a\.falla/.test(html),
+  weaknessesByFaults: /function topWeaknesses[\s\S]{0,600}?return b\.falla - a\.falla/.test(html) && /function globalWeaknesses[\s\S]{0,500}?\.sort\(\(a, b\) => b\.falla - a\.falla/.test(html),
   examListMobile: /\.exam-list-item \{[\s\S]{0,1200}?display: grid;/.test(html) && /\.exam-list-title/.test(html) && /\.exam-list-meta/.test(html) && /\.exam-list-chev/.test(html) && /class="exam-list-title"><strong>/.test(html) && /class="exam-list-meta"/.test(html) && /class="exam-list-chev"/.test(html),
   severityPalette: /--sev-leve: #f2c94c;/.test(html) && /--sev-deficiente: #c62828;/.test(html) && /--sev-eliminatoria: #6b7280;/.test(html) && /\.sev-mix \.sev-leve[\s\S]*?--sev-leve/.test(html) && /\.sev-mix \.sev-deficiente[\s\S]*?--sev-deficiente/.test(html) && /\.sev-mix \.sev-eliminatoria[\s\S]*?--sev-eliminatoria/.test(html),
   gpsButtons: !/data-route-toggle/.test(html) && /startAction: 'start-route'/.test(html) && /stopAction: 'stop-route'/.test(html) && /data-route-panel/.test(html),
@@ -86,8 +86,8 @@ const checks = {
   updaterBridge: /function hasNativeUpdater/.test(html) && /window\.AndroidUpdater\.check/.test(html) && /window\.rumboUpdateStatus\s*=/.test(html) && /function checkForAppUpdate/.test(html) && /function startAutoUpdateCheck/.test(html) && /function paintUpdateStatus/.test(html),
   updaterAutoCheck: /setTimeout\(startAutoUpdateCheck/.test(html),
   updaterOffline: !/fetch\(/.test(html) && !/XMLHttpRequest/.test(html) && /connect-src 'none'/.test(html),
-  updaterVersionInjected: !/@@APP_VERSION/.test(html) && /const APP_VERSION_NAME = '\d+\.\d+'/.test(html) && /const APP_VERSION_CODE = Number\('\d+'\)/.test(html),
-  sw: fs.readFileSync(path.join(root, 'sw.js'), 'utf8').includes("evaluacion-practicas-v17") && fs.readFileSync(path.join(root, 'assets', 'www', 'sw.js'), 'utf8').includes("evaluacion-practicas-v17")
+  updaterVersionInjected: !/@@APP_VERSION/.test(html) && /const APP_VERSION_NAME = '\d+(\.\d+){1,2}'/.test(html) && /const APP_VERSION_CODE = Number\('\d+'\)/.test(html),
+  sw: fs.readFileSync(path.join(root, 'sw.js'), 'utf8').includes("evaluacion-practicas-v18") && fs.readFileSync(path.join(root, 'assets', 'www', 'sw.js'), 'utf8').includes("evaluacion-practicas-v18")
 };
 console.log(JSON.stringify(checks, null, 2));
 if (!ok || Object.values(checks).some((v) => !v)) process.exit(1);

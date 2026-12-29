@@ -1,5 +1,7 @@
 # Publicar una versión
 
+Numeración: los arreglos suben el tercer número (2.3.1, 2.3.2…); las funciones nuevas suben el segundo (2.4, 2.5…). `versionCode` sube siempre de uno en uno.
+
 1. Sube `versionCode` y `versionName` en `version.json`, `package.json`, `android/app/build.gradle.kts` y `android/app/src/main/AndroidManifest.xml` (y el número esperado en `tests/unit.test.js`).
 2. Añade el apartado `## X.Y` en `CHANGELOG.md`: esas líneas son las notas de la Release.
 3. En el PC, doble clic en `PUBLICAR.bat`. Prueba, firma el APK con tu clave, sube el código y crea la Release.
