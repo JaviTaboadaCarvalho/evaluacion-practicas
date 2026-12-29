@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3f66">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-I7sx6dQtCzVmEP1FoEsFZ10DjE6ZmNICDQyiM31gH0w='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-YeBY84AhKjHOBvmdrADT3PthUDNIY/K23ugKtIKr6fA='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <meta name="description" content="Evaluación Prácticas: gestiona tus alumnos de autoescuela, eval&uacute;a sus clases pr&aacute;cticas y descubre en qu&eacute; fallan para saber en qu&eacute; centrarte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1791,6 +1791,11 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 /* Archivar / eliminar al final de la ficha */
 .profile-danger { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .profile-danger .btn { flex: 1 1 180px; justify-content: center; }
+
+.readiness-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+#readiness-panel, #upcoming-exams { margin-bottom: 14px; }
+.student-exam { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+.attention-main small { display: block; font-size: 12px; }
 /* ----------------------------- Modales -------------------------- */
 
 body.modal-open { overflow: hidden; }
@@ -3142,7 +3147,7 @@ window.rumboUpdateStatus = function (state, message, progress) {
 function freshState() {
   return {
     version: APP_VERSION,
-    settings: { schoolName: '', instructorName: '', theme: 'auto', lastBackupAt: null },
+    settings: { schoolName: '', instructorName: '', theme: 'auto', lastBackupAt: null, autoBackupDays: 7 },
     students: [],
     evaluations: [],
     places: [],
@@ -3305,6 +3310,7 @@ function normalizeSettings(raw) {
     schoolName: String(src.schoolName == null ? '' : src.schoolName).trim().slice(0, 80),
     instructorName: String(src.instructorName == null ? '' : src.instructorName).trim().slice(0, 60),
     theme: ['auto', 'light', 'dark'].indexOf(src.theme) !== -1 ? src.theme : base.theme,
+    autoBackupDays: Number(src.autoBackupDays) === 1 ? 1 : 7,
     lastBackupAt: src.lastBackupAt && parseDate(src.lastBackupAt) ? String(src.lastBackupAt) : null
   };
 }
@@ -3330,6 +3336,7 @@ function normalizeState(data) {
             dni: normalizeDni(s.dni),
             birthDate: /^\d{4}-\d{2}-\d{2}$/.test(String(s.birthDate || '')) ? String(s.birthDate) : '',
             startDate: s.startDate ? String(s.startDate).slice(0, 10) : '',
+            examDate: /^\d{4}-\d{2}-\d{2}$/.test(String(s.examDate || '')) ? String(s.examDate) : '',
             notes: String(s.notes || '').slice(0, 2000),
             archived: Boolean(s.archived),
             createdAt: s.createdAt || new Date().toISOString()
@@ -5489,6 +5496,7 @@ function viewHome() {
       backupBanner() +
       hero +
       stats +
+      upcomingExamsHtml() +
       '<div class="columns">' +
       '<div class="column-stack">' + attentionBlock + weekPanel() + '</div>' +
       commonBlock +
@@ -5584,7 +5592,7 @@ function filteredStudents() {
   if (ui.studentFilter === 'active') list = list.filter((s) => !s.archived);
   if (ui.studentFilter === 'archived') list = list.filter((s) => s.archived);
   const q = normalizeText(ui.studentSearch);
-  if (q) list = list.filter((s) => normalizeText(s.name + ' ' + (s.phone || '') + ' ' + (s.email || '') + ' ' + (s.permit || '')).includes(q));
+  if (q) list = list.filter((s) => normalizeText(s.name + ' ' + (s.phone || '') + ' ' + (s.email || '') + ' ' + (s.permit || '') + ' ' + (s.dni || '')).includes(q));
   return list.sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
@@ -5600,7 +5608,7 @@ function viewStudents() {
         '<button type="button" class="btn primary" data-action="add-student">' + icon('plus') + 'Nuevo alumno</button>'
       ) +
       '<div class="toolbar">' +
-      '<label class="search">' + icon('search') + '<input type="search" id="student-search" placeholder="Buscar por nombre, teléfono, email o permiso…" value="' + esc(ui.studentSearch) + '" autocomplete="off"></label>' +
+      '<label class="search">' + icon('search') + '<input type="search" id="student-search" placeholder="Buscar por nombre, DNI, teléfono o email…" value="' + esc(ui.studentSearch) + '" autocomplete="off"></label>' +
       '<div class="filters" role="group" aria-label="Filtrar alumnos">' +
       filterBtn('active', 'Activos', activeCount) +
       filterBtn('archived', 'Archivados', archivedCount) +
@@ -5648,6 +5656,9 @@ function studentCard(s) {
     (weak
       ? '<div class="student-weak">' + icon('target') + '<span>Refuerza <strong>' + esc(weak.skill.name.toLowerCase()) + '</strong></span></div>'
       : '<div class="student-weak muted">' + icon('sparkles') + '<span>' + (evals.length ? 'Sin puntos débiles repetidos' : 'Pendiente de primera evaluación') + '</span></div>') +
+    (s.examDate && daysUntil(s.examDate) >= 0
+      ? '<div class="student-exam"><span>' + esc(examCountdown(s.examDate)) + '</span><span class="badge ' + examReadiness(s.id).level + '">' + esc(examReadiness(s.id).label) + '</span></div>'
+      : '') +
     (s.archived ? '<span class="archived-flag">Archivado</span>' : '') +
     '</article>'
   );
@@ -5679,6 +5690,7 @@ function viewStudent(id) {
     '<div class="profile-meta">' +
     (s.phone ? '<a class="meta-link" href="tel:' + esc(phoneDigits(s.phone)) + '">' + icon('phone') + esc(formatPhone(s.phone)) + '</a>' : '<span class="meta-link muted">' + icon('phone') + 'Sin teléfono</span>') +
     (s.email ? '<a class="meta-link" href="mailto:' + esc(s.email) + '">' + icon('message') + esc(s.email) + '</a>' : '') +
+    (s.dni ? '<span class="meta-link private-data">' + icon('user') + 'DNI ' + esc(s.dni) + '</span>' : '') +
     (s.birthDate ? '<span class="meta-link private-data">' + icon('user') + 'Nacido el ' + esc(fmtDate(s.birthDate, 'full')) + '</span>' : '') +
     '<span class="meta-link">' + icon('calendar') + 'Desde ' + esc(s.startDate ? fmtDate(s.startDate, 'full') : '—') + '</span>' +
     '</div>' +
@@ -5810,7 +5822,7 @@ function viewStudent(id) {
   return {
     title: s.name,
     html:
-      header + stats +
+      header + readinessPanelHtml(s) + stats +
       (s.archived ? '<div class="banner subtle">' + icon('archive') + '<div class="banner-text"><strong>Alumno archivado</strong><span>No aparece en el listado de activos ni en las alertas. Puedes restaurarlo desde Editar.</span></div></div>' : '') +
       placesBlock +
       '<div class="detail-grid">' + focusBlock + evolution + simBlock + '</div>' +
@@ -6031,6 +6043,90 @@ function onExamNotesSubmit(form) {
     { label: 'Datos para la DGT' }
   );
 }
+/* ----------------------- ¿Listo para examen? ----------------------- */
+
+const READY_SIMS = 3;
+
+/* Semáforo según las tres últimas simulaciones (o exámenes) del alumno. */
+function examReadiness(studentId) {
+  const sims = simulationsFor(studentId).slice(0, READY_SIMS);
+  const results = sims.map((sim) => examResultFromTotals(examTotals(sim.faults)));
+  const passed = results.filter((r) => r === 'apto').length;
+  let level = 'red';
+  let label = 'Todavía no';
+  if (sims.length < READY_SIMS) {
+    level = 'gray';
+    label = 'Faltan simulaciones';
+  } else if (passed === READY_SIMS) {
+    level = 'green';
+    label = 'Listo para examen';
+  } else if (passed === READY_SIMS - 1 && results[0] === 'apto') {
+    level = 'amber';
+    label = 'Casi listo';
+  }
+  const counts = new Map();
+  sims.forEach((sim) => {
+    Object.keys(sim.faults || {}).forEach((id) => {
+      const row = sim.faults[id] || {};
+      const times = EXAM_SEVERITIES.reduce((sum, sev) => sum + (Number(row[sev.id]) > 0 ? Math.floor(Number(row[sev.id])) : 0), 0);
+      if (times && EXAM_MAP.has(id)) counts.set(id, (counts.get(id) || 0) + times);
+    });
+  });
+  const faults = Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([id, times]) => ({ fault: EXAM_MAP.get(id), times }));
+  return { level, label, passed, total: sims.length, faults };
+}
+
+function daysUntil(date) {
+  const days = relDays(date);
+  return days === null ? null : -days;
+}
+
+function examCountdown(date) {
+  const days = daysUntil(date);
+  if (days === null) return '';
+  if (days === 0) return 'Examen hoy';
+  if (days === 1) return 'Examen mañana';
+  if (days > 1) return 'Examen en ' + days + ' días';
+  return 'Examen el ' + fmtDate(date, 'short');
+}
+
+function readinessDetail(r) {
+  if (r.total < READY_SIMS) return 'Lleva ' + r.total + ' de las ' + READY_SIMS + ' simulaciones necesarias.';
+  return r.passed + ' de las últimas ' + r.total + ' simulaciones aptas.';
+}
+
+/* Uso interno del profesor: no sale en el informe que se envía al alumno. */
+function readinessPanelHtml(s) {
+  const r = examReadiness(s.id);
+  return '<section class="panel private-data" id="readiness-panel">' +
+    sectionHead('¿Listo para examen?', '', '', s.examDate ? examCountdown(s.examDate) + ' · ' + fmtDate(s.examDate, 'full') : 'Sin fecha de examen') +
+    '<p class="readiness-line"><span class="badge ' + r.level + '">' + esc(r.label) + '</span> <span>' + esc(readinessDetail(r)) + '</span></p>' +
+    (r.faults.length
+      ? '<p class="hint">Faltas más repetidas: ' + r.faults.map((f) => esc(f.fault.name) + ' (' + f.times + ')').join(' · ') + '</p>'
+      : '') +
+    '</section>';
+}
+
+/* Alumnos con examen de hoy en adelante, para el inicio. */
+function upcomingExamsHtml() {
+  const list = activeStudents()
+    .filter((s) => s.examDate && daysUntil(s.examDate) !== null && daysUntil(s.examDate) >= 0)
+    .sort((a, b) => a.examDate.localeCompare(b.examDate))
+    .slice(0, 5);
+  if (!list.length) return '';
+  return '<section class="panel" id="upcoming-exams">' +
+    sectionHead('Próximos exámenes', '', '', '¿Están preparados?') +
+    '<div class="attention-list">' + list.map((s) => {
+      const r = examReadiness(s.id);
+      return '<a class="attention-item" href="#/alumno/' + esc(s.id) + '">' + avatar(s.name) +
+        '<div class="attention-main"><strong>' + esc(s.name) + '</strong><small class="muted">' + esc(examCountdown(s.examDate)) + '</small></div>' +
+        '<span class="badge ' + r.level + '">' + esc(r.label) + '</span></a>';
+    }).join('') + '</div></section>';
+}
+
 /* ----------------------- Elegir alumno ----------------------- */
 
 function filteredEvalStudents() {
@@ -6606,6 +6702,7 @@ function viewSettings() {
       (recoveryText() ? '<p class="hint">Hay una copia de recuperación de unos datos que no se pudieron leer.</p>' +
         '<div class="btn-row"><button type="button" class="btn ghost" data-action="export-recovery">' + icon('download') + 'Exportar copia de recuperación</button></div>' : '') +
       '</section>' +
+      securitySettingsHtml() +
       '<section class="panel">' +
       sectionHead('Datos de ejemplo', '', '', 'Para probar la app sin riesgo') +
       '<p class="panel-text">Carga una autoescuela ficticia con alumnos y evaluaciones para ver cómo funcionan las estadísticas y las recomendaciones.</p>' +
@@ -6628,6 +6725,93 @@ function viewSettings() {
       '<p class="tiny">Los datos viven en el almacenamiento del navegador de este dispositivo. Si borras los datos del navegador o desinstalas la app, se perderán: descarga una copia de vez en cuando.</p></div>' +
       '</section>'
   };
+}
+
+/* ------------------ Copia automática y bloqueo (Android) ------------------ */
+
+const AUTO_BACKUP_PREFIX = 'evaluacion-practicas-auto-';
+
+function autoBackupStatus() {
+  try {
+    if (window.AndroidAutoBackup) return JSON.parse(window.AndroidAutoBackup.status());
+  } catch (err) {
+    console.warn('No se pudo leer el estado de la copia automática.', err);
+  }
+  return null;
+}
+
+/** Guarda una copia en la carpeta elegida si ya toca. Las copias manuales no se tocan. */
+function runAutoBackup(force) {
+  const status = autoBackupStatus();
+  if (!status || !status.folder) return false;
+  /* Sin alumnos no se copia: unas copias vacías desplazarían a las buenas. */
+  if (storageBlocked || !state.students.length) return false;
+  const every = (state.settings.autoBackupDays || 7) * 86400000;
+  if (!force && status.lastAt && Date.now() - status.lastAt < every - 3600000) return false;
+  const now = new Date();
+  const name = AUTO_BACKUP_PREFIX + localISO(now) + '-' + pad2(now.getHours()) + pad2(now.getMinutes()) + '.json';
+  let ok = false;
+  try {
+    ok = window.AndroidAutoBackup.write(name, serializeData(backupPayload())) === true;
+  } catch (err) {
+    console.warn('No se pudo hacer la copia automática.', err);
+  }
+  if (ok) {
+    state.settings.lastBackupAt = now.toISOString();
+    saveState();
+  } else {
+    toast('No se pudo hacer la copia automática. Vuelve a elegir la carpeta en Ajustes.', 'error');
+  }
+  return ok;
+}
+
+/* Contrato con el puente nativo Android. */
+window.rumboAutoBackupFolder = function (status) {
+  if (status === 'ok') {
+    if (runAutoBackup(true)) toast('Copia automática activada y primera copia guardada');
+    else toast('Carpeta guardada');
+  } else if (status === 'error') {
+    toast('No se puede guardar en esa carpeta. Elige otra.', 'error');
+  }
+  render();
+};
+
+window.rumboLockResult = function (enabled, message) {
+  if (message) toast(message, enabled ? undefined : 'error');
+  render();
+};
+
+function securitySettingsHtml() {
+  let html = '';
+  const status = autoBackupStatus();
+  if (status) {
+    const days = state.settings.autoBackupDays || 7;
+    html += '<section class="panel" id="auto-backup-panel">' +
+      sectionHead('Copia automática', '', '', 'Se hace sola al abrir la app') +
+      (status.folder
+        ? '<p class="panel-text">Carpeta: <strong>' + esc(status.folder) + '</strong><br>' +
+          (status.lastAt ? 'Última: ' + esc(fmtDate(localISO(new Date(status.lastAt)), 'full')) : 'Todavía sin copias') + '</p>' +
+          '<label class="field"><span>Cada cuánto</span><select data-auto-days>' +
+          [[1, 'Cada día'], [7, 'Cada semana']].map(([v, l]) => '<option value="' + v + '"' + (days === v ? ' selected' : '') + '>' + l + '</option>').join('') +
+          '</select></label>' +
+          '<div class="btn-row"><button type="button" class="btn ghost" data-action="auto-backup-choose">Cambiar carpeta</button>' +
+          '<button type="button" class="btn ghost" data-action="auto-backup-off">Desactivar</button></div>'
+        : '<div class="btn-row"><button type="button" class="btn primary" data-action="auto-backup-choose">Elegir carpeta y activar</button></div>') +
+      '<p class="hint">Guarda las 8 copias automáticas más recientes y nunca borra las que haces tú. Llevan datos personales sin cifrar. Para no perderlas si pierdes el móvil, pásalas de vez en cuando a otro sitio.</p>' +
+      '</section>';
+  }
+  if (window.AndroidLock) {
+    const enabled = window.AndroidLock.isEnabled();
+    const available = window.AndroidLock.isAvailable();
+    html += '<section class="panel" id="lock-panel">' +
+      sectionHead('Bloqueo de la app', '', '', 'Con la huella, PIN o patrón del móvil') +
+      (available
+        ? '<p class="panel-text">' + (enabled ? 'Activado: se pide al abrir la app y tras un minuto fuera.' : 'Desactivado.') + '</p>' +
+          '<div class="btn-row"><button type="button" class="btn ' + (enabled ? 'ghost' : 'primary') + '" data-action="toggle-lock">' + (enabled ? 'Desactivar bloqueo' : 'Activar bloqueo') + '</button></div>'
+        : '<p class="panel-text">Para usarlo, pon antes un PIN, patrón o huella en los ajustes del móvil.</p>') +
+      '</section>';
+  }
+  return html;
 }
 
 /* ----------------------------- Lugares -------------------------- */
@@ -7126,9 +7310,11 @@ function openStudentModal(id) {
     permitOptions(s ? s.permit : 'B').map((p) => '<option value="' + esc(p) + '"' + (s && s.permit === p ? ' selected' : '') + '>' + esc(p) + '</option>').join('') +
     '</select></label>' +
     '</div>' +
+    '<label class="field"><span>DNI / NIE <em>(opcional)</em></span><input type="text" name="dni" maxlength="12" placeholder="12345678Z" value="' + esc(s ? s.dni || '' : '') + '" autocomplete="off" autocapitalize="characters"></label>' +
     '<label class="field"><span>Email <em>(opcional)</em></span><input type="email" name="email" maxlength="120" placeholder="alumno@ejemplo.com" value="' + esc(s ? s.email : '') + '" autocomplete="off"></label>' +
     '<label class="field"><span>Fecha de nacimiento <em>(opcional)</em></span><input type="date" name="birthDate" min="1900-01-01" max="' + todayISO() + '" value="' + esc(s ? s.birthDate || '' : '') + '"></label>' +
     '<label class="field"><span>Fecha de inicio</span><input type="date" name="startDate" max="' + todayISO() + '" value="' + esc(s ? s.startDate : todayISO()) + '"></label>' +
+    '<label class="field"><span>Fecha de examen <em>(opcional)</em></span><input type="date" name="examDate" value="' + esc(s ? s.examDate || '' : '') + '"></label>' +
     '<label class="field"><span>Notas <em>(opcional)</em></span><textarea name="notes" rows="3" maxlength="2000" placeholder="Observaciones generales del alumno…">' + esc(s ? s.notes : '') + '</textarea></label>' +
     '<div class="modal-actions">' +
     (s ? '<button type="button" class="btn ghost danger-text" data-action="delete-student" data-id="' + esc(s.id) + '">' + icon('trash') + 'Eliminar</button>' : '') +
@@ -7593,8 +7779,8 @@ async function onProfilePng(btn, studentId) {
 
 /* --------------------------- Acciones -------------------------- */
 
-async function onExport() {
-  const payload = {
+function backupPayload() {
+  return {
     app: 'evaluacion-practicas',
     version: APP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -7606,6 +7792,10 @@ async function onExport() {
     simulations: state.simulations,
     examinerRoutes: state.examinerRoutes
   };
+}
+
+async function onExport() {
+  const payload = backupPayload();
   const filename = 'evaluacion-practicas-copia-' + todayISO() + '.json';
   const json = serializeData(payload);
 
@@ -8051,8 +8241,16 @@ function onSaveStudent(form) {
     toast('La fecha de nacimiento no puede ser futura', 'error');
     return;
   }
+  const dni = normalizeDni(fd.get('dni'));
+  if (String(fd.get('dni') || '').trim() && !isValidDni(dni)) {
+    toast('Revisa el DNI / NIE: 8 números y una letra, o X/Y/Z, 7 números y una letra.', 'error');
+    return;
+  }
+  const examDate = String(fd.get('examDate') || '').slice(0, 10);
   const payload = {
     birthDate,
+    dni,
+    examDate: parseDate(examDate) ? examDate : '',
     name: name.slice(0, 120),
     phone: String(fd.get('phone') || '').trim().slice(0, 40),
     email: String(fd.get('email') || '').trim().slice(0, 120),
@@ -8339,6 +8537,23 @@ async function onClick(event) {
       await onClearData();
       return;
     }
+    if (action === 'auto-backup-choose') {
+      event.preventDefault();
+      window.AndroidAutoBackup.chooseFolder();
+      return;
+    }
+    if (action === 'auto-backup-off') {
+      event.preventDefault();
+      window.AndroidAutoBackup.disable();
+      render();
+      toast('Copia automática desactivada. Las copias hechas se conservan.');
+      return;
+    }
+    if (action === 'toggle-lock') {
+      event.preventDefault();
+      window.AndroidLock.setEnabled(!window.AndroidLock.isEnabled());
+      return;
+    }
     if (action === 'check-update') {
       event.preventDefault();
       checkForAppUpdate({ manual: true });
@@ -8460,6 +8675,11 @@ function onChange(event) {
   if (target.id === 'import-file') {
     const file = target.files && target.files[0];
     onImportFile(file);
+    return;
+  }
+  if (target.matches('[data-auto-days]')) {
+    state.settings.autoBackupDays = Number(target.value) === 1 ? 1 : 7;
+    saveState();
     return;
   }
   if (target.matches('input[name="theme"]')) {
@@ -9278,7 +9498,10 @@ window.addEventListener('pagehide', () => {
 });
 document.addEventListener('visibilitychange', () => {
   persistDrafts();
-  if (document.visibilityState === 'visible') resumeRouteTracking();
+  if (document.visibilityState === 'visible') {
+    resumeRouteTracking();
+    runAutoBackup(false);
+  }
 });
 document.addEventListener('click', onClick);
 document.addEventListener('input', onInput);
@@ -9321,6 +9544,7 @@ if (splashEl) {
   document.body.classList.remove('splash-open');
 }
 if (startupWarning) setTimeout(() => toast(startupWarning, 'error'), 400);
+setTimeout(() => runAutoBackup(false), 2600);
 // En la app Android se comprueba al arrancar si hay un APK más reciente en GitHub.
 if (hasNativeUpdater()) setTimeout(startAutoUpdateCheck, 1500);
   </script>

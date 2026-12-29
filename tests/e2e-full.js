@@ -2132,6 +2132,51 @@ async function main() {
     })()`);
     check('Untouched class with a route is not treated as an unsaved draft', info.untouched && info.noDraft && info.hash.indexOf('#/simulacion/nueva/') === 0, info);
 
+    info = await evaluate(`(() => {
+      state = demoState();
+      const s = state.students[0];
+      Object.assign(s, { dni: '12345678Z', examDate: todayISO() });
+      const ids = () => simulationsFor(s.id).map((x) => x.id);
+      state.simulations = state.simulations.filter((x) => x.studentId !== s.id);
+      const add = (n, faults) => state.simulations.push({ id: 'rd' + n, studentId: s.id, date: isoDaysAgo(10 - n), faults, createdAt: String(n) });
+      add(1, {}); add(2, {});
+      const few = examReadiness(s.id).level;
+      add(3, {});
+      const green = examReadiness(s.id).level;
+      add(4, { '15.3': { eliminatoria: 1 } });
+      const red = examReadiness(s.id);
+      add(5, {});
+      const amber = examReadiness(s.id).level;
+      const kept = normalizeState(JSON.parse(serializeData(state))).students[0];
+      saveState(); navigate('#/alumno/' + s.id); render();
+      const panel = document.querySelector('#readiness-panel');
+      const clone = document.querySelector('#view').cloneNode(true);
+      clone.querySelectorAll(REPORT_HIDDEN).forEach((n) => n.remove());
+      ui.studentSearch = '12345678z';
+      const found = filteredStudents().length;
+      ui.studentSearch = '';
+      return { few, green, red: red.level, fault: red.faults[0] && red.faults[0].fault.id, amber, dni: kept.dni, exam: kept.examDate === todayISO(),
+        panel: Boolean(panel), private: !/12345678Z|Listo para|Casi listo/.test(clone.textContent), found, home: upcomingExamsHtml().includes('Examen hoy') };
+    })()`);
+    check('DNI, exam date and exam readiness work and stay out of the student report', info.few === 'gray' && info.green === 'green' && info.red === 'red' && info.fault === '15.3' && info.amber === 'amber' && info.dni === '12345678Z' && info.exam && info.panel && info.private && info.found === 1 && info.home, info);
+
+    info = await evaluate(`(() => {
+      const written = [];
+      let lastAt = 0;
+      window.AndroidAutoBackup = { status: () => JSON.stringify({ folder: 'Copias', lastAt }), write: (name, json) => { written.push([name, json.includes('"students"')]); lastAt = Date.now(); return true; } };
+      window.AndroidLock = { isAvailable: () => true, isEnabled: () => false, setEnabled: () => {} };
+      state = demoState();
+      const first = runAutoBackup(false);
+      const again = runAutoBackup(false);
+      state.students = [];
+      const empty = runAutoBackup(true);
+      state = demoState();
+      const html = securitySettingsHtml();
+      delete window.AndroidAutoBackup; delete window.AndroidLock;
+      return { first, again, empty, written, html: html.includes('Copia automática') && html.includes('Activar bloqueo'), web: securitySettingsHtml() === '' };
+    })()`);
+    check('Automatic backup runs only when due and never with empty data; lock setting appears only on Android', info.first && !info.again && !info.empty && info.written.length === 1 && /^evaluacion-practicas-auto-\d{4}-\d{2}-\d{2}-\d{4}\.json$/.test(info.written[0][0]) && info.written[0][1] && info.html && info.web, info);
+
     info = await evaluate(`(async () => {
       state = demoState();
       state.students[0].notes = 'NOTA-PRIVADA';

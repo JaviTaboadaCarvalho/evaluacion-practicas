@@ -3,7 +3,7 @@
 function freshState() {
   return {
     version: APP_VERSION,
-    settings: { schoolName: '', instructorName: '', theme: 'auto', lastBackupAt: null },
+    settings: { schoolName: '', instructorName: '', theme: 'auto', lastBackupAt: null, autoBackupDays: 7 },
     students: [],
     evaluations: [],
     places: [],
@@ -166,6 +166,7 @@ function normalizeSettings(raw) {
     schoolName: String(src.schoolName == null ? '' : src.schoolName).trim().slice(0, 80),
     instructorName: String(src.instructorName == null ? '' : src.instructorName).trim().slice(0, 60),
     theme: ['auto', 'light', 'dark'].indexOf(src.theme) !== -1 ? src.theme : base.theme,
+    autoBackupDays: Number(src.autoBackupDays) === 1 ? 1 : 7,
     lastBackupAt: src.lastBackupAt && parseDate(src.lastBackupAt) ? String(src.lastBackupAt) : null
   };
 }
@@ -191,6 +192,7 @@ function normalizeState(data) {
             dni: normalizeDni(s.dni),
             birthDate: /^\d{4}-\d{2}-\d{2}$/.test(String(s.birthDate || '')) ? String(s.birthDate) : '',
             startDate: s.startDate ? String(s.startDate).slice(0, 10) : '',
+            examDate: /^\d{4}-\d{2}-\d{2}$/.test(String(s.examDate || '')) ? String(s.examDate) : '',
             notes: String(s.notes || '').slice(0, 2000),
             archived: Boolean(s.archived),
             createdAt: s.createdAt || new Date().toISOString()

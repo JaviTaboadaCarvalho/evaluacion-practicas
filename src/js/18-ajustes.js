@@ -48,6 +48,7 @@ function viewSettings() {
       (recoveryText() ? '<p class="hint">Hay una copia de recuperación de unos datos que no se pudieron leer.</p>' +
         '<div class="btn-row"><button type="button" class="btn ghost" data-action="export-recovery">' + icon('download') + 'Exportar copia de recuperación</button></div>' : '') +
       '</section>' +
+      securitySettingsHtml() +
       '<section class="panel">' +
       sectionHead('Datos de ejemplo', '', '', 'Para probar la app sin riesgo') +
       '<p class="panel-text">Carga una autoescuela ficticia con alumnos y evaluaciones para ver cómo funcionan las estadísticas y las recomendaciones.</p>' +

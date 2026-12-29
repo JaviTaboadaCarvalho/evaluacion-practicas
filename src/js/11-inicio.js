@@ -69,6 +69,7 @@ function viewHome() {
       backupBanner() +
       hero +
       stats +
+      upcomingExamsHtml() +
       '<div class="columns">' +
       '<div class="column-stack">' + attentionBlock + weekPanel() + '</div>' +
       commonBlock +

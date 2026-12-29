@@ -5,7 +5,7 @@ function filteredStudents() {
   if (ui.studentFilter === 'active') list = list.filter((s) => !s.archived);
   if (ui.studentFilter === 'archived') list = list.filter((s) => s.archived);
   const q = normalizeText(ui.studentSearch);
-  if (q) list = list.filter((s) => normalizeText(s.name + ' ' + (s.phone || '') + ' ' + (s.email || '') + ' ' + (s.permit || '')).includes(q));
+  if (q) list = list.filter((s) => normalizeText(s.name + ' ' + (s.phone || '') + ' ' + (s.email || '') + ' ' + (s.permit || '') + ' ' + (s.dni || '')).includes(q));
   return list.sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
@@ -21,7 +21,7 @@ function viewStudents() {
         '<button type="button" class="btn primary" data-action="add-student">' + icon('plus') + 'Nuevo alumno</button>'
       ) +
       '<div class="toolbar">' +
-      '<label class="search">' + icon('search') + '<input type="search" id="student-search" placeholder="Buscar por nombre, teléfono, email o permiso…" value="' + esc(ui.studentSearch) + '" autocomplete="off"></label>' +
+      '<label class="search">' + icon('search') + '<input type="search" id="student-search" placeholder="Buscar por nombre, DNI, teléfono o email…" value="' + esc(ui.studentSearch) + '" autocomplete="off"></label>' +
       '<div class="filters" role="group" aria-label="Filtrar alumnos">' +
       filterBtn('active', 'Activos', activeCount) +
       filterBtn('archived', 'Archivados', archivedCount) +
@@ -69,6 +69,9 @@ function studentCard(s) {
     (weak
       ? '<div class="student-weak">' + icon('target') + '<span>Refuerza <strong>' + esc(weak.skill.name.toLowerCase()) + '</strong></span></div>'
       : '<div class="student-weak muted">' + icon('sparkles') + '<span>' + (evals.length ? 'Sin puntos débiles repetidos' : 'Pendiente de primera evaluación') + '</span></div>') +
+    (s.examDate && daysUntil(s.examDate) >= 0
+      ? '<div class="student-exam"><span>' + esc(examCountdown(s.examDate)) + '</span><span class="badge ' + examReadiness(s.id).level + '">' + esc(examReadiness(s.id).label) + '</span></div>'
+      : '') +
     (s.archived ? '<span class="archived-flag">Archivado</span>' : '') +
     '</article>'
   );
