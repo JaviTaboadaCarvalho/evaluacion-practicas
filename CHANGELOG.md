@@ -1,0 +1,15 @@
+# Cambios
+
+## 2.2
+
+- En el móvil los datos se guardan en un archivo de la app, sin el límite de espacio anterior. Las rutas GPS ocupan mucho menos y no pierden puntos.
+- Las copias de seguridad son más pequeñas y se pueden restaurar hasta 32 MB.
+- La grabación de la ruta del examinador ya no se pierde al cambiar de pantalla ni si se cierra la app.
+- El informe para el alumno ya no incluye notas internas, teléfono, correo, fecha de nacimiento ni botones.
+- Las evaluaciones y simulaciones sin guardar se recuperan al volver a abrir la app.
+- «Descartar» y «Vaciar todo» piden confirmación.
+- Un formulario sin tocar ya no conserva la fecha de otro día.
+- El km final no puede ser menor que el inicial.
+- En Ajustes se puede exportar la copia de recuperación cuando unos datos no se han podido leer.
+
+Aviso: una copia de seguridad hecha con la 2.2 debe restaurarse en la 2.2 o posterior (las versiones anteriores no leen sus rutas).
