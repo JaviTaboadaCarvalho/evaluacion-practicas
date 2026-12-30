@@ -2103,6 +2103,18 @@ async function main() {
     check('Android native store saves to file, drops the old browser copy and reports failures', info.saved && info.inFile && info.localGone && info.reload === 5 && info.failed === false, info);
     events.splice(0, events.length, ...events.filter((e) => !(e.method === 'Runtime.consoleAPICalled' && /No se pudo guardar/.test(String(e.params.args[0] && e.params.args[0].value)))));
 
+    // Regresión 2.4: con una ruta revisada, al reabrir la app no se cargaban los datos
+    await evaluate(`(() => {
+      state = demoState();
+      const t = Date.now() - 600000;
+      state.examinerRoutes = [{ id: 'reviewed', examinerId: state.examiners[0].id, date: todayISO(), route: { points: [{ lat: 40, lng: -3, acc: 5, t }, { lat: 40.001, lng: -3, acc: 5, t: t + 60000 }], startedAt: t, endedAt: t + 60000 }, points: 2, createdAt: new Date().toISOString(), studentName: '', destination: '', startT: t, cutT: t + 60000, reviewedAt: new Date().toISOString() }];
+      saveState();
+    })()`);
+    await send('Page.reload');
+    await sleep(1500);
+    info = await evaluate(`({ students: state.students.length, routes: state.examinerRoutes.length, cutT: state.examinerRoutes[0] && state.examinerRoutes[0].cutT, warning: startupWarning })`);
+    check('A reviewed exam route survives closing and reopening the app', info.students === 5 && info.routes === 1 && info.cutT > 0 && !info.warning, info);
+
     await evaluate(`(() => { draft = null; draftDirty = false; examDraft = null; examDirty = false; state = demoState(); saveState(); navigate('#/evaluar/demo-lucia'); })()`);
     await waitFor('document.querySelector("#eval-form")', 4000, 'draft form');
     await evaluate(`document.querySelector('[data-skill] [data-score="2"]').click();`);

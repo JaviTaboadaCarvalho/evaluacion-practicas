@@ -2,6 +2,7 @@
 
 ## 2.4.1
 
+- Corregido: tras revisar una ruta de examen, la app aparecía sin datos al volver a abrirla. Los datos guardados se cargan de nuevo.
 - Las actualizaciones se descargan ahora de un repositorio propio para las versiones publicadas (`evaluacion-practicas-releases`).
 
 ## 2.4

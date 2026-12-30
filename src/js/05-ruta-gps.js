@@ -322,7 +322,6 @@ function buildRouteSvg(route) {
 }
 
 const ROUTE_GPS_OPTIONS = { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 };
-const MAX_ROUTE_TIMESTAMP_MS = 8640000000000000;
 
 function validRouteTimestamp(value) {
   const n = Number(value);
