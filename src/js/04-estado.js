@@ -55,6 +55,8 @@ function sanitizeExamFaults(raw) {
   return out;
 }
 
+/* Aquí, y no en 05: loadState() la usa antes de que se ejecuten los archivos siguientes. */
+const MAX_ROUTE_TIMESTAMP_MS = 8640000000000000;
 const ROUTE_MIN_POINT_DISTANCE_M = 10;
 const ROUTE_MIN_POINT_INTERVAL_MS = 5000;
 const ROUTE_STATIONARY_DISTANCE_M = 2;

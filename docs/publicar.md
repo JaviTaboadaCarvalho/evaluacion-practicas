@@ -9,9 +9,8 @@ Numeración: los arreglos suben el tercer número (2.3.1, 2.3.2…); las funcion
 
 La clave de firma está en `.rumbo-practicas`, en tu carpeta de usuario. No se sube nunca al repositorio. Guarda una copia: sin ella los móviles no pueden actualizar.
 
-## Para que la app instalada se actualice sola
+## Dónde se publican los APK
 
-La app consulta las Releases de este repositorio sin contraseña. Con el repositorio privado GitHub responde que no existen, así que hay dos opciones:
+La app (desde la 2.4.1) consulta sin contraseña las Releases de `evaluacion-practicas-releases`, que es público y no lleva el código. `PUBLICAR.bat` lo crea si no existe.
 
-- Hacer el repositorio público.
-- Dejarlo privado e instalar cada APK a mano sobre el anterior (con la misma firma, los datos se conservan).
+Mientras este repositorio sea público, `PUBLICAR.bat` publica en los dos para que las apps 2.4 o anteriores se puedan actualizar. Cuando todos los móviles tengan la 2.4.1 o posterior, se puede poner en privado: a partir de ahí publica solo en el de descargas. Quien siga con una versión anterior tendrá que instalar el APK a mano encima (los datos se conservan).
