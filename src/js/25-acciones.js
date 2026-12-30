@@ -1,7 +1,7 @@
 /* --------------------------- Acciones -------------------------- */
 
-async function onExport() {
-  const payload = {
+function backupPayload() {
+  return {
     app: 'evaluacion-practicas',
     version: APP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -13,6 +13,10 @@ async function onExport() {
     simulations: state.simulations,
     examinerRoutes: state.examinerRoutes
   };
+}
+
+async function onExport() {
+  const payload = backupPayload();
   const filename = 'evaluacion-practicas-copia-' + todayISO() + '.json';
   const json = serializeData(payload);
 
@@ -458,8 +462,16 @@ function onSaveStudent(form) {
     toast('La fecha de nacimiento no puede ser futura', 'error');
     return;
   }
+  const dni = normalizeDni(fd.get('dni'));
+  if (String(fd.get('dni') || '').trim() && !isValidDni(dni)) {
+    toast('Revisa el DNI / NIE: 8 números y una letra, o X/Y/Z, 7 números y una letra.', 'error');
+    return;
+  }
+  const examDate = String(fd.get('examDate') || '').slice(0, 10);
   const payload = {
     birthDate,
+    dni,
+    examDate: parseDate(examDate) ? examDate : '',
     name: name.slice(0, 120),
     phone: String(fd.get('phone') || '').trim().slice(0, 40),
     email: String(fd.get('email') || '').trim().slice(0, 120),

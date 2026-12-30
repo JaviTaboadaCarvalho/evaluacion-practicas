@@ -1,6 +1,19 @@
 package es.rumbo.practicas;
 
 import android.util.AtomicFile;
+import android.app.KeyguardManager;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.CancellationSignal;
+import android.provider.DocumentsContract;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.regex.Pattern;
 import java.io.FileNotFoundException;
 import android.Manifest;
 import android.app.Activity;
@@ -32,6 +45,11 @@ import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import java.io.FileInputStream;
+import java.io.ByteArrayInputStream;
+import java.net.URL;
+import java.net.HttpURLConnection;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -104,6 +122,19 @@ public class MainActivity extends Activity {
     private SpeechRecognizer speechRecognizer;
     private boolean voiceListening;
     private boolean pendingVoiceStart;
+
+    private static final int REQ_BACKUP_FOLDER = 1008;
+    private static final int REQ_CREDENTIAL = 1009;
+    private static final String PREFS = "seguridad";
+    private static final long LOCK_GRACE_MS = 60000;
+    private static final int AUTO_BACKUPS_KEPT = 8;
+    private static final Pattern AUTO_BACKUP_NAME =
+        Pattern.compile("evaluacion-practicas-auto-\\d{4}-\\d{2}-\\d{2}-\\d{4}( \\(\\d+\\))?\\.json");
+    private View lockOverlay;
+    private long stoppedAt;
+    private boolean authInProgress;
+    /** null = desbloquear; true/false = activar o desactivar tras identificarse. */
+    private Boolean pendingLockSetting;
 
     private final RecognitionListener voiceListener = new RecognitionListener() {
         @Override
@@ -233,6 +264,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new UpdaterBridge(), "AndroidUpdater");
         web.addJavascriptInterface(new VoiceBridge(), "AndroidVoice");
         web.addJavascriptInterface(new StoreBridge(), "AndroidStore");
+        web.addJavascriptInterface(new AutoBackupBridge(), "AndroidAutoBackup");
+        web.addJavascriptInterface(new LockBridge(), "AndroidLock");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -242,6 +275,11 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return handleUrl(url);
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return mapTile(request != null ? request.getUrl() : null);
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -293,6 +331,12 @@ public class MainActivity extends Activity {
         receiverRegistered = true;
 
         web.loadUrl("file:///android_asset/www/index.html");
+
+        applyRecentsPrivacy();
+        if (isLockEnabled() && isDeviceSecure()) {
+            showLock();
+            authenticate(null);
+        }
     }
 
     private boolean handleUrl(String url) {
@@ -698,6 +742,16 @@ public class MainActivity extends Activity {
             return;
         }
 
+        if (requestCode == REQ_CREDENTIAL) {
+            onAuthFinished(resultCode == RESULT_OK);
+            return;
+        }
+
+        if (requestCode == REQ_BACKUP_FOLDER) {
+            onBackupFolderPicked(resultCode == RESULT_OK && data != null ? data.getData() : null);
+            return;
+        }
+
         if (requestCode == REQ_PICK_BACKUP) {
             if (resultCode != RESULT_OK || data == null || data.getData() == null) {
                 dispatchBackupRead("cancel", "", "", "");
@@ -793,8 +847,59 @@ public class MainActivity extends Activity {
         if (updater != null) updater.onHostResume();
     }
 
+    /**
+     * Teselas de OpenStreetMap: su norma de uso exige identificar la app y guardar en caché,
+     * y una página file:// no envía Referer. Se ejecuta fuera del hilo principal.
+     */
+    private WebResourceResponse mapTile(Uri uri) {
+        if (uri == null || !"https".equals(uri.getScheme()) || !"tile.openstreetmap.org".equals(uri.getHost())) return null;
+        String path = uri.getPath();
+        if (path == null || !path.matches("/\\d{1,2}/\\d{1,7}/\\d{1,7}\\.png")) return null;
+        File dir = new File(getCacheDir(), "osm-tiles");
+        File cached = new File(dir, path.substring(1).replace('/', '_'));
+        boolean fresh = cached.isFile() && System.currentTimeMillis() - cached.lastModified() < 30L * 86400000L;
+        if (!fresh) {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL("https://tile.openstreetmap.org" + path).openConnection();
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setRequestProperty("User-Agent",
+                        "EvaluacionPracticas (+https://github.com/JaviTaboadaCarvalho/evaluacion-practicas)");
+                if (connection.getResponseCode() == 200) {
+                    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                    try (InputStream in = connection.getInputStream()) {
+                        byte[] buffer = new byte[8192];
+                        int read;
+                        while ((read = in.read(buffer)) != -1) bytes.write(buffer, 0, read);
+                    }
+                    if (dir.isDirectory() || dir.mkdirs()) {
+                        try (FileOutputStream out = new FileOutputStream(cached)) {
+                            bytes.writeTo(out);
+                        }
+                    }
+                    return new WebResourceResponse("image/png", null, new ByteArrayInputStream(bytes.toByteArray()));
+                }
+            } catch (IOException ignored) {
+                // Sin conexión: se usa la copia antigua si la hay.
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }
+        try {
+            if (cached.isFile()) return new WebResourceResponse("image/png", null, new FileInputStream(cached));
+        } catch (IOException ignored) {
+            // La caché se ha borrado entretanto.
+        }
+        return new WebResourceResponse("image/png", null, new ByteArrayInputStream(new byte[0]));
+    }
+
     @Override
     public void onBackPressed() {
+        if (lockOverlay != null) {
+            moveTaskToBack(true);
+            return;
+        }
         long now = SystemClock.elapsedRealtime();
         if (lastBackPressMs != 0 && now - lastBackPressMs <= BACK_DOUBLE_PRESS_MS) {
             lastBackPressMs = 0;
@@ -806,6 +911,266 @@ public class MainActivity extends Activity {
             web.goBack();
         } else {
             Toast.makeText(this, "Pulsa atrás otra vez para salir", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        boolean away = stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt > LOCK_GRACE_MS;
+        stoppedAt = 0;
+        if (away && lockOverlay == null && isLockEnabled() && isDeviceSecure()) {
+            showLock();
+            authenticate(null);
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (lockOverlay == null) stoppedAt = SystemClock.elapsedRealtime();
+        super.onStop();
+    }
+
+    // ---------------------------------------------------------------- Bloqueo
+
+    private boolean isLockEnabled() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("bloqueo", false);
+    }
+
+    private boolean isDeviceSecure() {
+        KeyguardManager keyguard = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        return keyguard != null && keyguard.isDeviceSecure();
+    }
+
+    /** Oculta los datos también en la vista de apps recientes. */
+    private void applyRecentsPrivacy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!isLockEnabled());
+        }
+    }
+
+    private void showLock() {
+        if (lockOverlay != null) return;
+        float dp = getResources().getDisplayMetrics().density;
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setGravity(Gravity.CENTER);
+        layout.setBackgroundColor(0xFF0F3F66);
+        layout.setClickable(true);
+        layout.setPadding((int) (24 * dp), (int) (24 * dp), (int) (24 * dp), (int) (24 * dp));
+        TextView title = new TextView(this);
+        title.setText("Evaluación Prácticas está bloqueada");
+        title.setTextColor(0xFFFFFFFF);
+        title.setTextSize(18);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, 0, 0, (int) (20 * dp));
+        layout.addView(title);
+        Button unlock = new Button(this);
+        unlock.setText("Desbloquear");
+        unlock.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                authInProgress = false;
+                authenticate(null);
+            }
+        });
+        layout.addView(unlock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        lockOverlay = layout;
+        web.setVisibility(View.INVISIBLE);
+        addContentView(layout, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private void hideLock() {
+        if (lockOverlay == null) return;
+        ((ViewGroup) lockOverlay.getParent()).removeView(lockOverlay);
+        lockOverlay = null;
+        if (web != null) web.setVisibility(View.VISIBLE);
+    }
+
+    /** Pide la huella, el PIN o el patrón del móvil. */
+    @SuppressWarnings("deprecation")
+    private void authenticate(Boolean lockSetting) {
+        if (authInProgress) return;
+        pendingLockSetting = lockSetting;
+        authInProgress = true;
+        String title = "Desbloquea Evaluación Prácticas";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            BiometricPrompt.Builder builder = new BiometricPrompt.Builder(this).setTitle(title);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                builder.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK
+                    | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+            } else {
+                builder.setDeviceCredentialAllowed(true);
+            }
+            builder.build().authenticate(new CancellationSignal(), getMainExecutor(),
+                new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        onAuthFinished(true);
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int code, CharSequence message) {
+                        onAuthFinished(false);
+                    }
+                });
+            return;
+        }
+        KeyguardManager keyguard = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        Intent intent = keyguard == null ? null : keyguard.createConfirmDeviceCredentialIntent(title, null);
+        if (intent == null) {
+            onAuthFinished(false);
+            return;
+        }
+        startActivityForResult(intent, REQ_CREDENTIAL);
+    }
+
+    private void onAuthFinished(boolean ok) {
+        authInProgress = false;
+        Boolean setting = pendingLockSetting;
+        pendingLockSetting = null;
+        if (ok) stoppedAt = 0;
+        if (setting == null) {
+            if (ok) hideLock();
+            return;
+        }
+        if (ok) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("bloqueo", setting).apply();
+            applyRecentsPrivacy();
+        }
+        String message = !ok ? "No se ha cambiado el bloqueo" : setting ? "Bloqueo activado" : "Bloqueo desactivado";
+        evaluateJavascript("window.rumboLockResult && window.rumboLockResult(" + ok + "," + JSONObject.quote(message) + ")");
+    }
+
+    private class LockBridge {
+        @JavascriptInterface
+        public boolean isAvailable() {
+            return isDeviceSecure();
+        }
+
+        @JavascriptInterface
+        public boolean isEnabled() {
+            return isLockEnabled();
+        }
+
+        @JavascriptInterface
+        public void setEnabled(final boolean enabled) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    authInProgress = false;
+                    authenticate(enabled);
+                }
+            });
+        }
+    }
+
+    // ------------------------------------------------------- Copia automática
+
+    private Uri backupFolder() {
+        String value = getSharedPreferences(PREFS, MODE_PRIVATE).getString("carpetaCopias", null);
+        return value == null ? null : Uri.parse(value);
+    }
+
+    private void onBackupFolderPicked(Uri tree) {
+        String status = "cancel";
+        if (tree != null) {
+            try {
+                getContentResolver().takePersistableUriPermission(tree,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putString("carpetaCopias", tree.toString()).remove("ultimaCopia").apply();
+                status = "ok";
+            } catch (SecurityException e) {
+                status = "error";
+            }
+        }
+        evaluateJavascript("window.rumboAutoBackupFolder && window.rumboAutoBackupFolder('" + status + "')");
+    }
+
+    /** Solo borra copias automáticas antiguas; las manuales tienen otro nombre. */
+    private void pruneAutoBackups(Uri tree) {
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+        ArrayList<String[]> copies = new ArrayList<>();
+        try (Cursor cursor = getContentResolver().query(children, new String[]{
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            while (cursor != null && cursor.moveToNext()) {
+                String name = cursor.getString(1);
+                if (name != null && AUTO_BACKUP_NAME.matcher(name).matches()) {
+                    copies.add(new String[]{cursor.getString(0), name});
+                }
+            }
+        }
+        Collections.sort(copies, new Comparator<String[]>() {
+            @Override
+            public int compare(String[] a, String[] b) {
+                return b[1].compareTo(a[1]);
+            }
+        });
+        for (int i = AUTO_BACKUPS_KEPT; i < copies.size(); i++) {
+            try {
+                DocumentsContract.deleteDocument(getContentResolver(),
+                    DocumentsContract.buildDocumentUriUsingTree(tree, copies.get(i)[0]));
+            } catch (Exception e) {
+                /* Se intentará en la próxima copia. */
+            }
+        }
+    }
+
+    private class AutoBackupBridge {
+        @JavascriptInterface
+        public String status() {
+            JSONObject json = new JSONObject();
+            Uri tree = backupFolder();
+            try {
+                if (tree != null) {
+                    String id = DocumentsContract.getTreeDocumentId(tree);
+                    json.put("folder", id.substring(id.indexOf(':') + 1).isEmpty() ? id : id.substring(id.indexOf(':') + 1));
+                }
+                json.put("lastAt", getSharedPreferences(PREFS, MODE_PRIVATE).getLong("ultimaCopia", 0));
+            } catch (Exception e) {
+                return "{}";
+            }
+            return json.toString();
+        }
+
+        @JavascriptInterface
+        public void chooseFolder() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_BACKUP_FOLDER);
+                    } catch (ActivityNotFoundException e) {
+                        evaluateJavascript("window.rumboAutoBackupFolder && window.rumboAutoBackupFolder('error')");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void disable() {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove("carpetaCopias").remove("ultimaCopia").apply();
+        }
+
+        @JavascriptInterface
+        public synchronized boolean write(String name, String text) {
+            Uri tree = backupFolder();
+            if (tree == null || text == null || name == null || !AUTO_BACKUP_NAME.matcher(name).matches()) return false;
+            try {
+                Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+                Uri file = DocumentsContract.createDocument(getContentResolver(), parent, "application/json", name);
+                if (file == null) return false;
+                try (OutputStream out = openOutput(file)) {
+                    out.write(text.getBytes(StandardCharsets.UTF_8));
+                }
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong("ultimaCopia", System.currentTimeMillis()).apply();
+                pruneAutoBackups(tree);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
         }
     }
 

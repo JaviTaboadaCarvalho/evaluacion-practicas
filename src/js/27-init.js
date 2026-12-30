@@ -11,7 +11,10 @@ window.addEventListener('pagehide', () => {
 });
 document.addEventListener('visibilitychange', () => {
   persistDrafts();
-  if (document.visibilityState === 'visible') resumeRouteTracking();
+  if (document.visibilityState === 'visible') {
+    resumeRouteTracking();
+    runAutoBackup(false);
+  }
 });
 document.addEventListener('click', onClick);
 document.addEventListener('input', onInput);
@@ -54,5 +57,6 @@ if (splashEl) {
   document.body.classList.remove('splash-open');
 }
 if (startupWarning) setTimeout(() => toast(startupWarning, 'error'), 400);
+setTimeout(() => runAutoBackup(false), 2600);
 // En la app Android se comprueba al arrancar si hay un APK más reciente en GitHub.
 if (hasNativeUpdater()) setTimeout(startAutoUpdateCheck, 1500);

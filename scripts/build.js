@@ -63,7 +63,7 @@ function buildCsp(html) {
     "default-src 'none'",
     "script-src " + scriptHashes.join(' '),
     "style-src 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https://tile.openstreetmap.org",
     "font-src 'self' data:",
     "connect-src 'none'",
     "media-src 'none'",

@@ -2132,6 +2132,51 @@ async function main() {
     })()`);
     check('Untouched class with a route is not treated as an unsaved draft', info.untouched && info.noDraft && info.hash.indexOf('#/simulacion/nueva/') === 0, info);
 
+    info = await evaluate(`(() => {
+      state = demoState();
+      const s = state.students[0];
+      Object.assign(s, { dni: '12345678Z', examDate: todayISO() });
+      const ids = () => simulationsFor(s.id).map((x) => x.id);
+      state.simulations = state.simulations.filter((x) => x.studentId !== s.id);
+      const add = (n, faults) => state.simulations.push({ id: 'rd' + n, studentId: s.id, date: isoDaysAgo(10 - n), faults, createdAt: String(n) });
+      add(1, {}); add(2, {});
+      const few = examReadiness(s.id).level;
+      add(3, {});
+      const green = examReadiness(s.id).level;
+      add(4, { '15.3': { eliminatoria: 1 } });
+      const red = examReadiness(s.id);
+      add(5, {});
+      const amber = examReadiness(s.id).level;
+      const kept = normalizeState(JSON.parse(serializeData(state))).students[0];
+      saveState(); navigate('#/alumno/' + s.id); render();
+      const panel = document.querySelector('#readiness-panel');
+      const clone = document.querySelector('#view').cloneNode(true);
+      clone.querySelectorAll(REPORT_HIDDEN).forEach((n) => n.remove());
+      ui.studentSearch = '12345678z';
+      const found = filteredStudents().length;
+      ui.studentSearch = '';
+      return { few, green, red: red.level, fault: red.faults[0] && red.faults[0].fault.id, amber, dni: kept.dni, exam: kept.examDate === todayISO(),
+        panel: Boolean(panel), private: !/12345678Z|Listo para|Casi listo/.test(clone.textContent), found, home: upcomingExamsHtml().includes('Examen hoy') };
+    })()`);
+    check('DNI, exam date and exam readiness work and stay out of the student report', info.few === 'gray' && info.green === 'green' && info.red === 'red' && info.fault === '15.3' && info.amber === 'amber' && info.dni === '12345678Z' && info.exam && info.panel && info.private && info.found === 1 && info.home, info);
+
+    info = await evaluate(`(() => {
+      const written = [];
+      let lastAt = 0;
+      window.AndroidAutoBackup = { status: () => JSON.stringify({ folder: 'Copias', lastAt }), write: (name, json) => { written.push([name, json.includes('"students"')]); lastAt = Date.now(); return true; } };
+      window.AndroidLock = { isAvailable: () => true, isEnabled: () => false, setEnabled: () => {} };
+      state = demoState();
+      const first = runAutoBackup(false);
+      const again = runAutoBackup(false);
+      state.students = [];
+      const empty = runAutoBackup(true);
+      state = demoState();
+      const html = securitySettingsHtml();
+      delete window.AndroidAutoBackup; delete window.AndroidLock;
+      return { first, again, empty, written, html: html.includes('Copia automática') && html.includes('Activar bloqueo'), web: securitySettingsHtml() === '' };
+    })()`);
+    check('Automatic backup runs only when due and never with empty data; lock setting appears only on Android', info.first && !info.again && !info.empty && info.written.length === 1 && /^evaluacion-practicas-auto-\d{4}-\d{2}-\d{2}-\d{4}\.json$/.test(info.written[0][0]) && info.written[0][1] && info.html && info.web, info);
+
     info = await evaluate(`(async () => {
       state = demoState();
       state.students[0].notes = 'NOTA-PRIVADA';
@@ -2150,6 +2195,66 @@ async function main() {
     check('Student report PNG has no private notes, contact data or buttons', info.length > 500 && info.leaks.length === 0, info);
     await evaluate(`(() => { state = demoState(); saveState(); navigate('#/inicio'); })()`);
     await sleep(200);
+
+    // Revisión de rutas de examen
+    {
+      await evaluate(`(() => {
+        state = demoState(); state.examinerRoutes = []; saveState();
+        ui.examinerView = state.examiners[0].id; navigate('#/examinadores');
+        return true;
+      })()`);
+      await waitFor('document.querySelector("#next-exam-student")', 4000, 'examiner view');
+      let info = await evaluate(`(() => {
+        const field = document.querySelector('#next-exam-student');
+        field.value = 'Alumno Uno'; field.dispatchEvent(new Event('input', { bubbles: true }));
+        const t0 = new Date('2026-05-04T09:00:00').getTime();
+        examinerRouteSession = { examinerId: ui.examinerView, studentName: nextExamStudent, route: { points: [], startedAt: t0, endedAt: null } };
+        for (let i = 0; i <= 150; i++) examinerRouteSession.route.points.push({ lat: 40.4 + Math.sin(i / 25) * 0.008 + i * 0.00005, lng: -3.7 + i * 0.00015, acc: 5, t: t0 + i * 10000 });
+        nextExaminerExam();
+        const row = state.examinerRoutes[0];
+        return { rows: state.examinerRoutes.length, student: row && row.studentName, recording: Boolean(examinerRouteSession), empty: examinerRouteSession.route.points.length, next: examinerRouteSession.studentName, pending: Boolean(document.querySelector('#pending-routes')) };
+      })()`);
+      check('Siguiente examen saves the route and keeps recording', info.rows === 1 && info.student === 'Alumno Uno' && info.recording && info.empty === 0 && info.next === '' && info.pending, info);
+      await evaluate('cancelExaminerRouteSession({ refresh: false }); document.querySelector(\'#pending-routes [data-action="adjust-route"]\').click();');
+      await waitFor('document.querySelector("#review-map-wrap svg")', 4000, 'route review');
+      info = await evaluate(`(() => {
+        const row = state.examinerRoutes[0];
+        const before = routeReview.cutT - routeReview.startT;
+        const estimated = routeReview.estimated;
+        document.querySelector('[data-review-nudge="15"]').click();
+        const moved = routeReview.cutT - routeReview.startT;
+        const points = row.route.points.length;
+        document.querySelector('#review-destination').value = 'Estación';
+        document.querySelector('[data-review-save="close"]').click();
+        const saved = normalizeState(JSON.parse(serializeData(backupPayload()))).examinerRoutes[0];
+        return { before, estimated, moved, points, after: saved.route.points.length, destination: saved.destination, cut: saved.cutT - saved.route.startedAt, reviewed: Boolean(saved.reviewedAt), pending: pendingExamRoutes().length };
+      })()`);
+      check('Route review estimates minute 10, saves the correction and keeps the original points', info.estimated && info.before === 600000 && info.moved === 620000 && info.after === info.points && info.destination === 'Estación' && info.cut === 620000 && info.reviewed && info.pending === 0, info);
+      info = await evaluate(`(async () => {
+        state.examinerRoutes[0].studentName = 'Alumno Uno';
+        const text = JSON.stringify(examRoutesPayload());
+        const data = JSON.parse(text);
+        let rejected = false;
+        try { await restoreBackupText(text); } catch (err) { rejected = true; }
+        return { routes: data.routes.length, points: data.routes[0].points.length, destination: data.routes[0].destination, names: text.includes('Alumno Uno') || text.includes(state.examiners[0].name), rejected, button: Boolean(document.querySelector('[data-action="export-exam-routes"]')) };
+      })()`);
+      check('Route export has reviewed routes without names and cannot replace app data', info.routes === 1 && info.points === 151 && info.destination === 'Estación' && !info.names && info.rejected && info.button, info);
+      await sleep(300);
+      await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
+      await evaluate('document.querySelector("#toast-root").innerHTML = ""; openRouteReview(state.examinerRoutes[0].id);');
+      await sleep(800);
+      let shot = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync('/tmp/review.png', Buffer.from(shot.data, 'base64'));
+      await evaluate('closeModal(false)');
+      await sleep(300);
+      await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
+      await evaluate('startExaminerRoute(state.examiners[0].id); navigate("#/inicio");');
+      await sleep(500);
+      shot = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync('/tmp/pill.png', Buffer.from(shot.data, 'base64'));
+      await evaluate('cancelExaminerRouteSession({ refresh: false })');
+      await send('Emulation.clearDeviceMetricsOverride');
+    }
 
 
     {

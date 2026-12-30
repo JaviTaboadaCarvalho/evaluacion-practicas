@@ -698,7 +698,7 @@ test('Android voice control is enabled and can reach the recognition service', (
 test('version code is bumped past the previous 1.6 (code 6) APK', () => {
   const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   assert.ok(version.versionCode > 6, 'versionCode debe ser mayor que 6 para instalar sobre la 1.6');
-  assert.ok(version.versionName === '2.3.1', 'versionName debe ser 2.3.1');
+  assert.ok(version.versionName === '2.4', 'versionName debe ser 2.4');
 });
 
 test('release APK signing uses a dedicated keystore config instead of the debug key', () => {

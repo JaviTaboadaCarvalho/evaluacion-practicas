@@ -24,6 +24,7 @@ function viewStudent(id) {
     '<div class="profile-meta">' +
     (s.phone ? '<a class="meta-link" href="tel:' + esc(phoneDigits(s.phone)) + '">' + icon('phone') + esc(formatPhone(s.phone)) + '</a>' : '<span class="meta-link muted">' + icon('phone') + 'Sin teléfono</span>') +
     (s.email ? '<a class="meta-link" href="mailto:' + esc(s.email) + '">' + icon('message') + esc(s.email) + '</a>' : '') +
+    (s.dni ? '<span class="meta-link private-data">' + icon('user') + 'DNI ' + esc(s.dni) + '</span>' : '') +
     (s.birthDate ? '<span class="meta-link private-data">' + icon('user') + 'Nacido el ' + esc(fmtDate(s.birthDate, 'full')) + '</span>' : '') +
     '<span class="meta-link">' + icon('calendar') + 'Desde ' + esc(s.startDate ? fmtDate(s.startDate, 'full') : '—') + '</span>' +
     '</div>' +
@@ -155,7 +156,7 @@ function viewStudent(id) {
   return {
     title: s.name,
     html:
-      header + stats +
+      header + readinessPanelHtml(s) + stats +
       (s.archived ? '<div class="banner subtle">' + icon('archive') + '<div class="banner-text"><strong>Alumno archivado</strong><span>No aparece en el listado de activos ni en las alertas. Puedes restaurarlo desde Editar.</span></div></div>' : '') +
       placesBlock +
       '<div class="detail-grid">' + focusBlock + evolution + simBlock + '</div>' +

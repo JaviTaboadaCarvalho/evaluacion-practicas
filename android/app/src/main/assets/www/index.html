@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3f66">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-I7sx6dQtCzVmEP1FoEsFZ10DjE6ZmNICDQyiM31gH0w='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-KuZA4UUuyo5AHU6hLCpJwZZBOW0eivENx89dhV4EVos='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <meta name="description" content="Evaluación Prácticas: gestiona tus alumnos de autoescuela, eval&uacute;a sus clases pr&aacute;cticas y descubre en qu&eacute; fallan para saber en qu&eacute; centrarte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1791,6 +1791,11 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 /* Archivar / eliminar al final de la ficha */
 .profile-danger { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .profile-danger .btn { flex: 1 1 180px; justify-content: center; }
+
+.readiness-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+#readiness-panel, #upcoming-exams { margin-bottom: 14px; }
+.student-exam { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+.attention-main small { display: block; font-size: 12px; }
 /* ----------------------------- Modales -------------------------- */
 
 body.modal-open { overflow: hidden; }
@@ -2028,6 +2033,28 @@ body.modal-open .voice-fab { display: none; }
 .dgt-data dt { color: var(--muted); }
 .dgt-data dd { margin: 0; font-weight: 700; user-select: all; }
 .profile-actions .btn:disabled { opacity: 0.55; cursor: default; box-shadow: none; }
+
+/* ------------------------ Revisión de rutas ----------------------- */
+.review-list { display: flex; flex-direction: column; gap: 8px; }
+.review-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.review-row span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.review-row small { color: var(--muted); }
+.review-map { display: block; width: 100%; aspect-ratio: 360 / 320; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); cursor: crosshair; }
+.review-line { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.review-line.before { stroke: #6b7280; stroke-dasharray: 2 7; }
+.review-line.auto { stroke: #e8710a; }
+.review-line.guided { stroke: #1d4ed8; }
+.review-mark { stroke: #fff; stroke-width: 3; }
+.review-mark.start { fill: #15803d; }
+.review-mark.cut { fill: #e8710a; }
+.review-credit { font-size: 9px; fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 3; }
+.review-legend { display: flex; gap: 14px; margin-bottom: 8px; font-size: 12px; font-weight: 600; }
+.review-legend span::before { content: ''; display: inline-block; width: 14px; height: 4px; margin-right: 5px; vertical-align: middle; background: #e8710a; }
+.review-legend .guided::before { background: #1d4ed8; }
+.review-slider { width: 100%; margin: 10px 0; }
+/* Con tres botones el aviso ocupa dos líneas en móviles estrechos. */
+@media (max-width: 440px) { body.has-recording-pill { padding-top: 116px; } }
+#review-destination, #review-student { width: 100%; }
 </style>
 </head>
 <body class="splash-open">
@@ -2677,8 +2704,8 @@ const APP_VERSION = 1;
 /* ------------------------- Utilidades ------------------------- */
 
 // Versión de la app (la sustituye scripts/build.js desde version.json).
-const APP_VERSION_NAME = '2.3.1';
-const APP_VERSION_CODE = Number('14');
+const APP_VERSION_NAME = '2.4';
+const APP_VERSION_CODE = Number('15');
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -3142,7 +3169,7 @@ window.rumboUpdateStatus = function (state, message, progress) {
 function freshState() {
   return {
     version: APP_VERSION,
-    settings: { schoolName: '', instructorName: '', theme: 'auto', lastBackupAt: null },
+    settings: { schoolName: '', instructorName: '', theme: 'auto', lastBackupAt: null, autoBackupDays: 7 },
     students: [],
     evaluations: [],
     places: [],
@@ -3305,6 +3332,7 @@ function normalizeSettings(raw) {
     schoolName: String(src.schoolName == null ? '' : src.schoolName).trim().slice(0, 80),
     instructorName: String(src.instructorName == null ? '' : src.instructorName).trim().slice(0, 60),
     theme: ['auto', 'light', 'dark'].indexOf(src.theme) !== -1 ? src.theme : base.theme,
+    autoBackupDays: Number(src.autoBackupDays) === 1 ? 1 : 7,
     lastBackupAt: src.lastBackupAt && parseDate(src.lastBackupAt) ? String(src.lastBackupAt) : null
   };
 }
@@ -3330,6 +3358,7 @@ function normalizeState(data) {
             dni: normalizeDni(s.dni),
             birthDate: /^\d{4}-\d{2}-\d{2}$/.test(String(s.birthDate || '')) ? String(s.birthDate) : '',
             startDate: s.startDate ? String(s.startDate).slice(0, 10) : '',
+            examDate: /^\d{4}-\d{2}-\d{2}$/.test(String(s.examDate || '')) ? String(s.examDate) : '',
             notes: String(s.notes || '').slice(0, 2000),
             archived: Boolean(s.archived),
             createdAt: s.createdAt || new Date().toISOString()
@@ -3450,7 +3479,12 @@ function normalizeState(data) {
         date,
         route,
         points: route.points.length,
-        createdAt
+        createdAt,
+        studentName: String(row.studentName || '').slice(0, 120),
+        destination: String(row.destination || '').slice(0, 200),
+        startT: validRouteTimestamp(row.startT),
+        cutT: validRouteTimestamp(row.cutT),
+        reviewedAt: typeof row.reviewedAt === 'string' ? row.reviewedAt.slice(0, 40) : null
       });
     });
   }
@@ -4202,6 +4236,8 @@ function startRouteTracking() {
 
 /* La grabación en curso se copia al dispositivo por si el sistema cierra la app. */
 const EXAMINER_SESSION_KEY = 'rumbo.v1.ruta-examinador';
+/* Alumno escrito antes de empezar a grabar. */
+let nextExamStudent = '';
 
 function storeExaminerSession() {
   try {
@@ -4223,7 +4259,7 @@ function recoverExaminerSession() {
     const session = JSON.parse(raw);
     const route = sanitizeRoute(session.route);
     if (route && examinerById(session.examinerId)) {
-      const row = { id: uid('exr'), examinerId: session.examinerId, date: localISO(new Date(route.startedAt)), route, createdAt: new Date().toISOString() };
+      const row = { id: uid('exr'), examinerId: session.examinerId, date: localISO(new Date(route.startedAt)), route, studentName: String(session.studentName || '').trim().slice(0, 120), createdAt: new Date().toISOString() };
       state.examinerRoutes.push(row);
       if (!commitState(() => { state.examinerRoutes = state.examinerRoutes.filter((r) => r !== row); })) return false;
       localStorage.removeItem(EXAMINER_SESSION_KEY);
@@ -4253,6 +4289,7 @@ function paintRecordingPill() {
   }
   pill.innerHTML = '<span>Grabando ruta</span>' +
     '<button type="button" class="btn soft sm" data-action="show-examiner-route">Ver</button>' +
+    '<button type="button" class="btn soft sm" data-action="next-examiner-exam">Siguiente</button>' +
     '<button type="button" class="btn primary sm" data-action="stop-examiner-route">Parar y guardar</button>';
 }
 
@@ -4338,6 +4375,7 @@ function startExaminerRoute(examinerId) {
   if (examinerRouteSession) finishExaminerRoute();
   examinerRouteSession = {
     examinerId: examiner.id,
+    studentName: nextExamStudent,
     route: { points: [], startedAt: Date.now(), endedAt: null }
   };
   examinerRouteLive = { state: 'starting', message: 'Buscando señal GPS del examinador…' };
@@ -4383,6 +4421,7 @@ function finishExaminerRoute() {
       examinerId: examiner.id,
       date: todayISO(),
       route,
+      studentName: String(session.studentName || '').trim().slice(0, 120),
       createdAt: new Date().toISOString()
     };
     state.examinerRoutes.push(row);
@@ -4393,6 +4432,7 @@ function finishExaminerRoute() {
       /* La copia de la sesión se conserva para recuperarla al abrir la app. */
     }
   }
+  if (row) nextExamStudent = '';
   if (row || !route) storeExaminerSession();
   paintRecordingPill();
   if ($('#examiner-analytics')) paintExaminerAnalytics();
@@ -4400,6 +4440,33 @@ function finishExaminerRoute() {
   if (row) toast('Ruta del examinador guardada');
   else if (!route || !route.points.length) toast('No hay puntos GPS suficientes para guardar la ruta', 'error');
   else toast('No se pudo guardar la ruta GPS del examinador', 'error');
+}
+
+/** Guarda la ruta actual y empieza otra sin apagar el GPS. */
+function nextExaminerExam() {
+  const session = examinerRouteSession;
+  if (!session) return;
+  const route = sanitizeRoute(session.route);
+  if (!route || route.points.length < 2) {
+    toast('Todavía no hay recorrido que guardar', 'error');
+    return;
+  }
+  const row = {
+    id: uid('exr'),
+    examinerId: session.examinerId,
+    date: localISO(new Date(route.startedAt)),
+    route,
+    studentName: String(session.studentName || '').trim().slice(0, 120),
+    createdAt: new Date().toISOString()
+  };
+  state.examinerRoutes.push(row);
+  if (!commitState(() => { state.examinerRoutes = state.examinerRoutes.filter((r) => r !== row); })) return;
+  nextExamStudent = '';
+  examinerRouteSession = { examinerId: session.examinerId, studentName: '', route: { points: [], startedAt: Date.now(), endedAt: null } };
+  examinerRouteLive = { state: 'starting', message: 'Buscando señal GPS del examinador…' };
+  storeExaminerSession();
+  if ($('#examiner-analytics')) paintExaminerAnalytics();
+  toast('Ruta guardada. Grabando la siguiente');
 }
 
 function cancelExaminerRouteSession(opts) {
@@ -4453,11 +4520,16 @@ function examinerRoutePanelBodyHtml(examinerId) {
       stopAction: 'stop-examiner-route',
       linkRoute: latest ? latest.route : null
     }) +
+    (active ? '<button type="button" class="btn primary block" data-action="next-examiner-exam">Siguiente examen</button>' : '') +
     '<p class="hint route-hint">' + ROUTE_LINKS_HINT + '</p>';
 }
 
 function examinerRoutePanelHtml(examinerId) {
-  return '<div class="examiner-route-panel" data-examiner-route-panel data-examiner-id="' + esc(examinerId) + '">' +
+  const mine = examinerRouteSession && examinerRouteSession.examinerId === examinerId;
+  /* Fuera del panel que se repinta con cada punto GPS, para no perder lo que se está escribiendo. */
+  return '<label class="field"><span>Alumno de este examen (opcional)</span><input type="text" id="next-exam-student" maxlength="120" autocomplete="off" value="' +
+    esc(mine ? examinerRouteSession.studentName || '' : nextExamStudent) + '"></label>' +
+    '<div class="examiner-route-panel" data-examiner-route-panel data-examiner-id="' + esc(examinerId) + '">' +
     examinerRoutePanelBodyHtml(examinerId) +
     '</div>';
 }
@@ -4474,8 +4546,10 @@ function examinerRouteRowHtml(row) {
   return '<div class="examiner-route-row" data-examiner-route-id="' + esc(row.id) + '">' +
     '<div class="examiner-route-row-main"><strong>' + esc(formatRouteSummary(row.route)) + '</strong>' +
     (timeText ? '<span>' + esc(timeText) + '</span>' : '') +
+    (row.studentName || row.destination ? '<span>' + esc([row.studentName, row.destination ? 'Destino: ' + row.destination : ''].filter(Boolean).join(' · ')) + '</span>' : '') +
     '</div>' +
     '<div class="route-actions">' +
+    '<button type="button" class="btn soft sm" data-action="adjust-route" data-id="' + esc(row.id) + '">' + (row.reviewedAt ? 'Editar' : 'Revisar') + '</button>' +
     routeLinksHtml(row.route) +
     '<button type="button" class="btn ghost sm danger-text" data-action="delete-examiner-route" data-id="' + esc(row.id) + '">' + icon('trash') + 'Eliminar</button>' +
     '</div>' +
@@ -4562,6 +4636,336 @@ function sortedSimulations() {
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
+/* ------------- Revisión de rutas de examen (mapa OSM) ------------- */
+
+const AUTONOMOUS_MS = 10 * 60000;
+const REVIEW_W = 360;
+const REVIEW_H = 320;
+const OSM_TILE_HOST = 'https://tile.openstreetmap.org/';
+
+let routeReview = null;
+
+function timedRoutePoints(route) {
+  return cleanRoutePoints(routePointsOf(route)).filter((p) => p.t !== null && p.t !== undefined);
+}
+
+/** Inicio del examen y fin de la conducción autónoma; si no se han corregido, se estiman. */
+function examMarks(row) {
+  const points = timedRoutePoints(row.route);
+  if (!points.length) return null;
+  const first = points[0].t;
+  const last = points[points.length - 1].t;
+  const clamp = (value) => Math.min(last, Math.max(first, value));
+  const startT = row.startT ? clamp(row.startT) : first;
+  const estimated = !row.cutT;
+  const cutT = Math.max(startT, clamp(estimated ? startT + AUTONOMOUS_MS : row.cutT));
+  return { points, first, last, startT, cutT, estimated };
+}
+
+function pendingExamRoutes() {
+  return state.examinerRoutes
+    .filter((row) => row && row.route && !row.reviewedAt)
+    .slice()
+    .sort((a, b) => (Number(a.route.startedAt) || 0) - (Number(b.route.startedAt) || 0));
+}
+
+function routeRowLabel(row) {
+  const examiner = examinerById(row.examinerId);
+  return [fmtRouteTime(row.route.startedAt), examiner ? examiner.name : '', row.studentName || ''].filter(Boolean).join(' · ');
+}
+
+/** Rutas revisadas para analizarlas fuera. Sin alumnos ni nombres de examinadores. */
+function examRoutesPayload() {
+  const routes = [];
+  state.examinerRoutes.forEach((row) => {
+    if (!row || !row.route || !row.reviewedAt) return;
+    const marks = examMarks(row);
+    if (!marks || marks.points.length < 2) return;
+    routes.push({
+      id: row.id,
+      examiner: row.examinerId,
+      date: row.date,
+      startT: marks.startT,
+      cutT: marks.cutT,
+      cutEstimated: marks.estimated,
+      destination: row.destination || '',
+      points: marks.points.map((p) => [p.lat, p.lng, p.t, p.acc])
+    });
+  });
+  return { app: 'evaluacion-practicas', type: 'rutas-examen', format: 1, routes };
+}
+
+function exportExamRoutes() {
+  const payload = examRoutesPayload();
+  if (!payload.routes.length) {
+    toast('No hay rutas revisadas para exportar', 'error');
+    return;
+  }
+  const saved = downloadFile('rutas-examen-' + todayISO() + '.json', JSON.stringify(payload), 'application/json');
+  if (!(saved && hasNativeFileSave())) toast(plural(payload.routes.length, 'ruta exportada', 'rutas exportadas'));
+}
+
+function exportRoutesPanelHtml() {
+  const count = examRoutesPayload().routes.length;
+  if (!count) return '';
+  return '<section class="panel" id="export-routes">' +
+    sectionHead('Exportar rutas', '', '', plural(count, 'ruta revisada', 'rutas revisadas')) +
+    '<div class="btn-row"><button type="button" class="btn ghost" data-action="export-exam-routes">Exportar rutas</button></div>' +
+    '<p class="hint">Incluye recorrido, horas, fin de la autónoma y destino. No lleva nombres de alumnos ni de examinadores.</p></section>';
+}
+
+function pendingRoutesPanelHtml() {
+  const rows = pendingExamRoutes();
+  if (!rows.length) return '';
+  return '<section class="panel" id="pending-routes">' +
+    sectionHead('Rutas pendientes de revisar', '', '', plural(rows.length, 'ruta', 'rutas') + ' sin ajustar') +
+    '<div class="review-list">' + rows.map((row) =>
+      '<div class="review-row"><span><strong>' + esc(routeRowLabel(row)) + '</strong><small>' + esc(fmtDate(row.date, 'full')) + '</small></span>' +
+      '<button type="button" class="btn soft sm" data-action="adjust-route" data-id="' + esc(row.id) + '">Revisar</button></div>'
+    ).join('') + '</div></section>';
+}
+
+/* ---- Mapa ---- */
+
+function mercator(point, zoom) {
+  const size = 256 * Math.pow(2, zoom);
+  const sin = Math.sin(Math.max(-85, Math.min(85, point.lat)) * Math.PI / 180);
+  return {
+    x: (point.lng + 180) / 360 * size,
+    y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size
+  };
+}
+
+function reviewFitZoom(points) {
+  for (let zoom = 17; zoom > 2; zoom -= 1) {
+    const xy = points.map((p) => mercator(p, zoom));
+    const xs = xy.map((p) => p.x);
+    const ys = xy.map((p) => p.y);
+    if (Math.max.apply(null, xs) - Math.min.apply(null, xs) <= REVIEW_W - 40 &&
+        Math.max.apply(null, ys) - Math.min.apply(null, ys) <= REVIEW_H - 40) return zoom;
+  }
+  return 2;
+}
+
+function pointAtTime(points, t) {
+  return points.reduce((best, p) => (Math.abs(p.t - t) < Math.abs(best.t - t) ? p : best), points[0]);
+}
+
+function reviewView() {
+  const review = routeReview;
+  const zoom = Math.max(2, Math.min(19, review.fitZoom + review.zoomStep));
+  let center;
+  if (review.zoomStep > 0) {
+    /* Al acercar, el mapa se centra en la marca que se está moviendo. */
+    center = mercator(pointAtTime(review.points, review.target === 'start' ? review.startT : review.cutT), zoom);
+  } else {
+    const xy = review.points.map((p) => mercator(p, zoom));
+    const xs = xy.map((p) => p.x);
+    const ys = xy.map((p) => p.y);
+    center = {
+      x: (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2,
+      y: (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2
+    };
+  }
+  return { zoom, left: center.x - REVIEW_W / 2, top: center.y - REVIEW_H / 2 };
+}
+
+function reviewMapSvg() {
+  const review = routeReview;
+  const view = reviewView();
+  const count = Math.pow(2, view.zoom);
+  const project = (p) => {
+    const xy = mercator(p, view.zoom);
+    return { x: xy.x - view.left, y: xy.y - view.top };
+  };
+  let tiles = '';
+  for (let tx = Math.floor(view.left / 256); tx <= Math.floor((view.left + REVIEW_W) / 256); tx += 1) {
+    for (let ty = Math.floor(view.top / 256); ty <= Math.floor((view.top + REVIEW_H) / 256); ty += 1) {
+      if (tx < 0 || ty < 0 || tx >= count || ty >= count) continue;
+      tiles += '<image href="' + OSM_TILE_HOST + view.zoom + '/' + tx + '/' + ty + '.png" x="' + (tx * 256 - view.left).toFixed(1) +
+        '" y="' + (ty * 256 - view.top).toFixed(1) + '" width="256" height="256"/>';
+    }
+  }
+  const line = (from, to, cls) => {
+    const part = review.points.filter((p) => p.t >= from && p.t <= to);
+    if (part.length < 2) return '';
+    return '<polyline class="review-line ' + cls + '" points="' + part.map((p) => {
+      const xy = project(p);
+      return xy.x.toFixed(1) + ',' + xy.y.toFixed(1);
+    }).join(' ') + '"/>';
+  };
+  const mark = (t, cls) => {
+    const xy = project(pointAtTime(review.points, t));
+    return '<circle class="review-mark ' + cls + '" cx="' + xy.x.toFixed(1) + '" cy="' + xy.y.toFixed(1) + '" r="8"/>';
+  };
+  return '<svg class="review-map" viewBox="0 0 ' + REVIEW_W + ' ' + REVIEW_H + '" role="img" aria-label="Recorrido sobre el mapa">' +
+    tiles +
+    line(review.first, review.startT, 'before') +
+    line(review.startT, review.cutT, 'auto') +
+    line(review.cutT, review.last, 'guided') +
+    mark(review.startT, 'start') + mark(review.cutT, 'cut') +
+    '<text class="review-credit" x="' + (REVIEW_W - 4) + '" y="' + (REVIEW_H - 5) + '" text-anchor="end">© OpenStreetMap</text>' +
+    '</svg>';
+}
+
+function reviewTimeLabel(t) {
+  return new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function paintRouteReviewMap() {
+  if (!routeReview) return;
+  const wrap = $('#review-map-wrap');
+  if (!wrap) return;
+  wrap.innerHTML = reviewMapSvg();
+  const t = routeReview.target === 'start' ? routeReview.startT : routeReview.cutT;
+  const slider = $('#review-slider');
+  if (slider) slider.value = String(Math.round((t - routeReview.first) / 1000));
+  const label = $('#review-times');
+  if (label) {
+    const minutes = Math.round((routeReview.cutT - routeReview.startT) / 60000);
+    label.textContent = 'Inicio ' + reviewTimeLabel(routeReview.startT) + ' · Fin autónoma ' + reviewTimeLabel(routeReview.cutT) +
+      ' (' + minutes + ' min' + (routeReview.estimated ? ', estimado' : '') + ')';
+  }
+  $$('[data-review-target]').forEach((btn) => {
+    const on = btn.dataset.reviewTarget === routeReview.target;
+    btn.classList.toggle('primary', on);
+    btn.classList.toggle('ghost', !on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function setReviewMark(t) {
+  const review = routeReview;
+  if (!review) return;
+  const value = pointAtTime(review.points, t).t;
+  if (review.target === 'start') {
+    review.startT = value;
+    review.startMoved = true;
+    /* Mientras el corte sea estimado, sigue a diez minutos del inicio. */
+    if (review.estimated) review.cutT = pointAtTime(review.points, Math.min(review.last, value + AUTONOMOUS_MS)).t;
+    if (review.cutT < value) review.cutT = value;
+  } else {
+    review.cutT = Math.max(review.startT, value);
+    review.estimated = false;
+  }
+  paintRouteReviewMap();
+}
+
+function openRouteReview(id) {
+  const row = state.examinerRoutes.find((r) => r && r.id === id);
+  if (!row) return;
+  const marks = examMarks(row);
+  if (!marks || marks.points.length < 2) {
+    toast('Esta ruta no tiene suficientes puntos con hora para ajustarla', 'error');
+    return;
+  }
+  routeReview = Object.assign({ id, target: 'cut', zoomStep: 0, startMoved: Boolean(row.startT) }, marks);
+  routeReview.fitZoom = reviewFitZoom(marks.points);
+  const names = state.students.map((s) => '<option value="' + esc(s.name) + '"></option>').join('');
+  openModal(
+    '<div class="modal-head"><h2>' + esc(routeRowLabel(row)) + '</h2>' +
+    '<button type="button" class="icon-btn" data-action="close-modal" aria-label="Cerrar">' + icon('x') + '</button></div>' +
+    '<div class="review-legend"><span class="auto">Autónoma</span><span class="guided">Guiada</span></div>' +
+    '<div id="review-map-wrap"></div>' +
+    '<p class="hint" id="review-times"></p>' +
+    '<div class="btn-row"><button type="button" class="btn sm" data-review-target="start">Mover inicio</button>' +
+    '<button type="button" class="btn sm" data-review-target="cut">Mover fin de autónoma</button></div>' +
+    '<input type="range" id="review-slider" class="review-slider" min="0" max="' + Math.round((marks.last - marks.first) / 1000) + '" step="5" aria-label="Momento del recorrido">' +
+    '<div class="btn-row"><button type="button" class="btn ghost sm" data-review-nudge="-15">−15 s</button>' +
+    '<button type="button" class="btn ghost sm" data-review-nudge="15">+15 s</button>' +
+    '<button type="button" class="btn ghost sm" data-review-zoom="-1" aria-label="Alejar">Alejar</button>' +
+    '<button type="button" class="btn ghost sm" data-review-zoom="1" aria-label="Acercar">Acercar</button></div>' +
+    '<label class="field"><span>Destino de la conducción autónoma</span><input type="text" id="review-destination" maxlength="200" value="' + esc(row.destination || '') + '" placeholder="Ej. Estación de tren"></label>' +
+    '<label class="field"><span>Alumno (opcional)</span><input type="text" id="review-student" maxlength="120" list="review-students" value="' + esc(row.studentName || '') + '"><datalist id="review-students">' + names + '</datalist></label>' +
+    '<div class="modal-actions"><button type="button" class="btn ghost" data-review-save="close">Guardar</button>' +
+    '<button type="button" class="btn primary" data-review-save="next">Guardar y siguiente</button></div>' +
+    '<p class="hint">Puedes tocar el recorrido para colocar la marca. El mapa necesita conexión. La ruta original no se modifica.</p>',
+    { label: 'Revisar ruta de examen' }
+  );
+  paintRouteReviewMap();
+}
+
+function saveRouteReview(goNext) {
+  const review = routeReview;
+  if (!review) return;
+  const row = state.examinerRoutes.find((r) => r && r.id === review.id);
+  if (!row) return;
+  const previous = Object.assign({}, row);
+  row.startT = review.startMoved ? review.startT : null;
+  row.cutT = review.estimated ? null : review.cutT;
+  row.destination = String(($('#review-destination') || {}).value || '').trim().slice(0, 200);
+  row.studentName = String(($('#review-student') || {}).value || '').trim().slice(0, 120);
+  row.reviewedAt = new Date().toISOString();
+  if (!commitState(() => { Object.assign(row, previous); })) return;
+  const next = goNext ? pendingExamRoutes()[0] : null;
+  routeReview = null;
+  if ($('#examiner-analytics')) {
+    paintExaminerAnalytics();
+  }
+  if (next) {
+    openRouteReview(next.id);
+    toast('Ruta guardada');
+  } else {
+    closeModal(false);
+    toast(goNext ? 'Ruta guardada. No quedan pendientes' : 'Ruta guardada');
+  }
+}
+
+document.addEventListener('click', (event) => {
+  if (!routeReview || !$('#review-map-wrap')) return;
+  const target = event.target.closest('[data-review-target], [data-review-nudge], [data-review-zoom], [data-review-save], .review-map');
+  if (!target) return;
+  event.preventDefault();
+  if (target.dataset.reviewTarget) {
+    routeReview.target = target.dataset.reviewTarget;
+    paintRouteReviewMap();
+  } else if (target.dataset.reviewNudge) {
+    /* Avanza al menos un punto aunque estén separados más de 15 s. */
+    const step = Number(target.dataset.reviewNudge);
+    const t = routeReview.target === 'start' ? routeReview.startT : routeReview.cutT;
+    const points = routeReview.points;
+    const found = step > 0
+      ? points.find((p) => p.t >= t + step * 1000) || points[points.length - 1]
+      : points.slice().reverse().find((p) => p.t <= t + step * 1000) || points[0];
+    setReviewMark(found.t);
+  } else if (target.dataset.reviewZoom) {
+    routeReview.zoomStep = Math.max(-2, Math.min(4, routeReview.zoomStep + Number(target.dataset.reviewZoom)));
+    paintRouteReviewMap();
+  } else if (target.dataset.reviewSave) {
+    saveRouteReview(target.dataset.reviewSave === 'next');
+  } else {
+    const box = target.getBoundingClientRect();
+    const view = reviewView();
+    const x = (event.clientX - box.left) / box.width * REVIEW_W;
+    const y = (event.clientY - box.top) / box.height * REVIEW_H;
+    let best = null;
+    let bestDistance = 30;
+    routeReview.points.forEach((p) => {
+      const xy = mercator(p, view.zoom);
+      const distance = Math.hypot(xy.x - view.left - x, xy.y - view.top - y);
+      if (distance < bestDistance) { best = p; bestDistance = distance; }
+    });
+    if (best) setReviewMark(best.t);
+  }
+});
+
+document.addEventListener('input', (event) => {
+  if (event.target.id === 'review-slider' && routeReview) {
+    setReviewMark(routeReview.first + Number(event.target.value) * 1000);
+  } else if (event.target.id === 'next-exam-student') {
+    nextExamStudent = event.target.value;
+    if (examinerRouteSession) {
+      examinerRouteSession.studentName = nextExamStudent;
+      storeExaminerSession();
+    }
+  }
+});
+
+/* Sin conexión, una tesela que no carga se quita para que no tape el recorrido. */
+document.addEventListener('error', (event) => {
+  const el = event.target;
+  if (el && el.closest && el.closest('.review-map')) el.remove();
+}, true);
 /* ------------------------- Estadísticas ------------------------ */
 
 function evalPercent(evaluation) {
@@ -5489,6 +5893,7 @@ function viewHome() {
       backupBanner() +
       hero +
       stats +
+      upcomingExamsHtml() +
       '<div class="columns">' +
       '<div class="column-stack">' + attentionBlock + weekPanel() + '</div>' +
       commonBlock +
@@ -5584,7 +5989,7 @@ function filteredStudents() {
   if (ui.studentFilter === 'active') list = list.filter((s) => !s.archived);
   if (ui.studentFilter === 'archived') list = list.filter((s) => s.archived);
   const q = normalizeText(ui.studentSearch);
-  if (q) list = list.filter((s) => normalizeText(s.name + ' ' + (s.phone || '') + ' ' + (s.email || '') + ' ' + (s.permit || '')).includes(q));
+  if (q) list = list.filter((s) => normalizeText(s.name + ' ' + (s.phone || '') + ' ' + (s.email || '') + ' ' + (s.permit || '') + ' ' + (s.dni || '')).includes(q));
   return list.sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
@@ -5600,7 +6005,7 @@ function viewStudents() {
         '<button type="button" class="btn primary" data-action="add-student">' + icon('plus') + 'Nuevo alumno</button>'
       ) +
       '<div class="toolbar">' +
-      '<label class="search">' + icon('search') + '<input type="search" id="student-search" placeholder="Buscar por nombre, teléfono, email o permiso…" value="' + esc(ui.studentSearch) + '" autocomplete="off"></label>' +
+      '<label class="search">' + icon('search') + '<input type="search" id="student-search" placeholder="Buscar por nombre, DNI, teléfono o email…" value="' + esc(ui.studentSearch) + '" autocomplete="off"></label>' +
       '<div class="filters" role="group" aria-label="Filtrar alumnos">' +
       filterBtn('active', 'Activos', activeCount) +
       filterBtn('archived', 'Archivados', archivedCount) +
@@ -5648,6 +6053,9 @@ function studentCard(s) {
     (weak
       ? '<div class="student-weak">' + icon('target') + '<span>Refuerza <strong>' + esc(weak.skill.name.toLowerCase()) + '</strong></span></div>'
       : '<div class="student-weak muted">' + icon('sparkles') + '<span>' + (evals.length ? 'Sin puntos débiles repetidos' : 'Pendiente de primera evaluación') + '</span></div>') +
+    (s.examDate && daysUntil(s.examDate) >= 0
+      ? '<div class="student-exam"><span>' + esc(examCountdown(s.examDate)) + '</span><span class="badge ' + examReadiness(s.id).level + '">' + esc(examReadiness(s.id).label) + '</span></div>'
+      : '') +
     (s.archived ? '<span class="archived-flag">Archivado</span>' : '') +
     '</article>'
   );
@@ -5679,6 +6087,7 @@ function viewStudent(id) {
     '<div class="profile-meta">' +
     (s.phone ? '<a class="meta-link" href="tel:' + esc(phoneDigits(s.phone)) + '">' + icon('phone') + esc(formatPhone(s.phone)) + '</a>' : '<span class="meta-link muted">' + icon('phone') + 'Sin teléfono</span>') +
     (s.email ? '<a class="meta-link" href="mailto:' + esc(s.email) + '">' + icon('message') + esc(s.email) + '</a>' : '') +
+    (s.dni ? '<span class="meta-link private-data">' + icon('user') + 'DNI ' + esc(s.dni) + '</span>' : '') +
     (s.birthDate ? '<span class="meta-link private-data">' + icon('user') + 'Nacido el ' + esc(fmtDate(s.birthDate, 'full')) + '</span>' : '') +
     '<span class="meta-link">' + icon('calendar') + 'Desde ' + esc(s.startDate ? fmtDate(s.startDate, 'full') : '—') + '</span>' +
     '</div>' +
@@ -5810,7 +6219,7 @@ function viewStudent(id) {
   return {
     title: s.name,
     html:
-      header + stats +
+      header + readinessPanelHtml(s) + stats +
       (s.archived ? '<div class="banner subtle">' + icon('archive') + '<div class="banner-text"><strong>Alumno archivado</strong><span>No aparece en el listado de activos ni en las alertas. Puedes restaurarlo desde Editar.</span></div></div>' : '') +
       placesBlock +
       '<div class="detail-grid">' + focusBlock + evolution + simBlock + '</div>' +
@@ -6031,6 +6440,90 @@ function onExamNotesSubmit(form) {
     { label: 'Datos para la DGT' }
   );
 }
+/* ----------------------- ¿Listo para examen? ----------------------- */
+
+const READY_SIMS = 3;
+
+/* Semáforo según las tres últimas simulaciones (o exámenes) del alumno. */
+function examReadiness(studentId) {
+  const sims = simulationsFor(studentId).slice(0, READY_SIMS);
+  const results = sims.map((sim) => examResultFromTotals(examTotals(sim.faults)));
+  const passed = results.filter((r) => r === 'apto').length;
+  let level = 'red';
+  let label = 'Todavía no';
+  if (sims.length < READY_SIMS) {
+    level = 'gray';
+    label = 'Faltan simulaciones';
+  } else if (passed === READY_SIMS) {
+    level = 'green';
+    label = 'Listo para examen';
+  } else if (passed === READY_SIMS - 1 && results[0] === 'apto') {
+    level = 'amber';
+    label = 'Casi listo';
+  }
+  const counts = new Map();
+  sims.forEach((sim) => {
+    Object.keys(sim.faults || {}).forEach((id) => {
+      const row = sim.faults[id] || {};
+      const times = EXAM_SEVERITIES.reduce((sum, sev) => sum + (Number(row[sev.id]) > 0 ? Math.floor(Number(row[sev.id])) : 0), 0);
+      if (times && EXAM_MAP.has(id)) counts.set(id, (counts.get(id) || 0) + times);
+    });
+  });
+  const faults = Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([id, times]) => ({ fault: EXAM_MAP.get(id), times }));
+  return { level, label, passed, total: sims.length, faults };
+}
+
+function daysUntil(date) {
+  const days = relDays(date);
+  return days === null ? null : -days;
+}
+
+function examCountdown(date) {
+  const days = daysUntil(date);
+  if (days === null) return '';
+  if (days === 0) return 'Examen hoy';
+  if (days === 1) return 'Examen mañana';
+  if (days > 1) return 'Examen en ' + days + ' días';
+  return 'Examen el ' + fmtDate(date, 'short');
+}
+
+function readinessDetail(r) {
+  if (r.total < READY_SIMS) return 'Lleva ' + r.total + ' de las ' + READY_SIMS + ' simulaciones necesarias.';
+  return r.passed + ' de las últimas ' + r.total + ' simulaciones aptas.';
+}
+
+/* Uso interno del profesor: no sale en el informe que se envía al alumno. */
+function readinessPanelHtml(s) {
+  const r = examReadiness(s.id);
+  return '<section class="panel private-data" id="readiness-panel">' +
+    sectionHead('¿Listo para examen?', '', '', s.examDate ? examCountdown(s.examDate) + ' · ' + fmtDate(s.examDate, 'full') : 'Sin fecha de examen') +
+    '<p class="readiness-line"><span class="badge ' + r.level + '">' + esc(r.label) + '</span> <span>' + esc(readinessDetail(r)) + '</span></p>' +
+    (r.faults.length
+      ? '<p class="hint">Faltas más repetidas: ' + r.faults.map((f) => esc(f.fault.name) + ' (' + f.times + ')').join(' · ') + '</p>'
+      : '') +
+    '</section>';
+}
+
+/* Alumnos con examen de hoy en adelante, para el inicio. */
+function upcomingExamsHtml() {
+  const list = activeStudents()
+    .filter((s) => s.examDate && daysUntil(s.examDate) !== null && daysUntil(s.examDate) >= 0)
+    .sort((a, b) => a.examDate.localeCompare(b.examDate))
+    .slice(0, 5);
+  if (!list.length) return '';
+  return '<section class="panel" id="upcoming-exams">' +
+    sectionHead('Próximos exámenes', '', '', '¿Están preparados?') +
+    '<div class="attention-list">' + list.map((s) => {
+      const r = examReadiness(s.id);
+      return '<a class="attention-item" href="#/alumno/' + esc(s.id) + '">' + avatar(s.name) +
+        '<div class="attention-main"><strong>' + esc(s.name) + '</strong><small class="muted">' + esc(examCountdown(s.examDate)) + '</small></div>' +
+        '<span class="badge ' + r.level + '">' + esc(r.label) + '</span></a>';
+    }).join('') + '</div></section>';
+}
+
 /* ----------------------- Elegir alumno ----------------------- */
 
 function filteredEvalStudents() {
@@ -6606,6 +7099,7 @@ function viewSettings() {
       (recoveryText() ? '<p class="hint">Hay una copia de recuperación de unos datos que no se pudieron leer.</p>' +
         '<div class="btn-row"><button type="button" class="btn ghost" data-action="export-recovery">' + icon('download') + 'Exportar copia de recuperación</button></div>' : '') +
       '</section>' +
+      securitySettingsHtml() +
       '<section class="panel">' +
       sectionHead('Datos de ejemplo', '', '', 'Para probar la app sin riesgo') +
       '<p class="panel-text">Carga una autoescuela ficticia con alumnos y evaluaciones para ver cómo funcionan las estadísticas y las recomendaciones.</p>' +
@@ -6628,6 +7122,93 @@ function viewSettings() {
       '<p class="tiny">Los datos viven en el almacenamiento del navegador de este dispositivo. Si borras los datos del navegador o desinstalas la app, se perderán: descarga una copia de vez en cuando.</p></div>' +
       '</section>'
   };
+}
+
+/* ------------------ Copia automática y bloqueo (Android) ------------------ */
+
+const AUTO_BACKUP_PREFIX = 'evaluacion-practicas-auto-';
+
+function autoBackupStatus() {
+  try {
+    if (window.AndroidAutoBackup) return JSON.parse(window.AndroidAutoBackup.status());
+  } catch (err) {
+    console.warn('No se pudo leer el estado de la copia automática.', err);
+  }
+  return null;
+}
+
+/** Guarda una copia en la carpeta elegida si ya toca. Las copias manuales no se tocan. */
+function runAutoBackup(force) {
+  const status = autoBackupStatus();
+  if (!status || !status.folder) return false;
+  /* Sin alumnos no se copia: unas copias vacías desplazarían a las buenas. */
+  if (storageBlocked || !state.students.length) return false;
+  const every = (state.settings.autoBackupDays || 7) * 86400000;
+  if (!force && status.lastAt && Date.now() - status.lastAt < every - 3600000) return false;
+  const now = new Date();
+  const name = AUTO_BACKUP_PREFIX + localISO(now) + '-' + pad2(now.getHours()) + pad2(now.getMinutes()) + '.json';
+  let ok = false;
+  try {
+    ok = window.AndroidAutoBackup.write(name, serializeData(backupPayload())) === true;
+  } catch (err) {
+    console.warn('No se pudo hacer la copia automática.', err);
+  }
+  if (ok) {
+    state.settings.lastBackupAt = now.toISOString();
+    saveState();
+  } else {
+    toast('No se pudo hacer la copia automática. Vuelve a elegir la carpeta en Ajustes.', 'error');
+  }
+  return ok;
+}
+
+/* Contrato con el puente nativo Android. */
+window.rumboAutoBackupFolder = function (status) {
+  if (status === 'ok') {
+    if (runAutoBackup(true)) toast('Copia automática activada y primera copia guardada');
+    else toast('Carpeta guardada');
+  } else if (status === 'error') {
+    toast('No se puede guardar en esa carpeta. Elige otra.', 'error');
+  }
+  render();
+};
+
+window.rumboLockResult = function (enabled, message) {
+  if (message) toast(message, enabled ? undefined : 'error');
+  render();
+};
+
+function securitySettingsHtml() {
+  let html = '';
+  const status = autoBackupStatus();
+  if (status) {
+    const days = state.settings.autoBackupDays || 7;
+    html += '<section class="panel" id="auto-backup-panel">' +
+      sectionHead('Copia automática', '', '', 'Se hace sola al abrir la app') +
+      (status.folder
+        ? '<p class="panel-text">Carpeta: <strong>' + esc(status.folder) + '</strong><br>' +
+          (status.lastAt ? 'Última: ' + esc(fmtDate(localISO(new Date(status.lastAt)), 'full')) : 'Todavía sin copias') + '</p>' +
+          '<label class="field"><span>Cada cuánto</span><select data-auto-days>' +
+          [[1, 'Cada día'], [7, 'Cada semana']].map(([v, l]) => '<option value="' + v + '"' + (days === v ? ' selected' : '') + '>' + l + '</option>').join('') +
+          '</select></label>' +
+          '<div class="btn-row"><button type="button" class="btn ghost" data-action="auto-backup-choose">Cambiar carpeta</button>' +
+          '<button type="button" class="btn ghost" data-action="auto-backup-off">Desactivar</button></div>'
+        : '<div class="btn-row"><button type="button" class="btn primary" data-action="auto-backup-choose">Elegir carpeta y activar</button></div>') +
+      '<p class="hint">Guarda las 8 copias automáticas más recientes y nunca borra las que haces tú. Llevan datos personales sin cifrar. Para no perderlas si pierdes el móvil, pásalas de vez en cuando a otro sitio.</p>' +
+      '</section>';
+  }
+  if (window.AndroidLock) {
+    const enabled = window.AndroidLock.isEnabled();
+    const available = window.AndroidLock.isAvailable();
+    html += '<section class="panel" id="lock-panel">' +
+      sectionHead('Bloqueo de la app', '', '', 'Con la huella, PIN o patrón del móvil') +
+      (available
+        ? '<p class="panel-text">' + (enabled ? 'Activado: se pide al abrir la app y tras un minuto fuera.' : 'Desactivado.') + '</p>' +
+          '<div class="btn-row"><button type="button" class="btn ' + (enabled ? 'ghost' : 'primary') + '" data-action="toggle-lock">' + (enabled ? 'Desactivar bloqueo' : 'Activar bloqueo') + '</button></div>'
+        : '<p class="panel-text">Para usarlo, pon antes un PIN, patrón o huella en los ajustes del móvil.</p>') +
+      '</section>';
+  }
+  return html;
 }
 
 /* ----------------------------- Lugares -------------------------- */
@@ -6988,6 +7569,7 @@ function viewExaminadores() {
     title: 'Examinadores',
     html:
       pageHead('Examinadores', 'Gestiona quién evalúa los exámenes reales y descubre qué faltas penaliza más cada uno.', '') +
+      '<div id="pending-wrap">' + pendingRoutesPanelHtml() + exportRoutesPanelHtml() + '</div>' +
       '<section class="panel">' +
       sectionHead('Nuevo examinador', '', '', 'Se guardan en este dispositivo y se incluyen en tus copias de seguridad') +
       '<form id="examiners-form" class="places-form">' +
@@ -7106,6 +7688,8 @@ function paintExaminerAnalytics() {
   if (select) select.value = ui.examinerView || '';
   const wrap = $('#examiner-analytics');
   if (wrap) wrap.innerHTML = examinerAnalyticsHtml();
+  const pending = $('#pending-wrap');
+  if (pending) pending.innerHTML = pendingRoutesPanelHtml() + exportRoutesPanelHtml();
   paintRecordingPill();
 }
 
@@ -7126,9 +7710,11 @@ function openStudentModal(id) {
     permitOptions(s ? s.permit : 'B').map((p) => '<option value="' + esc(p) + '"' + (s && s.permit === p ? ' selected' : '') + '>' + esc(p) + '</option>').join('') +
     '</select></label>' +
     '</div>' +
+    '<label class="field"><span>DNI / NIE <em>(opcional)</em></span><input type="text" name="dni" maxlength="12" placeholder="12345678Z" value="' + esc(s ? s.dni || '' : '') + '" autocomplete="off" autocapitalize="characters"></label>' +
     '<label class="field"><span>Email <em>(opcional)</em></span><input type="email" name="email" maxlength="120" placeholder="alumno@ejemplo.com" value="' + esc(s ? s.email : '') + '" autocomplete="off"></label>' +
     '<label class="field"><span>Fecha de nacimiento <em>(opcional)</em></span><input type="date" name="birthDate" min="1900-01-01" max="' + todayISO() + '" value="' + esc(s ? s.birthDate || '' : '') + '"></label>' +
     '<label class="field"><span>Fecha de inicio</span><input type="date" name="startDate" max="' + todayISO() + '" value="' + esc(s ? s.startDate : todayISO()) + '"></label>' +
+    '<label class="field"><span>Fecha de examen <em>(opcional)</em></span><input type="date" name="examDate" value="' + esc(s ? s.examDate || '' : '') + '"></label>' +
     '<label class="field"><span>Notas <em>(opcional)</em></span><textarea name="notes" rows="3" maxlength="2000" placeholder="Observaciones generales del alumno…">' + esc(s ? s.notes : '') + '</textarea></label>' +
     '<div class="modal-actions">' +
     (s ? '<button type="button" class="btn ghost danger-text" data-action="delete-student" data-id="' + esc(s.id) + '">' + icon('trash') + 'Eliminar</button>' : '') +
@@ -7593,8 +8179,8 @@ async function onProfilePng(btn, studentId) {
 
 /* --------------------------- Acciones -------------------------- */
 
-async function onExport() {
-  const payload = {
+function backupPayload() {
+  return {
     app: 'evaluacion-practicas',
     version: APP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -7606,6 +8192,10 @@ async function onExport() {
     simulations: state.simulations,
     examinerRoutes: state.examinerRoutes
   };
+}
+
+async function onExport() {
+  const payload = backupPayload();
   const filename = 'evaluacion-practicas-copia-' + todayISO() + '.json';
   const json = serializeData(payload);
 
@@ -8051,8 +8641,16 @@ function onSaveStudent(form) {
     toast('La fecha de nacimiento no puede ser futura', 'error');
     return;
   }
+  const dni = normalizeDni(fd.get('dni'));
+  if (String(fd.get('dni') || '').trim() && !isValidDni(dni)) {
+    toast('Revisa el DNI / NIE: 8 números y una letra, o X/Y/Z, 7 números y una letra.', 'error');
+    return;
+  }
+  const examDate = String(fd.get('examDate') || '').slice(0, 10);
   const payload = {
     birthDate,
+    dni,
+    examDate: parseDate(examDate) ? examDate : '',
     name: name.slice(0, 120),
     phone: String(fd.get('phone') || '').trim().slice(0, 40),
     email: String(fd.get('email') || '').trim().slice(0, 120),
@@ -8294,6 +8892,21 @@ async function onClick(event) {
       finishExaminerRoute();
       return;
     }
+    if (action === 'next-examiner-exam') {
+      event.preventDefault();
+      nextExaminerExam();
+      return;
+    }
+    if (action === 'export-exam-routes') {
+      event.preventDefault();
+      exportExamRoutes();
+      return;
+    }
+    if (action === 'adjust-route') {
+      event.preventDefault();
+      openRouteReview(id);
+      return;
+    }
     if (action === 'delete-examiner-route') {
       event.preventDefault();
       await onDeleteExaminerRoute(id);
@@ -8337,6 +8950,23 @@ async function onClick(event) {
     if (action === 'clear-data') {
       event.preventDefault();
       await onClearData();
+      return;
+    }
+    if (action === 'auto-backup-choose') {
+      event.preventDefault();
+      window.AndroidAutoBackup.chooseFolder();
+      return;
+    }
+    if (action === 'auto-backup-off') {
+      event.preventDefault();
+      window.AndroidAutoBackup.disable();
+      render();
+      toast('Copia automática desactivada. Las copias hechas se conservan.');
+      return;
+    }
+    if (action === 'toggle-lock') {
+      event.preventDefault();
+      window.AndroidLock.setEnabled(!window.AndroidLock.isEnabled());
       return;
     }
     if (action === 'check-update') {
@@ -8460,6 +9090,11 @@ function onChange(event) {
   if (target.id === 'import-file') {
     const file = target.files && target.files[0];
     onImportFile(file);
+    return;
+  }
+  if (target.matches('[data-auto-days]')) {
+    state.settings.autoBackupDays = Number(target.value) === 1 ? 1 : 7;
+    saveState();
     return;
   }
   if (target.matches('input[name="theme"]')) {
@@ -9278,7 +9913,10 @@ window.addEventListener('pagehide', () => {
 });
 document.addEventListener('visibilitychange', () => {
   persistDrafts();
-  if (document.visibilityState === 'visible') resumeRouteTracking();
+  if (document.visibilityState === 'visible') {
+    resumeRouteTracking();
+    runAutoBackup(false);
+  }
 });
 document.addEventListener('click', onClick);
 document.addEventListener('input', onInput);
@@ -9321,6 +9959,7 @@ if (splashEl) {
   document.body.classList.remove('splash-open');
 }
 if (startupWarning) setTimeout(() => toast(startupWarning, 'error'), 400);
+setTimeout(() => runAutoBackup(false), 2600);
 // En la app Android se comprueba al arrancar si hay un APK más reciente en GitHub.
 if (hasNativeUpdater()) setTimeout(startAutoUpdateCheck, 1500);
   </script>

@@ -235,3 +235,25 @@ body.modal-open .voice-fab { display: none; }
 .dgt-data dt { color: var(--muted); }
 .dgt-data dd { margin: 0; font-weight: 700; user-select: all; }
 .profile-actions .btn:disabled { opacity: 0.55; cursor: default; box-shadow: none; }
+
+/* ------------------------ Revisión de rutas ----------------------- */
+.review-list { display: flex; flex-direction: column; gap: 8px; }
+.review-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.review-row span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.review-row small { color: var(--muted); }
+.review-map { display: block; width: 100%; aspect-ratio: 360 / 320; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); cursor: crosshair; }
+.review-line { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.review-line.before { stroke: #6b7280; stroke-dasharray: 2 7; }
+.review-line.auto { stroke: #e8710a; }
+.review-line.guided { stroke: #1d4ed8; }
+.review-mark { stroke: #fff; stroke-width: 3; }
+.review-mark.start { fill: #15803d; }
+.review-mark.cut { fill: #e8710a; }
+.review-credit { font-size: 9px; fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 3; }
+.review-legend { display: flex; gap: 14px; margin-bottom: 8px; font-size: 12px; font-weight: 600; }
+.review-legend span::before { content: ''; display: inline-block; width: 14px; height: 4px; margin-right: 5px; vertical-align: middle; background: #e8710a; }
+.review-legend .guided::before { background: #1d4ed8; }
+.review-slider { width: 100%; margin: 10px 0; }
+/* Con tres botones el aviso ocupa dos líneas en móviles estrechos. */
+@media (max-width: 440px) { body.has-recording-pill { padding-top: 116px; } }
+#review-destination, #review-student { width: 100%; }

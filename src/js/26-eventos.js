@@ -191,6 +191,21 @@ async function onClick(event) {
       finishExaminerRoute();
       return;
     }
+    if (action === 'next-examiner-exam') {
+      event.preventDefault();
+      nextExaminerExam();
+      return;
+    }
+    if (action === 'export-exam-routes') {
+      event.preventDefault();
+      exportExamRoutes();
+      return;
+    }
+    if (action === 'adjust-route') {
+      event.preventDefault();
+      openRouteReview(id);
+      return;
+    }
     if (action === 'delete-examiner-route') {
       event.preventDefault();
       await onDeleteExaminerRoute(id);
@@ -234,6 +249,23 @@ async function onClick(event) {
     if (action === 'clear-data') {
       event.preventDefault();
       await onClearData();
+      return;
+    }
+    if (action === 'auto-backup-choose') {
+      event.preventDefault();
+      window.AndroidAutoBackup.chooseFolder();
+      return;
+    }
+    if (action === 'auto-backup-off') {
+      event.preventDefault();
+      window.AndroidAutoBackup.disable();
+      render();
+      toast('Copia automática desactivada. Las copias hechas se conservan.');
+      return;
+    }
+    if (action === 'toggle-lock') {
+      event.preventDefault();
+      window.AndroidLock.setEnabled(!window.AndroidLock.isEnabled());
       return;
     }
     if (action === 'check-update') {
@@ -357,6 +389,11 @@ function onChange(event) {
   if (target.id === 'import-file') {
     const file = target.files && target.files[0];
     onImportFile(file);
+    return;
+  }
+  if (target.matches('[data-auto-days]')) {
+    state.settings.autoBackupDays = Number(target.value) === 1 ? 1 : 7;
+    saveState();
     return;
   }
   if (target.matches('input[name="theme"]')) {
