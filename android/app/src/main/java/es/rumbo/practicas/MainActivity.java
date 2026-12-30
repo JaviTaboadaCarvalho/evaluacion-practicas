@@ -865,7 +865,7 @@ public class MainActivity extends Activity {
                 connection.setConnectTimeout(8000);
                 connection.setReadTimeout(8000);
                 connection.setRequestProperty("User-Agent",
-                        "EvaluacionPracticas (+https://github.com/JaviTaboadaCarvalho/evaluacion-practicas)");
+                        "EvaluacionPracticas (+https://github.com/JaviTaboadaCarvalho/evaluacion-practicas-releases)");
                 if (connection.getResponseCode() == 200) {
                     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                     try (InputStream in = connection.getInputStream()) {

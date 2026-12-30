@@ -14,6 +14,8 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const SLUG = 'JaviTaboadaCarvalho/evaluacion-practicas';
+/* Repositorio público con los APK: es el que consulta la app desde la 2.4.1. */
+const RELEASES_SLUG = 'JaviTaboadaCarvalho/evaluacion-practicas-releases';
 const APK = path.join(ROOT, 'dist', 'evaluacion-practicas.apk');
 /* Certificado de la Release 1.5: con otro, los móviles no podrían actualizar. */
 const CERT_SHA256 = '4bb4b99abdce9bc561869327df4efe15e2ad131657f04e4ce35a7404e5d53616';
@@ -69,6 +71,27 @@ function ok(command, args) {
   return spawnSync(command, args, { cwd: ROOT, stdio: 'ignore' }).status === 0;
 }
 
+/* El repositorio de descargas solo lleva un README y las Releases. */
+function ensureReleasesRepo() {
+  if (!ok('gh', ['repo', 'view', RELEASES_SLUG])) {
+    run('gh', ['repo', 'create', RELEASES_SLUG, '--public', '--description', 'Descargas de la app Evaluación Prácticas (Android)']);
+  }
+  if (ok('gh', ['api', 'repos/' + RELEASES_SLUG + '/contents/README.md'])) return;
+  const readme = fs.readFileSync(path.join(ROOT, 'docs', 'releases-README.md'));
+  run('gh', ['api', '-X', 'PUT', 'repos/' + RELEASES_SLUG + '/contents/README.md',
+    '-f', 'message=README', '-f', 'content=' + readme.toString('base64'), '--silent']);
+}
+
+/*
+ * Mientras el repositorio del código siga siendo público se publica en los dos,
+ * para que las apps 2.4 o anteriores puedan actualizarse. Al hacerlo privado, solo en el de descargas.
+ */
+function releaseTargets() {
+  const result = spawnSync('gh', ['repo', 'view', SLUG, '--json', 'visibility', '--jq', '.visibility'], { cwd: ROOT, encoding: 'utf8' });
+  if (result.status !== 0) throw new Error('No se pudo consultar el repositorio ' + SLUG);
+  return result.stdout.trim().toUpperCase() === 'PUBLIC' ? [RELEASES_SLUG, SLUG] : [RELEASES_SLUG];
+}
+
 /* Las notas de la Release salen del apartado de esa versión en CHANGELOG.md. */
 function releaseNotes(version) {
   const file = path.join(ROOT, 'CHANGELOG.md');
@@ -88,8 +111,12 @@ function main() {
     if (!ok('gh', ['--version'])) throw new Error('Falta GitHub CLI. Instálalo con: winget install GitHub.cli  (y abre de nuevo este archivo)');
     if (!ok('gh', ['auth', 'status'])) run('gh', ['auth', 'login', '--web', '--git-protocol', 'https']);
     if (!ok('git', ['config', 'user.email'])) throw new Error('Configura Git: git config --global user.name "TuNombre"  y  git config --global user.email "tu@correo"');
-    if (ok('gh', ['release', 'view', version, '--repo', SLUG])) throw new Error('La Release ' + version + ' ya existe.');
   }
+  /* Si un intento anterior se quedó a medias, solo se publica donde falta. */
+  const pending = publish
+    ? releaseTargets().filter((slug) => !ok('gh', ['release', 'view', version, '--repo', slug]))
+    : [];
+  if (publish && !pending.length) throw new Error('La Release ' + version + ' ya existe.');
 
   ['tests/unit.test.js', 'tests/validate-app.js', 'tests/check-copies.js'].forEach((test) => run(process.execPath, [test]));
   run(process.execPath, ['scripts/build-apk.js', '--release']);
@@ -107,13 +134,17 @@ function main() {
     run('git', git.concat(['commit', '-m', 'Version ' + version]), { cwd: clone });
     run('git', git.concat(['push', 'origin', 'HEAD:main']), { cwd: clone });
   }
-  run('gh', ['release', 'create', version, APK, '--repo', SLUG, '--target', 'main', '--latest',
-    '--title', 'Version ' + version,
-    '--notes', notes]);
+  ensureReleasesRepo();
+  pending.forEach((slug) => {
+    const target = slug === SLUG ? ['--target', 'main'] : [];
+    run('gh', ['release', 'create', version, APK, '--repo', slug].concat(target, ['--latest',
+      '--title', 'Version ' + version,
+      '--notes', notes]));
+  });
 
   const localCopy = path.join(ROOT, '..', 'evaluacion-practicas-repo');
   if (fs.existsSync(localCopy)) copyProject(ROOT, localCopy);
-  console.log('\nPublicada la versión ' + version + ': https://github.com/' + SLUG + '/releases/tag/' + version);
+  console.log('\nPublicada la versión ' + version + ': https://github.com/' + RELEASES_SLUG + '/releases/latest');
 }
 
 if (require.main === module) {

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3f66">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-KuZA4UUuyo5AHU6hLCpJwZZBOW0eivENx89dhV4EVos='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+6M6lkjBELEopXCOzAIe/GW0h2PZADu28VJ0lXkbHA=' 'sha256-PBfjIQhdl7bWvq9L4K3NE7D7upAhBho3CAv1B1q37KQ='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <meta name="description" content="Evaluación Prácticas: gestiona tus alumnos de autoescuela, eval&uacute;a sus clases pr&aacute;cticas y descubre en qu&eacute; fallan para saber en qu&eacute; centrarte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -2704,8 +2704,8 @@ const APP_VERSION = 1;
 /* ------------------------- Utilidades ------------------------- */
 
 // Versión de la app (la sustituye scripts/build.js desde version.json).
-const APP_VERSION_NAME = '2.4';
-const APP_VERSION_CODE = Number('15');
+const APP_VERSION_NAME = '2.4.1';
+const APP_VERSION_CODE = Number('16');
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -3016,7 +3016,7 @@ function downloadFile(filename, content, mime) {
 /* ------------------------ Actualizaciones ---------------------- */
 
 // Repositorio de GitHub desde el que se publican los APK (GitHub Releases).
-const UPDATE_RELEASES_URL = 'https://github.com/JaviTaboadaCarvalho/evaluacion-practicas/releases/latest';
+const UPDATE_RELEASES_URL = 'https://github.com/JaviTaboadaCarvalho/evaluacion-practicas-releases/releases/latest';
 
 // Estado de la última comprobación/descarga (se pinta en Ajustes).
 let updateStatus = { state: 'idle', message: '', progress: 0 };

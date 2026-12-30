@@ -42,7 +42,7 @@ public class AppUpdater {
 
     public static final int REQ_INSTALL_PERMISSION = 1005;
 
-    private static final String REPO = "JaviTaboadaCarvalho/evaluacion-practicas";
+    private static final String REPO = "JaviTaboadaCarvalho/evaluacion-practicas-releases";
     private static final String API_URL = "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String USER_AGENT = "EvaluacionPracticas-Android";
     private static final long MAX_APK_BYTES = 200L * 1024L * 1024L;

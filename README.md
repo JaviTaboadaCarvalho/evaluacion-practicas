@@ -116,7 +116,7 @@ La app Android comprueba al arrancar si hay un APK más reciente publicado en Gi
 
 Flujo:
 
-1. La parte nativa (`AppUpdater`, puente `AndroidUpdater`) consulta `https://api.github.com/repos/JaviTaboadaCarvalho/evaluacion-practicas/releases/latest`; la WebView sigue sin acceso a red (`connect-src 'none'`).
+1. La parte nativa (`AppUpdater`, puente `AndroidUpdater`) consulta `https://api.github.com/repos/JaviTaboadaCarvalho/evaluacion-practicas-releases/releases/latest`; la WebView sigue sin acceso a red (`connect-src 'none'`).
 2. Localiza el asset `.apk` del release (prefiere un nombre que contenga `evaluacion-practicas`) y compara la etiqueta de versión con la instalada. Si no hay novedades, termina en silencio.
 3. Si hay una versión nueva, descarga el APK en la caché privada, comprueba que el paquete es `es.rumbo.practicas`, que la versión del APK coincide con la del release y que tanto su `versionName` como su `versionCode` son mayores que los instalados, y pide permiso para instalar apps desconocidas si hace falta (`REQUEST_INSTALL_PACKAGES`).
 4. Abre el instalador del sistema mediante `UpdateFileProvider` (`content://es.rumbo.practicas.updates/...` con permiso temporal de lectura). La instalación siempre la confirma el usuario en Android.

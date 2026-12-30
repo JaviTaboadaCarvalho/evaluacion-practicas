@@ -1,5 +1,9 @@
 # Cambios
 
+## 2.4.1
+
+- Las actualizaciones se descargan ahora de un repositorio propio para las versiones publicadas (`evaluacion-practicas-releases`).
+
 ## 2.4
 
 - Ficha del alumno con DNI/NIE, fecha de examen y aviso de «¿Listo para examen?».

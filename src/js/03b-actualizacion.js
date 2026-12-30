@@ -1,7 +1,7 @@
 /* ------------------------ Actualizaciones ---------------------- */
 
 // Repositorio de GitHub desde el que se publican los APK (GitHub Releases).
-const UPDATE_RELEASES_URL = 'https://github.com/JaviTaboadaCarvalho/evaluacion-practicas/releases/latest';
+const UPDATE_RELEASES_URL = 'https://github.com/JaviTaboadaCarvalho/evaluacion-practicas-releases/releases/latest';
 
 // Estado de la última comprobación/descarga (se pinta en Ajustes).
 let updateStatus = { state: 'idle', message: '', progress: 0 };
