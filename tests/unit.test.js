@@ -766,6 +766,11 @@ test('publishing copies only public files and never keys or build output', () =>
   }
 });
 
+test('Android keeps a single copy of the app open', () => {
+  const manifest = fs.readFileSync(path.join(ROOT, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+  assert.ok(/android:name="\.MainActivity"[^>]*android:launchMode="singleTask"/.test(manifest));
+});
+
 test('Android back button asks for confirmation when pressed twice in a row', () => {
   const java = fs.readFileSync(path.join(__dirname, '..', 'android/app/src/main/java/es/rumbo/practicas/MainActivity.java'), 'utf8');
   assert.ok(java.includes('BACK_DOUBLE_PRESS_MS'));

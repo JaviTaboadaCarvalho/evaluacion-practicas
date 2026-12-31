@@ -4,6 +4,7 @@ applyTheme();
 if (!location.hash) history.replaceState(null, '', '#/inicio');
 window.addEventListener('hashchange', onHashChange);
 window.addEventListener('popstate', onPopState);
+window.addEventListener('storage', onExternalSave);
 window.addEventListener('pagehide', () => {
   stopRouteTracking({ silent: true });
   persistDrafts();

@@ -3301,6 +3301,45 @@ async function main() {
     })()`);
     check('Browser fallback explains updater is Android-only and links to GitHub releases', info.unsupported.result === false && info.unsupported.state === 'unsupported' && /solo está disponible en la app Android/.test(info.unsupported.statusText) && info.unsupported.link === true && /app Android/.test(info.unsupported.toast) && info.unsupported.auto === false, info.unsupported);
 
+    // 60) Dos pestañas abiertas: lo que guarda una no lo borra la otra
+    {
+      await evaluate(`(() => { state = demoState(); saveState(); navigate('#/inicio'); return true; })()`);
+      const tab = await getJson('http://127.0.0.1:' + PORT + '/json/new?' + APP_URL, 'PUT');
+      const tabWs = new WebSocket(tab.webSocketDebuggerUrl);
+      await new Promise((resolve, reject) => { tabWs.onopen = resolve; tabWs.onerror = reject; });
+      let tabSeq = 0;
+      const inTab = (expression) => new Promise((resolve) => {
+        const id = ++tabSeq;
+        const onMessage = (ev) => {
+          const msg = JSON.parse(ev.data);
+          if (msg.id !== id) return;
+          tabWs.removeEventListener('message', onMessage);
+          resolve(msg.result && msg.result.result ? msg.result.result.value : undefined);
+        };
+        tabWs.addEventListener('message', onMessage);
+        tabWs.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
+      });
+      for (let i = 0; i < 50 && !(await inTab(`typeof state === 'object' && state.students.length === 5`)); i++) await sleep(100);
+      const before = await evaluate(`(() => {
+        const n = state.evaluations.length;
+        const base = state.evaluations.find((e) => e.route);
+        state.evaluations.push(Object.assign({}, base, { id: 'dos-pestanas' }));
+        saveState();
+        return n;
+      })()`);
+      await sleep(400);
+      const other = await inTab(`(() => { state.places.push({ id: 'lugar-2', name: 'Otra pestaña', createdAt: new Date().toISOString() }); saveState(); return state.evaluations.length; })()`);
+      await sleep(400);
+      info = await evaluate(`(() => {
+        const saved = normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+        const ev = saved.evaluations.find((e) => e.id === 'dos-pestanas');
+        return { total: saved.evaluations.length, route: Boolean(ev && ev.route && ev.route.points.length), place: state.places.some((p) => p.id === 'lugar-2') };
+      })()`);
+      check('Two open tabs: saving in one keeps what the other saved', other === before + 1 && info.total === before + 1 && info.route && info.place, { before, other, info });
+      tabWs.close();
+      await fetch('http://127.0.0.1:' + PORT + '/json/close/' + tab.id);
+    }
+
     // Cleanup for final console-error checks
     await evaluate(`(() => {
       try { clearExamDraft(); } catch (err) {}
