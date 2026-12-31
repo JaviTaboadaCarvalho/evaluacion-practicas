@@ -417,6 +417,23 @@ function saveState() {
 }
 
 /**
+ * Otra pestaña ha guardado: se adoptan sus datos para que el próximo guardado
+ * de esta no los borre. El borrador en curso vive aparte y no se toca.
+ */
+function onExternalSave(event) {
+  if (event.key !== STORAGE_KEY || !event.newValue || hasNativeStore()) return;
+  try {
+    state = normalizeState(JSON.parse(event.newValue));
+  } catch (err) {
+    console.warn('No se pudieron leer los datos guardados en otra pestaña.', err);
+    return;
+  }
+  /* No se repinta encima de algo que se está escribiendo. */
+  const editing = document.activeElement && document.activeElement.matches('input, textarea, select');
+  if (!isModalOpen() && !draftDirty && !examDirty && !editing) render();
+}
+
+/**
  * Guarda el estado y, si falla, ejecuta la función de reversión indicada.
  * Centraliza el rollback que antes se repetía en cada acción.
  */

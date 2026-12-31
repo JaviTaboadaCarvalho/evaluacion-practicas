@@ -1,5 +1,9 @@
 # Cambios
 
+## 2.4.2
+
+- Corregido: con la app abierta dos veces, una copia podía borrar las evaluaciones y rutas guardadas en la otra. En Android ya solo se abre una copia y en la web las pestañas comparten los datos.
+
 ## 2.4.1
 
 - Corregido: tras revisar una ruta de examen, la app aparecía sin datos al volver a abrirla. Los datos guardados se cargan de nuevo.

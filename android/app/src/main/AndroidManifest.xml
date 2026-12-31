@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="es.rumbo.practicas"
-    android:versionCode="16"
-    android:versionName="2.4.1">
+    android:versionCode="17"
+    android:versionName="2.4.2">
 
     <uses-sdk
         android:minSdkVersion="24"
@@ -45,6 +45,7 @@
             android:name=".MainActivity"
             android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -698,7 +698,7 @@ test('Android voice control is enabled and can reach the recognition service', (
 test('version code is bumped past the previous 1.6 (code 6) APK', () => {
   const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   assert.ok(version.versionCode > 6, 'versionCode debe ser mayor que 6 para instalar sobre la 1.6');
-  assert.ok(version.versionName === '2.4.1', 'versionName debe ser 2.4.1');
+  assert.ok(version.versionName === '2.4.2', 'versionName debe ser 2.4.2');
 });
 
 test('release APK signing uses a dedicated keystore config instead of the debug key', () => {
@@ -764,6 +764,11 @@ test('publishing copies only public files and never keys or build output', () =>
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('Android keeps a single copy of the app open', () => {
+  const manifest = fs.readFileSync(path.join(ROOT, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+  assert.ok(/android:name="\.MainActivity"[^>]*android:launchMode="singleTask"/.test(manifest));
 });
 
 test('Android back button asks for confirmation when pressed twice in a row', () => {
